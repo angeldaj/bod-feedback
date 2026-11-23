@@ -51,3 +51,11 @@ El cambio requiere `bodega-landing` y `bodega-api`. Antes de modificar el backen
 - API: sesión requerida, código propio obligatorio, rechazo de campañas no elegibles, deduplicación e intervalo mínimo en servidor y privacidad de respuestas.
 - Procesamiento: solicitud aceptada sin acreditación prematura, acreditación sin duplicados, saldo actualizado al confirmar y ausencia de nuevas extracciones por programación.
 - Ejecutar las pruebas relevantes, lint y build de ambos proyectos antes de dar por terminada la implementación.
+
+## Implementación y validación
+
+Implementado el 2026-11-23. API en `develop`, commit `be1a9da`, incluyendo la integración TikTok de la spec 158 que aún faltaba en esa rama. La solicitud del socio reutiliza los trabajos activos y exige un minuto entre nuevas extracciones del mismo video. El worker sigue procesando solicitudes manuales y conciliando costes, sin programar extracciones.
+
+La landing muestra la acción solo con código y participación pendiente de TikTok. Consulta el trabajo aceptado con un límite de cinco minutos y cancela las lecturas al abandonar la tarjeta. El saldo y la celebración dependen de la confirmación del backend.
+
+Validación: builds de Next.js y NestJS, exportación OpenAPI y lint sin errores; 272 pruebas de loyalty y 7 pruebas de landing pasan, incluidas dos de navegador y revisión visual móvil. Se omitieron seis pruebas de Postgres porque no hay base aislada configurada. No se ejecutaron migraciones ni despliegues; publicar primero la API.
