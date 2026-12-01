@@ -12,6 +12,7 @@ import {
   ASPECTS_BY_CHANNEL,
   toE164,
   type IncidentPriority,
+  type IncidentCatalogGroup,
 } from "@/components/feedback/feedback-catalog";
 import type { SurveyState } from "@/components/satisfaccion/survey-data";
 import type { IncidentState, MediaItem } from "@/components/reportar/incident-data";
@@ -48,6 +49,11 @@ export async function fetchBranches(): Promise<Branch[]> {
   const branches = await request<Branch[]>("/feedback/branches");
   branchesCache = branches;
   return branches;
+}
+
+export async function fetchIncidentCatalog(signal?: AbortSignal): Promise<IncidentCatalogGroup[]> {
+  const catalog = await request<{ groups: IncidentCatalogGroup[] }>("/feedback/catalog", { signal, cache: "no-store" });
+  return catalog.groups.map(group => ({ ...group, categories: group.categories.map(option => ({ ...option, active: option.active !== false, priority: option.priority ?? group.priority ?? "medium" })) }));
 }
 
 export type SurveyResult = { id: string; pointsAwarded: number };
