@@ -29,18 +29,19 @@ function apiFixture() {
   return { api: load(path.join(root, 'src/lib/feedback-api.ts')), calls };
 }
 const state = { branchId: 'branch', channel: 'dine_in', orderNumber: '', categories: ['cold_food'], description: 'Llegó fría.', name: 'María', phone: '4141234567' };
-test('el teléfono por sí solo no autoriza WhatsApp; el permiso no es obligatorio para enviar', async () => {
+test('envía el teléfono sin solicitar ni transmitir una autorización', async () => {
   const { api, calls } = apiFixture();
   await api.submitIncident(state, [], null);
   assert.equal(calls[0].init.body.get('phone'), '+584141234567');
-  assert.equal(calls[0].init.body.get('whatsappConsent'), 'false');
+  assert.equal(calls[0].init.body.get('whatsappConsent'), null);
 });
-test('envía opt-in solo con teléfono válido y autorización explícita', async () => {
+test('ignora el permiso legado y permite enviar una queja sin teléfono', async () => {
   const { api, calls } = apiFixture();
   await api.submitIncident({ ...state, whatsappConsent: true }, [], null);
   await api.submitIncident({ ...state, phone: '', whatsappConsent: true }, [], null);
-  assert.equal(calls[0].init.body.get('whatsappConsent'), 'true');
-  assert.equal(calls[1].init.body.get('whatsappConsent'), 'false');
+  assert.equal(calls[0].init.body.get('whatsappConsent'), null);
+  assert.equal(calls[1].init.body.get('whatsappConsent'), null);
+  assert.equal(calls[1].init.body.get('phone'), null);
 });
 test('conserva la clave de envío en los reintentos para que el backend deduplique', async () => {
   const { api, calls } = apiFixture();

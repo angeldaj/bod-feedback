@@ -125,7 +125,6 @@ export async function submitIncident(
   if (state.name.trim()) form.set("name", state.name.trim());
   const phone = state.phone ? toE164(state.phone) : null;
   if (phone) form.set("phone", phone);
-  form.set("whatsappConsent", String(Boolean(phone && state.whatsappConsent)));
   if (options.surveyId) form.set("surveyId", options.surveyId);
   for (const item of media) {
     form.append("files", item.file, item.file.name);

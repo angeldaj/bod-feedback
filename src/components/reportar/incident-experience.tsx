@@ -471,7 +471,7 @@ export function IncidentExperience({
         <StepHeading
           eyebrow="Paso cuatro"
           title="¿Cómo te contactamos?"
-          lead="Déjanos tu número para que el equipo pueda contactarte. Si lo autorizas, también recibirás por WhatsApp la confirmación y el seguimiento de tu queja."
+          lead="Déjanos tu número para que el equipo pueda contactarte por WhatsApp y dar seguimiento a tu queja."
           headingRef={headingRef}
         />
         <Item className="flex flex-col gap-5">
@@ -495,14 +495,6 @@ export function IncidentExperience({
             hint="Tu WhatsApp es solo para responderte. No lo usamos para publicidad."
             error={errors.phone}
           />
-          <label className="flex min-h-11 cursor-pointer items-start gap-3 text-[15px] leading-relaxed text-body">
-            <input type="checkbox" checked={Boolean(state.whatsappConsent)} disabled={!phoneE164}
-              onChange={(event) => update({ whatsappConsent: event.target.checked })}
-              className="mt-1 size-5 shrink-0 accent-[var(--lb-coral-hi)]" />
-            <span>Quiero recibir por WhatsApp la confirmación y el seguimiento de esta queja.
-              <span className="mt-1 block text-[13px] text-muted-ink">Opcional. Puedes enviar la queja sin autorizar mensajes. No incluye publicidad.</span>
-            </span>
-          </label>
           <BrandTextField
             label="Nombre"
             optional
@@ -526,7 +518,7 @@ export function IncidentExperience({
   // ---- Gracias ----
   function renderDone() {
     if (!result) return null;
-    const withPhone = Boolean(phoneE164 && state.whatsappConsent);
+    const withPhone = Boolean(phoneE164);
     const urgentWithPhone = withPhone && result.priority === "urgent";
     const title = urgentWithPhone ? "Ya estamos en eso" : "Gracias por avisarnos";
     const Case = <strong className="font-semibold text-cream">{result.caseNumber}</strong>;
