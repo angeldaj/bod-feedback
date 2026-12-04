@@ -1,0 +1,942 @@
+/* Esencial: familiar brand materials, fewer simultaneous decisions.
+   Wallet physics and game screens keep their original component behavior. */
+.minimal-club {
+  --display: var(--font-club-ui), sans-serif;
+  --font-cormorant: var(--font-club-ui), sans-serif;
+  --font-barlow: var(--font-club-ui), sans-serif;
+}
+.mc2.minimal-club {
+  font-family: var(--font-club-ui), sans-serif;
+  --display: var(--font-club-ui), sans-serif;
+}
+.essential-root {
+  color: var(--ink);
+}
+.essential-root .oven-wait {
+  min-height: 100dvh;
+}
+.essential-skip {
+  position: fixed;
+  left: 16px;
+  top: -100px;
+  z-index: 60;
+  padding: 12px 18px;
+  background: var(--surface);
+  color: var(--ink);
+  border: 1px solid var(--div);
+  border-radius: 8px;
+}
+.essential-skip:focus {
+  top: 12px;
+}
+.essential-demo {
+  font-size: 11px;
+  color: var(--body);
+  margin-bottom: 18px;
+  line-height: 1.5;
+}
+.essential-demo a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.essential-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 20px;
+}
+.essential-error > span {
+  flex: 1;
+}
+.essential-footer-profile {
+  margin-left: auto;
+  font-size: 12px;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+}
+.essential-ambient {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: -1;
+  opacity: 0.35;
+  background:
+    radial-gradient(ellipse at 90% 20%, #d9a94a28, transparent 55%),
+    radial-gradient(ellipse at 0 80%, #ff6a3d10, transparent 55%);
+  animation: essential-warmth 16s ease-in-out infinite alternate;
+}
+@keyframes essential-warmth {
+  to {
+    transform: translateY(25px) scale(1.1);
+    opacity: 0.6;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .essential-ambient {
+    animation: none;
+  }
+}
+.minimal-club .studio-header,
+.minimal-club .studio-content,
+.minimal-club .studio-footer {
+  max-width: 940px;
+}
+.minimal-club .studio-header {
+  height: 80px;
+  border-bottom: 0;
+}
+.minimal-club .studio-brand > span {
+  font-size: 21px;
+  letter-spacing: -0.035em;
+}
+.minimal-club .studio-brand small {
+  font-size: 11px;
+}
+.minimal-club .studio-head-actions .quiet-preferences-button {
+  border: 0;
+  width: 44px;
+  height: 44px;
+  background: transparent;
+}
+.minimal-club .studio-content {
+  padding-top: 12px;
+  padding-bottom: 32px;
+}
+.minimal-club .studio-footer {
+  padding: 22px 0 25px;
+  gap: 12px;
+}
+.minimal-club .studio-footer > span {
+  font-size: 15px;
+}
+.minimal-club .studio-footer > p {
+  display: none;
+}
+.minimal-club .studio-footer > button {
+  min-height: 44px;
+  font-size: 11px;
+}
+.minimal-club .club-atmosphere {
+  opacity: 0.12;
+}
+.minimal-club .flour-canvas,
+.minimal-club .pointer-light {
+  display: none;
+}
+.minimal-club .studio-dock {
+  max-width: 670px;
+  box-shadow: 0 3px 8px #2a1a1118;
+}
+.minimal-club .dock-current {
+  background: var(--gold-soft);
+}
+.minimal-club .dock-item[aria-current="page"] {
+  color: var(--ink);
+}
+.mc2.minimal-club:not(.day) .dock-item[aria-current] {
+  color: #f7f2e7;
+}
+.minimal-club .dock-icon b {
+  font-size: 8px;
+  width: 14px;
+  height: 14px;
+  min-width: 14px;
+  line-height: 12px;
+  background: var(--gold);
+  color: #2a1a11;
+}
+.minimal-club .dock-reflection {
+  animation: none;
+  opacity: 0.15;
+}
+.quiet-home {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 0.9fr);
+  column-gap: 48px;
+  row-gap: 24px;
+  align-items: start;
+}
+.quiet-welcome {
+  grid-column: 1/-1;
+  margin-bottom: 2px;
+}
+.quiet-welcome > p {
+  font-size: 12px;
+  color: var(--body);
+  margin-bottom: 6px;
+}
+.quiet-welcome-alive {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.quiet-welcome-alive > div > p {
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--body);
+  margin-bottom: 6px;
+}
+.quiet-house-mark {
+  display: grid;
+  place-items: center;
+  width: 58px;
+  height: 58px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  background: var(--gold-soft);
+}
+.quiet-house-mark .quiet-loaf {
+  width: 45px;
+  height: 40px;
+  margin: 0;
+  vertical-align: middle;
+}
+.mc2 .quiet-welcome h1 {
+  font:
+    650 32px/1.15 var(--font-club-ui),
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+.quiet-membership {
+  min-width: 0;
+}
+.quiet-membership .card-scene {
+  margin: 0;
+  transform: none;
+  max-width: 100%;
+  perspective: 1100px;
+}
+.quiet-membership .card {
+  border-radius: 16px;
+}
+.minimal-club .quiet-membership .fc .pts {
+  font:
+    650 clamp(50px, 6vw, 68px) / 1 var(--font-club-ui),
+    sans-serif;
+  letter-spacing: -0.04em;
+}
+.quiet-card-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 7px;
+  margin-bottom: 6px;
+}
+.quiet-text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 44px;
+  font-size: 12px;
+  padding: 5px 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+}
+.minimal-club .quiet-text-button {
+  font-size: 12px;
+  color: var(--body);
+  text-transform: none;
+  letter-spacing: 0;
+}
+.minimal-club .quiet-caja {
+  width: 100%;
+  min-height: 48px;
+  border-radius: 999px;
+  font-size: 14px;
+  justify-content: center;
+  box-shadow: none;
+  background: #d9a94a;
+  color: #2a1a11;
+}
+.quiet-account {
+  min-width: 0;
+  padding-top: 2px;
+}
+.quiet-wallet-link,
+.quiet-games-link {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 18px;
+  gap: 11px;
+  text-decoration: none;
+  align-items: center;
+  padding: 19px 0;
+}
+.quiet-wallet-link {
+  padding-top: 4px;
+  padding-bottom: 22px;
+}
+.quiet-wallet-link > span:nth-child(2),
+.quiet-games-link > span:nth-child(2) {
+  display: grid;
+  gap: 5px;
+}
+.quiet-wallet-link b,
+.quiet-games-link b {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.4;
+}
+.quiet-wallet-link > span > span {
+  font-size: 13px;
+  color: var(--body);
+}
+.quiet-wallet-link small,
+.quiet-games-link small {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--body);
+}
+.quiet-wallet-link > svg,
+.quiet-games-link > svg {
+  color: var(--body);
+}
+.quiet-row-icon {
+  color: var(--body);
+  display: grid;
+  place-items: center;
+}
+.quiet-level {
+  padding: 0;
+  border-top: 1px solid var(--div);
+  border-bottom: 1px solid var(--div);
+}
+.quiet-level summary,
+.quiet-news summary {
+  list-style: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  cursor: pointer;
+  min-height: 72px;
+  padding: 15px 0;
+  color: var(--ink);
+}
+.quiet-level summary::-webkit-details-marker,
+.quiet-news summary::-webkit-details-marker {
+  display: none;
+}
+.quiet-level summary {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) 17px;
+  gap: 11px;
+}
+.quiet-level summary > span,
+.quiet-news summary > span {
+  display: grid;
+  gap: 5px;
+}
+.quiet-level summary b,
+.quiet-news summary b {
+  font-size: 14px;
+  font-weight: 650;
+}
+.quiet-level summary small,
+.quiet-news summary small {
+  font-size: 12px;
+  color: var(--body);
+}
+.quiet-level summary > svg,
+.quiet-news summary > svg {
+  color: var(--body);
+  transition: transform 0.18s ease-out;
+  flex-shrink: 0;
+}
+.quiet-level[open] summary > svg,
+.quiet-news[open] summary > svg {
+  transform: rotate(180deg);
+}
+.quiet-level-track {
+  height: 4px;
+  border-radius: 3px;
+  background: var(--div);
+  overflow: hidden;
+}
+.quiet-level-track i {
+  display: block;
+  height: 100%;
+  background: var(--gold);
+  border-radius: 3px;
+}
+.quiet-level:not([open]) > .quiet-level-track {
+  display: block;
+}
+.quiet-level-details {
+  font-size: 12px;
+  line-height: 1.65;
+  color: var(--body);
+  padding: 14px 0 20px;
+}
+.quiet-level-details {
+  padding-left: 39px;
+}
+.quiet-level-details > p {
+  margin-bottom: 14px;
+}
+.quiet-level-details ul {
+  margin: 5px 0 0;
+  padding-left: 18px;
+}
+.quiet-news {
+  grid-column: 1/-1;
+  border-top: 1px solid var(--div);
+  margin-top: 4px;
+}
+.quiet-news summary {
+  min-height: 78px;
+}
+.quiet-news-content {
+  padding: 10px 0 25px;
+  display: grid;
+  gap: 32px;
+}
+.minimal-club .quiet-news-content .social-sec {
+  margin: 0;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.quiet-news-content .social-sec > .sec-head {
+  grid-column: 1/-1;
+}
+.quiet-news-content .ig-grid,
+.quiet-news-content .ig-grid > li {
+  opacity: 1 !important;
+  transform: none !important;
+}
+.quiet-news-content .ig-card {
+  box-shadow: none;
+  background: transparent;
+  border: 0;
+}
+.quiet-news-content .ig-ticket {
+  background: transparent;
+  padding: 12px 0;
+}
+.quiet-news-content .ig-cap {
+  font-size: 12px;
+  color: var(--ink);
+}
+.quiet-news-content .ig-grid {
+  gap: 22px 16px;
+}
+.quiet-news-content .ig-photo {
+  aspect-ratio: 1;
+  border-radius: 8px;
+}
+.quiet-instagram {
+  grid-column: 1/-1;
+  min-width: 0;
+  padding-top: 9px;
+}
+.minimal-club .quiet-instagram .ig-sec {
+  margin: 0;
+  gap: 20px;
+  min-width: 0;
+}
+.minimal-club .quiet-instagram .sec-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  gap: 16px;
+  margin: 0;
+  flex-wrap: wrap;
+}
+.minimal-club .quiet-instagram .sec-head h2 {
+  font:
+    650 23px/1.15 var(--font-club-ui),
+    sans-serif;
+  letter-spacing: -0.025em;
+  max-width: 320px;
+}
+.minimal-club .quiet-instagram .sec-head .link {
+  font-size: 12px;
+  min-height: 32px;
+}
+.minimal-club .quiet-instagram .ig-grid {
+  display: grid;
+  grid-template-columns: none;
+  grid-auto-flow: column;
+  grid-auto-columns: calc((100% - 32px) / 3);
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: 0;
+  padding: 0 0 12px;
+  margin: 0;
+  opacity: 1 !important;
+  transform: none !important;
+  align-items: start;
+}
+.minimal-club .quiet-instagram .ig-grid > li {
+  min-width: 0;
+  scroll-snap-align: start;
+  opacity: 1 !important;
+  transform: none !important;
+}
+.minimal-club .quiet-instagram .ig-card {
+  border: 0;
+  box-shadow: none;
+  border-radius: 0;
+  background: transparent;
+  overflow: visible;
+}
+.minimal-club .quiet-instagram .ig-photo {
+  border-radius: 10px;
+  aspect-ratio: 1;
+  overflow: hidden;
+}
+.minimal-club .quiet-instagram .ig-ticket {
+  padding: 12px 0 0;
+  background: transparent;
+  border: 0;
+}
+.minimal-club .quiet-instagram .ig-cap {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ink);
+}
+.minimal-club .quiet-instagram .ig-ticket time {
+  font-size: 10px;
+  color: var(--body);
+  margin-top: 7px;
+}
+.quiet-swipe-hint {
+  display: flex;
+  gap: 4px;
+  align-items: center;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--body);
+  margin-top: 5px;
+}
+.quiet-news-content .sec-head {
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.minimal-club .quiet-news-content .sec-head h2 {
+  font:
+    650 22px/1.2 var(--font-club-ui),
+    sans-serif;
+}
+.minimal-club .studio-breadcrumb {
+  font-size: 12px;
+  margin: 0 0 20px;
+}
+.minimal-club .v-head h1 {
+  font-size: 32px;
+}
+.minimal-club .v-head p {
+  font-size: 14px;
+}
+.minimal-club .tile {
+  box-shadow: none;
+}
+.quiet-game-room {
+  max-width: 660px;
+  margin: 0 auto;
+}
+.quiet-game-room > header {
+  margin-bottom: 28px;
+}
+.minimal-club .quiet-game-room h1 {
+  font:
+    650 30px/1.12 var(--font-club-ui),
+    sans-serif;
+  letter-spacing: -0.03em;
+  max-width: 350px;
+}
+.quiet-game-room > header > p {
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--body);
+  margin-top: 12px;
+}
+.quiet-game {
+  display: grid;
+  grid-template-columns: 64px 1fr 20px;
+  gap: 16px;
+  align-items: center;
+  text-decoration: none;
+  padding: 23px 0;
+  border-bottom: 1px solid var(--div);
+  min-height: 112px;
+}
+.quiet-game-art {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  color: var(--body);
+  background: var(--gold-soft);
+  border-radius: 50%;
+}
+.quiet-game-art .wheel-mini {
+  width: 64px;
+  height: 64px;
+}
+.quiet-game > svg {
+  color: var(--body);
+}
+.minimal-club .quiet-game h2 {
+  font-size: 19px;
+  letter-spacing: -0.025em;
+}
+.quiet-game p {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--body);
+  margin-top: 5px;
+}
+.quiet-preferences {
+  color: var(--ink, #2a1a11);
+}
+.quiet-preferences .studio-dialog-head {
+  margin-bottom: 12px;
+}
+.quiet-preferences .studio-dialog-head h2 {
+  font:
+    650 26px var(--font-club-ui),
+    sans-serif;
+}
+.quiet-setting {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 20px 0;
+  border-bottom: 1px solid var(--div, #2a1a1120);
+  cursor: pointer;
+}
+.quiet-setting > span {
+  display: grid;
+  gap: 5px;
+}
+.quiet-setting b {
+  font-size: 14px;
+}
+.quiet-setting small {
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--body, #6a5142);
+}
+.quiet-setting input {
+  width: 20px;
+  height: 20px;
+  accent-color: #9a671b;
+  flex-shrink: 0;
+}
+.quiet-audio {
+  padding-top: 20px;
+}
+.quiet-audio .quiet-text-button {
+  font-size: 12px;
+}
+.quiet-coverage {
+  margin-top: 16px;
+  font-size: 12px;
+}
+.quiet-demo-note {
+  font-size: 11px !important;
+  line-height: 1.5 !important;
+  margin: 15px 0 0 !important;
+  color: var(--body, #6a5142) !important;
+}
+.minimal-club details > summary:focus-visible {
+  outline: 3px solid #ff6a3d;
+  outline-offset: 3px;
+}
+@media (max-width: 767px) {
+  .minimal-club .studio-header {
+    height: 74px;
+  }
+  .minimal-club .studio-brand > span {
+    font-size: 20px;
+  }
+  .minimal-club .studio-brand > img {
+    width: 36px;
+    height: 36px;
+  }
+  .minimal-club .studio-content {
+    padding-top: 10px;
+  }
+  .quiet-home {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 25px;
+  }
+  .quiet-welcome {
+    margin: 0;
+  }
+  .mc2 .quiet-welcome h1 {
+    font-size: 29px;
+  }
+  .quiet-welcome > p {
+    font-size: 11px;
+  }
+  .quiet-welcome-alive > div > p {
+    font-size: 11px;
+  }
+  .quiet-house-mark {
+    width: 54px;
+    height: 54px;
+  }
+  .minimal-club .quiet-instagram .sec-head {
+    flex-direction: column;
+    align-items: start;
+    gap: 9px;
+  }
+  .minimal-club .quiet-instagram .sec-head h2 {
+    font-size: 23px;
+    max-width: 300px;
+  }
+  .minimal-club .quiet-instagram .ig-grid {
+    grid-auto-columns: 76%;
+    gap: 14px;
+    scroll-padding-left: 0;
+  }
+  .quiet-instagram {
+    padding-top: 9px;
+  }
+  .quiet-membership .card-scene {
+    width: 100%;
+  }
+  .quiet-account {
+    padding-top: 0;
+  }
+  .minimal-club .quiet-membership .fc .pts {
+    font-size: 56px;
+  }
+  .minimal-club .quiet-membership .fc .wm {
+    font-size: 19px;
+  }
+  .minimal-club .quiet-membership .fc .nm {
+    font-size: 13px;
+  }
+  .minimal-club .quiet-membership .fc .no {
+    font-size: 10px;
+  }
+  .minimal-club .quiet-membership .fc small {
+    font-size: 8px;
+  }
+  .quiet-wallet-link {
+    padding-top: 4px;
+    padding-bottom: 21px;
+  }
+  .quiet-level summary,
+  .quiet-news summary {
+    min-height: 72px;
+  }
+  .quiet-news {
+    margin-top: -10px;
+  }
+  .minimal-club .quiet-news-content .social-sec {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .quiet-news-content .ig-sec .sec-head {
+    align-items: start;
+    flex-direction: column;
+  }
+  .minimal-club .studio-footer {
+    padding-bottom: 20px;
+  }
+  .minimal-club .studio-dock {
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  }
+  .minimal-club .dock-current {
+    border-radius: 999px;
+  }
+  .minimal-club .dock-item {
+    min-height: 58px;
+    font-size: 9px;
+  }
+  .minimal-club .studio-head-actions .quiet-preferences-button {
+    display: flex;
+  }
+  .minimal-club .view-wallet .pocket-wrap {
+    margin-top: 12px;
+  }
+  .quiet-game-room > header {
+    margin-bottom: 12px;
+  }
+  .minimal-club .quiet-game-room h1 {
+    font-size: 29px;
+  }
+  .quiet-game {
+    gap: 14px;
+    padding: 20px 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quiet-level summary > svg,
+  .quiet-news summary > svg {
+    transition: none;
+  }
+}
+
+/* Three purposeful tiles: the available rewards lead, level and play follow. */
+.quiet-bento {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 12px;
+  padding-top: 0;
+  align-items: stretch;
+}
+.quiet-bento .quiet-wallet-link {
+  grid-column: 1/-1;
+  padding: 22px 18px;
+  min-height: 124px;
+  grid-template-columns: 30px minmax(0, 1fr) 18px;
+  gap: 12px;
+  background: var(--gold-soft);
+  border: 1px solid var(--div);
+  border-radius: 14px;
+}
+.quiet-bento .quiet-wallet-link b {
+  font-size: 18px;
+  letter-spacing: -0.025em;
+}
+.quiet-bento .quiet-wallet-link > span > span {
+  font-size: 13px;
+  color: var(--ink);
+}
+.quiet-bento .quiet-wallet-link small {
+  font-size: 11px;
+  line-height: 1.5;
+}
+.quiet-bento .quiet-wallet-link .quiet-row-icon {
+  align-self: start;
+  padding-top: 3px;
+  color: var(--ink);
+}
+.quiet-level-tile,
+.quiet-bento .quiet-games-link {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  text-align: left;
+  gap: 9px;
+  margin: 0;
+  padding: 17px 16px;
+  min-height: 164px;
+  min-width: 0;
+  border: 1px solid var(--div);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  text-decoration: none;
+}
+.quiet-bento-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  color: var(--body);
+  margin-bottom: 7px;
+}
+.quiet-level-tile > b {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+.quiet-level-tile > small {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--body);
+}
+.quiet-bento-track {
+  display: block;
+  height: 4px;
+  background: var(--div);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: auto;
+  width: 100%;
+}
+.quiet-bento-track > i {
+  height: 100%;
+  display: block;
+  background: var(--gold);
+  border-radius: 4px;
+}
+.quiet-bento .quiet-games-link {
+  position: relative;
+  justify-content: flex-start;
+}
+.quiet-bento .quiet-games-link > .quiet-row-icon {
+  display: block;
+  color: var(--body);
+  margin-bottom: 7px;
+}
+.quiet-bento .quiet-games-link > span:nth-child(2) {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  flex: 1;
+}
+.quiet-bento .quiet-games-link b {
+  font-size: 15px;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+}
+.quiet-bento .quiet-games-link small {
+  font-size: 11px;
+  line-height: 1.5;
+  color: var(--body);
+  margin-top: auto;
+}
+.quiet-bento .quiet-games-link > svg {
+  position: absolute;
+  top: 20px;
+  right: 16px;
+  width: 15px;
+  height: 15px;
+}
+.quiet-level-sheet .studio-dialog-head h2 {
+  font:
+    650 26px var(--font-club-ui),
+    sans-serif;
+}
+.quiet-level-sheet > p {
+  font-size: 13px;
+  line-height: 1.6;
+  color: var(--body, #6a5142);
+}
+.quiet-level-sheet-next {
+  display: grid;
+  gap: 5px;
+  padding: 24px 0 16px;
+}
+.quiet-level-sheet-next > b {
+  font:
+    650 31px var(--font-club-ui),
+    sans-serif;
+  letter-spacing: -0.035em;
+}
+.quiet-level-sheet-next > span {
+  font-size: 13px;
+  color: var(--body, #6a5142);
+}
+.quiet-level-sheet .quiet-level-details {
+  padding: 20px 0 0;
+}
+@media (max-width: 360px) {
+  .quiet-bento {
+    gap: 10px;
+  }
+  .quiet-level-tile,
+  .quiet-bento .quiet-games-link {
+    padding: 15px 13px;
+    min-height: 168px;
+  }
+  .quiet-bento .quiet-wallet-link {
+    padding: 20px 14px;
+    gap: 9px;
+  }
+  .quiet-bento .quiet-games-link > svg {
+    right: 13px;
+    top: 18px;
+  }
+}

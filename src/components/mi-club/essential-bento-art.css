@@ -1,0 +1,230 @@
+/* Brand objects behind fixed reading planes. Three materials, one palette. */
+.quiet-bento .quiet-wallet-link,
+.quiet-bento .quiet-level-tile,
+.quiet-bento .quiet-games-link {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+}
+.bento-art {
+  display: block !important;
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  border-radius: inherit;
+  pointer-events: none;
+  contain: paint;
+}
+.bento-art-depth {
+  position: absolute;
+  display: block;
+  inset: 0;
+  will-change: transform;
+  transform-origin: center;
+}
+.bento-art-shade {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+.quiet-bento .quiet-wallet-link {
+  --bento-ground: #f4e4c6;
+  background: var(--bento-ground);
+  grid-template-columns: 30px minmax(0, 1fr) 26px;
+}
+.bento-wallet-photo {
+  position: absolute;
+  top: -62%;
+  right: -16%;
+  height: 224%;
+  width: 78%;
+  background-size: cover;
+  background-position: 46% 48%;
+  filter: saturate(0.9);
+}
+.bento-wallet-grain {
+  position: absolute;
+  inset: -100px;
+  background-size: cover;
+  opacity: 0.12;
+  mix-blend-mode: multiply;
+}
+.bento-art-wallet .bento-art-shade {
+  background: linear-gradient(
+    90deg,
+    var(--bento-ground) 0%,
+    var(--bento-ground) 40%,
+    color-mix(in srgb, var(--bento-ground) 95%, transparent) 56%,
+    color-mix(in srgb, var(--bento-ground) 24%, transparent) 100%
+  );
+}
+.quiet-bento .quiet-wallet-link > svg {
+  width: 26px;
+  height: 26px;
+  padding: 4px;
+  border-radius: 50%;
+  background: var(--bento-ground);
+  color: #2a1a11;
+}
+.quiet-bento .quiet-wallet-link small {
+  max-width: 230px;
+  color: #6a5142;
+}
+.quiet-bento .quiet-level-tile {
+  --bento-ground: #f4f0e7;
+  background: var(--bento-ground);
+}
+.bento-metal-texture {
+  position: absolute;
+  inset: -100px;
+  background-size: cover;
+  background-position: center;
+  opacity: 0.65;
+  filter: saturate(0.3);
+}
+.bento-medal {
+  position: absolute;
+  right: 3px;
+  top: 3px;
+  width: 100px;
+  height: 100px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(
+    135deg,
+    #fff9f1 4%,
+    #cfd0cd 27%,
+    #f7f2e7 47%,
+    #b2b5b3 71%,
+    #ebe8df 95%
+  );
+  box-shadow:
+    inset 0 0 0 2px #f7f2e7,
+    inset 0 0 0 6px #a6a8a42b,
+    0 4px 5px #2a1a1118;
+  color: #6a6555;
+  transform: rotate(-18deg);
+}
+.bento-metal-glint {
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(
+    120deg,
+    transparent 30%,
+    #ffffff70 46%,
+    transparent 57%
+  );
+  transform: rotate(-12deg);
+}
+.bento-art-level .bento-art-shade {
+  background:
+    linear-gradient(
+      90deg,
+      var(--bento-ground),
+      color-mix(in srgb, var(--bento-ground) 15%, transparent)
+    ),
+    linear-gradient(
+      0deg,
+      var(--bento-ground) 18%,
+      color-mix(in srgb, var(--bento-ground) 94%, transparent) 52%,
+      transparent 100%
+    );
+}
+.quiet-bento .quiet-level-tile > .quiet-bento-top > svg:last-child {
+  background: var(--bento-ground);
+  border-radius: 50%;
+  width: 23px;
+  height: 23px;
+  padding: 4px;
+  margin: -4px -4px -4px 0;
+}
+.quiet-bento .quiet-games-link {
+  --bento-ground: #2a1a11;
+  background: var(--bento-ground);
+  color: #f7f2e7;
+  border-color: #6a514250;
+}
+.quiet-bento .quiet-games-link b {
+  color: #f7f2e7;
+}
+.quiet-bento .quiet-games-link small,
+.quiet-bento .quiet-games-link > .quiet-row-icon {
+  color: #d6c9ae;
+}
+.quiet-bento .quiet-games-link > svg {
+  color: #f7f2e7;
+  background: #2a1a11;
+  border-radius: 50%;
+  width: 23px;
+  height: 23px;
+  padding: 4px;
+  top: 16px;
+  right: 12px;
+}
+.bento-wheel-art {
+  position: absolute;
+  right: -25px;
+  top: -18px;
+  display: block;
+  width: 170px;
+  height: 170px;
+  transform: rotate(18deg);
+  opacity: 0.9;
+}
+.bento-wheel-art .wheel.mini {
+  width: 100%;
+  height: 100%;
+}
+.bento-game-orbit {
+  position: absolute;
+  right: -35px;
+  top: -40px;
+  width: 170px;
+  height: 170px;
+  border: 1px solid #d9a94a70;
+  border-radius: 50%;
+}
+.bento-art-games .bento-art-shade {
+  background:
+    linear-gradient(90deg, #2a1a11e8, transparent 100%),
+    linear-gradient(0deg, #2a1a11 15%, #2a1a11f5 53%, transparent 100%);
+}
+.mc2:not(.day) .quiet-bento .quiet-wallet-link {
+  --bento-ground: #2b2113;
+}
+.mc2:not(.day) .quiet-bento .quiet-wallet-link small {
+  color: #d6c9ae;
+}
+.mc2:not(.day) .quiet-bento .quiet-wallet-link > svg {
+  color: #f7f2e7;
+}
+.mc2:not(.day) .quiet-bento .quiet-level-tile {
+  --bento-ground: #241f17;
+}
+.mc2:not(.day) .bento-metal-texture {
+  opacity: 0.2;
+}
+.mc2:not(.day) .bento-medal {
+  opacity: 0.75;
+}
+.mc2:not(.day) .bento-metal-glint {
+  opacity: 0.16;
+}
+@media (prefers-reduced-motion: reduce) {
+  .bento-art-depth {
+    transform: none !important;
+    will-change: auto;
+  }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .bento-art-shade {
+    background: linear-gradient(
+      90deg,
+      var(--bento-ground),
+      var(--bento-ground) 65%,
+      transparent
+    ) !important;
+  }
+}

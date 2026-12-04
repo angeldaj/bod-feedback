@@ -1,4 +1,4 @@
-import { HomeScreen } from "@/components/mi-club/screens/home-screen";
+import { EssentialHome as HomeScreen } from "@/components/mi-club/essential";
 
 export default function ClubMockHomePage() {
   return <HomeScreen />;

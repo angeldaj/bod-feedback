@@ -57,6 +57,7 @@ async function livePage() {
     await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
   });
   await page.goto(`${origin}/mi-club`);
+  await page.locator(".quiet-news summary").click();
   await page.getByRole("button", { name: "Verificar mi comentario" }).waitFor();
   return { page, state };
 }
@@ -110,6 +111,7 @@ test("la demo permite obtener código y verificar sin llamar a TikTok", async ()
   const page = await browser.newPage({ reducedMotion: "reduce" });
   try {
     await page.goto(`${origin}/club-mock`);
+    await page.locator(".quiet-news summary").click();
     const card = page.locator(".social-card").filter({ has: page.getByRole("heading", { name: "Comenta en TikTok", exact: true }) });
     await card.waitFor();
     assert.equal(await card.getByRole("button", { name: "Verificar mi comentario" }).count(), 0);
