@@ -32,6 +32,8 @@ import "./palabra.css";
 import "./essential-base.css";
 import "./essential.css";
 import "./essential-bento-art.css";
+import "./club-cinematic.css";
+import { ClubBackdrop } from "./club-backdrop";
 
 const TABS = [
   { sub: "", label: "Inicio", icon: House },
@@ -49,7 +51,7 @@ function EssentialFrame({ children }: { children: React.ReactNode }) {
     router = useRouter(),
     reduce = useReducedMotion();
   const [preferences, setPreferences] = useState(false),
-    [ambient, setAmbient] = useState(false);
+    [ambient, setAmbient] = useState(true);
   const sub = pathname
       .replace(club.basePath, "")
       .replace(/^\//, "")
@@ -72,7 +74,7 @@ function EssentialFrame({ children }: { children: React.ReactNode }) {
     );
   return (
     <div className={rootClass}>
-      {ambient && <div className="essential-ambient" aria-hidden="true" />}
+      <ClubBackdrop paused={!ambient} />
       <a href="#club-main" className="essential-skip">
         Saltar al contenido
       </a>

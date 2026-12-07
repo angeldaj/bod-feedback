@@ -9,15 +9,12 @@ import {
   useTransform,
   useReducedMotion,
 } from "motion/react";
-import { Award } from "lucide-react";
-import { Wheel, sortedSegments } from "@/components/mi-club/wheel";
-import { useClub } from "@/components/mi-club/club-provider";
+import Image from "next/image";
 
 /** Only the artwork moves. Text, hit areas and native touch scrolling stay fixed. */
 export function BentoArtwork({ kind }: { kind: "wallet" | "level" | "games" }) {
   const ref = useRef<HTMLSpanElement>(null),
-    reduce = useReducedMotion(),
-    { spins } = useClub();
+    reduce = useReducedMotion();
   const px = useMotionValue(0),
     py = useMotionValue(0),
     x = useSpring(px, { stiffness: 105, damping: 25 }),
@@ -64,40 +61,13 @@ export function BentoArtwork({ kind }: { kind: "wallet" | "level" | "games" }) {
         className="bento-art-depth"
         style={reduce ? { x: 0, y: 0, rotate: 0 } : { x, y, rotate }}
       >
-        {kind === "wallet" && (
-          <>
-            <span
-              className="bento-wallet-photo"
-              style={{ backgroundImage: "url(/club/essential/coffee.webp)" }}
-            />
-            <span
-              className="bento-wallet-grain"
-              style={{ backgroundImage: `url(/club/texturas/masa.webp)` }}
-            />
-          </>
-        )}
-        {kind === "level" && (
-          <>
-            <span
-              className="bento-metal-texture"
-              style={{ backgroundImage: `url(/club/texturas/clasica.webp)` }}
-            />
-            <span className="bento-medal">
-              <Award size={39} strokeWidth={1.2} />
-            </span>
-            <span className="bento-metal-glint" />
-          </>
-        )}
-        {kind === "games" && (
-          <>
-            <span className="bento-wheel-art">
-              {spins?.wheel && (
-                <Wheel segments={sortedSegments(spins.wheel)} mini />
-              )}
-            </span>
-            <span className="bento-game-orbit" />
-          </>
-        )}
+        <Image
+          src={`/club/essential/${kind === "wallet" ? "coffee" : kind === "level" ? "bread" : "games"}.webp`}
+          alt=""
+          fill
+          sizes="(max-width: 767px) 100vw, 45vw"
+          className="club-bento-photo"
+        />
       </motion.span>
       <span className="bento-art-shade" />
     </span>

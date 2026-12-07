@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
 const origin = process.env.MI_CLUB_TEST_ORIGIN ?? "http://127.0.0.1:4401";
-const browser = await chromium.launch();
+const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
 const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
 const errors = [];
 page.on("pageerror", (error) => errors.push(error.message));
@@ -109,8 +109,8 @@ try {
   await page.getByRole("button", { name: /^Confirmar .* pts/ }).click();
   await page.waitForTimeout(1200);
   await page.locator('.studio-dock a[href="/club-mock/minijuegos"]').click();
-  await page.getByRole("heading", { name: "Un momento para jugar." }).waitFor();
-  await page.getByRole("link", { name: /Palabra Cinco letras/ }).click();
+  await page.getByRole("heading", { name: "La suerte se sienta a tu mesa." }).waitFor();
+  await page.getByRole("link", { name: /Palabra del día Cinco letras/ }).click();
   await page.locator(".pw-kb").waitFor();
   for (const letter of "AREPA")
     await page

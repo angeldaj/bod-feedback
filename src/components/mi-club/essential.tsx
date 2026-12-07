@@ -10,9 +10,6 @@ import {
   Rotate3d,
   Wallet,
   Gamepad2,
-  Ticket,
-  Grid2X2,
-  Type,
   X,
   Volume2,
   Award,
@@ -28,12 +25,25 @@ import {
 } from "@/components/mi-club/club-visuals";
 import { SocialCampaignsSection } from "@/components/mi-club/social-campaigns";
 import { InstagramFeedSection } from "@/components/mi-club/instagram-feed";
-import { Wheel, sortedSegments } from "@/components/mi-club/wheel";
-import { BakingLoaf } from "@/components/mi-club/bakery-scene";
+import Image from "next/image";
+
 import { BentoArtwork } from "./essential-bento-art";
 import Link from "next/link";
 import { soundState, setSound, setVolume, cue } from "./essential-sound";
 
+const MotionLink = motion.create(Link);
+function entrance(reduce: boolean | null, delay = 0) {
+  return {
+    initial: reduce ? (false as const) : { opacity: 0, y: 32, rotate: 1 },
+    whileInView: { opacity: 1, y: 0, rotate: 0 },
+    viewport: { once: true, amount: 0.12 },
+    transition: {
+      duration: reduce ? 0 : 0.7,
+      delay: reduce ? 0 : delay,
+      ease: [0.16, 1, 0.3, 1] as const,
+    },
+  };
+}
 export function EssentialHome() {
   const club = useClub(),
     { card, member, activeVouchers, spins, href, openOverlay } = club,
@@ -68,10 +78,8 @@ export function EssentialHome() {
         <div>
           <p>Qué bueno verte por aquí.</p>
           <h1>Hola, {member.firstName}.</h1>
+          <p className="club-welcome-note">Tu próxima visita tiene premio.</p>
         </div>
-        <span className="quiet-house-mark" aria-hidden="true">
-          <BakingLoaf className="quiet-loaf" />
-        </span>
       </motion.div>
       <section className="quiet-membership" aria-label="Tu tarjeta de socio">
         <motion.div
@@ -119,7 +127,11 @@ export function EssentialHome() {
         className="quiet-account quiet-bento"
         aria-label="Tus accesos del club"
       >
-        <Link href={href("wallet")} className="quiet-wallet-link">
+        <MotionLink
+          {...entrance(reduce)}
+          href={href("wallet")}
+          className="quiet-wallet-link"
+        >
           <span className="quiet-row-icon">
             <Wallet size={21} />
           </span>
@@ -138,8 +150,9 @@ export function EssentialHome() {
           </span>
           <ChevronRight size={18} />
           <BentoArtwork kind="wallet" />
-        </Link>
-        <button
+        </MotionLink>
+        <motion.button
+          {...entrance(reduce, 0.1)}
           className="quiet-level-tile"
           onClick={() => setLevelOpen(true)}
           aria-haspopup="dialog"
@@ -160,8 +173,12 @@ export function EssentialHome() {
             </span>
           )}
           <BentoArtwork kind="level" />
-        </button>
-        <Link href={href("minijuegos")} className="quiet-games-link">
+        </motion.button>
+        <MotionLink
+          {...entrance(reduce, 0.18)}
+          href={href("minijuegos")}
+          className="quiet-games-link"
+        >
           <span className="quiet-row-icon">
             <Gamepad2 size={21} />
           </span>
@@ -179,7 +196,7 @@ export function EssentialHome() {
           </span>
           <ArrowUpRight size={18} />
           <BentoArtwork kind="games" />
-        </Link>
+        </MotionLink>
       </div>
       <details
         className="quiet-news"
@@ -270,64 +287,70 @@ function EssentialLevel({ onClose }: { onClose: () => void }) {
 
 export function EssentialGames() {
   const { spins, href } = useClub();
+  const reduce = useReducedMotion();
+  const games = [
+    {
+      route: "ruleta",
+      title: "Ruleta",
+      copy: spins?.available
+        ? `${spins.available} ${spins.available === 1 ? "tirada disponible" : "tiradas disponibles"}`
+        : "Consulta tus próximas tiradas.",
+      photo: "coffee",
+      alt: "Café y pastelería bajo el sol",
+    },
+    {
+      route: "palabra",
+      title: "Palabra del día",
+      copy: "Cinco letras. Seis intentos. Un reto cada día.",
+      photo: "bread",
+      alt: "Panes artesanales recién horneados",
+    },
+    {
+      route: "bodingo",
+      title: "Bodingo",
+      copy: "La tómbola, tu cartón y toda la mesa.",
+      photo: "games",
+      alt: "Juegos de mesa para compartir",
+    },
+    {
+      route: "raspadito",
+      title: "Raspadito",
+      copy: "Activa tu ticket y descubre tu premio.",
+      photo: "dessert",
+      alt: "Postre para una celebración",
+    },
+  ];
   return (
     <div className="quiet-game-room">
       <header>
-        <h1>Un momento para jugar.</h1>
-        <p>Elige uno. Tus premios se guardan en Wallet.</p>
+        <h1>La suerte se sienta a tu mesa.</h1>
+        <p>Juega, suma y disfruta. Tus premios van a Wallet.</p>
       </header>
       <div className="quiet-game-list">
-        <Link href={href("ruleta")} className="quiet-game">
-          <span className="quiet-game-art">
-            {spins?.wheel ? (
-              <Wheel segments={sortedSegments(spins.wheel)} mini />
-            ) : (
-              <Gamepad2 />
-            )}
-          </span>
-          <span>
-            <h2>Ruleta</h2>
-            <p>
-              {spins?.available
-                ? `${spins.available} ${spins.available === 1 ? "tirada disponible" : "tiradas disponibles"}`
-                : "Consulta tus próximas tiradas"}
-            </p>
-          </span>
-          <ArrowUpRight size={20} />
-        </Link>
-        {[
-          ["palabra", "Palabra", "Cinco letras. Seis intentos.", Type],
-          [
-            "bodingo",
-            "Bodingo",
-            "La tómbola, tu cartón y toda la mesa.",
-            Grid2X2,
-          ],
-          [
-            "raspadito",
-            "Raspadito",
-            "Activa tu ticket y descubre tu premio.",
-            Ticket,
-          ],
-        ].map(([route, title, copy, Icon]) => {
-          const Glyph = Icon as typeof Type;
-          return (
-            <Link
-              href={href(route as string)}
-              className="quiet-game"
-              key={route as string}
-            >
-              <span className="quiet-game-art">
-                <Glyph size={28} />
-              </span>
-              <span>
-                <h2>{title as string}</h2>
-                <p>{copy as string}</p>
-              </span>
-              <ArrowUpRight size={20} />
-            </Link>
-          );
-        })}
+        {games.map((game, i) => (
+          <MotionLink
+            {...entrance(reduce, i * 0.08)}
+            href={href(game.route)}
+            className="quiet-game"
+            key={game.route}
+          >
+            <span className="quiet-game-art">
+              <Image
+                src={`/club/essential/${game.photo}.webp`}
+                alt={game.alt}
+                width={700}
+                height={420}
+                sizes="(max-width: 550px) 100vw, 50vw"
+                className="club-game-photo"
+              />
+            </span>
+            <span>
+              <h2>{game.title}</h2>
+              <p>{game.copy}</p>
+            </span>
+            <ArrowUpRight size={20} aria-hidden="true" />
+          </MotionLink>
+        ))}
       </div>
     </div>
   );
@@ -415,7 +438,7 @@ export function EssentialPreferences({
       <label className="quiet-setting">
         <span>
           <b>Ambiente animado</b>
-          <small>Una luz suave en el fondo.</small>
+          <small>Luces cálidas en movimiento.</small>
         </span>
         <input type="checkbox" checked={!paused} onChange={onPause} />
       </label>

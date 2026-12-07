@@ -19,7 +19,7 @@ before(async () => {
     await delay(500);
   }
   }
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
 });
 after(async () => { await browser?.close(); server?.kill("SIGTERM"); });
 

@@ -934,9 +934,8 @@ export function createLiveClubAdapter(authed: AuthedRequest): ClubAdapter {
     verifyTikTokComment: (campaignId, signal) => authed((t) => request<TikTokVerification>(`/loyalty/me/social-campaigns/${encodeURIComponent(campaignId)}/tiktok-sync`, t, { method: "POST", signal })),
     getTikTokVerification: (campaignId, jobId, signal) => authed((t) => request<TikTokVerification>(`/loyalty/me/social-campaigns/${encodeURIComponent(campaignId)}/tiktok-sync/${encodeURIComponent(jobId)}`, t, { signal })),
     listInstagramFeed: () => authed((t) => request<InstagramPost[]>("/loyalty/me/social-campaigns/feed", t)),
-    // shortcut: bodega-api aún no tiene el raspadito; sin backend la tarjeta y la pantalla no aparecen. Cablear al publicar su spec.
-    getTicketPromo: () => Promise.reject(new ClubApiError("El raspadito aún no está disponible.", 404)),
-    activateTicket: () => Promise.reject(new ClubApiError("El raspadito aún no está disponible.", 404)),
+    getTicketPromo: () => authed((t) => request<TicketPromo>("/loyalty/me/tickets/promo", t)),
+    activateTicket: (code) => authed((t) => request<TicketActivation>("/loyalty/me/tickets/activate", t, { method: "POST", body: JSON.stringify({ code }) })),
     games: createLiveGames(authed),
     demo: null,
   };
