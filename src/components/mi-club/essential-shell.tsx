@@ -66,6 +66,7 @@ function EssentialFrame({ children }: { children: React.ReactNode }) {
   if (club.sessionLoading || !club.member)
     return (
       <div className={rootClass}>
+        <link rel="preload" as="image" href="/club/essential/table.webp" fetchPriority="high" />
         <div className="oven-wait" role="status">
           <BakingLoaf loop />
           <p>Horneando tu cuenta…</p>
@@ -74,6 +75,7 @@ function EssentialFrame({ children }: { children: React.ReactNode }) {
     );
   return (
     <div className={rootClass}>
+        <link rel="preload" as="image" href="/club/essential/table.webp" fetchPriority="high" />
       <ClubBackdrop paused={!ambient} />
       <a href="#club-main" className="essential-skip">
         Saltar al contenido

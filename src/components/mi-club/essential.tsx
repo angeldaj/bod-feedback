@@ -71,7 +71,7 @@ export function EssentialHome() {
     <div className="quiet-home">
       <motion.div
         className="quiet-welcome quiet-welcome-alive"
-        initial={reduce ? false : { opacity: 0, y: 6 }}
+        initial={reduce ? false : { y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
       >
