@@ -1,0 +1,374 @@
+/* Club pop: brand light, photographic surfaces, and Motion entrances.
+   Layer order: fixed backdrop -1, content auto, existing dock/dialog layers. */
+.essential-root .club-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+  background: var(--ground);
+}
+.club-light {
+  position: absolute;
+  display: block;
+  width: 88vw;
+  height: 100vh;
+  border-radius: 45%;
+  opacity: 0.75;
+  transform-origin: center;
+  filter: blur(48px);
+}
+.club-light-0 {
+  left: -42vw;
+  top: -25vh;
+  background: radial-gradient(
+    ellipse,
+    #ff6a3d99 0%,
+    #ff6a3d40 36%,
+    transparent 69%
+  );
+}
+.club-light-1 {
+  right: -38vw;
+  top: 8vh;
+  background: radial-gradient(
+    ellipse,
+    #eeb946bd 0%,
+    #eeb94650 38%,
+    transparent 68%
+  );
+}
+.club-light-2 {
+  left: 8vw;
+  bottom: -75vh;
+  background: radial-gradient(
+    ellipse,
+    #f48c46b0 0%,
+    #d9a94a40 40%,
+    transparent 67%
+  );
+}
+.club-light-lines {
+  position: absolute;
+  inset: 0;
+  background: repeating-radial-gradient(
+    ellipse at -20% 35%,
+    transparent 0 118px,
+    #d9a94a20 119px 120px,
+    transparent 121px 165px
+  );
+  opacity: 0.7;
+}
+.day .club-light {
+  opacity: 0.8;
+}
+.essential-root:not(.day) .club-light {
+  opacity: 0.48;
+}
+.essential-root .studio-header,
+.essential-root .studio-content,
+.essential-root .studio-footer {
+  max-width: 1080px;
+}
+.essential-root .studio-header {
+  position: relative;
+  z-index: 1;
+}
+.essential-root .quiet-home {
+  gap: 28px 30px;
+}
+.essential-root .quiet-welcome-alive {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 26px;
+  padding: 34px 38px;
+  min-height: 210px;
+  align-items: center;
+  background: #342319;
+  box-shadow: 0 18px 55px #2a1a1118;
+}
+.quiet-welcome-alive::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: url("/club/essential/table.webp") center 54% / cover;
+}
+.quiet-welcome-alive::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #19120bf2, #19120bb8 50%, #19120b16);
+}
+.essential-root .quiet-welcome-alive > div > p {
+  font-size: 14px;
+  color: #f7e8ce;
+  margin-bottom: 12px;
+}
+.essential-root .quiet-welcome-alive h1 {
+  font-size: clamp(34px, 5vw, 60px);
+  line-height: 1.08;
+  letter-spacing: -0.055em;
+  color: #fff9f1;
+  text-wrap: balance;
+}
+.essential-root .quiet-welcome-alive .club-welcome-note {
+  margin: 16px 0 0;
+  color: #f3d498;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.essential-root .quiet-membership {
+  padding: 22px;
+  border: 1px solid color-mix(in srgb, var(--gold) 30%, transparent);
+  border-radius: 26px;
+  background: color-mix(in srgb, var(--surface) 94%, transparent);
+  box-shadow: 0 18px 50px #40250c13;
+  align-self: start;
+}
+.essential-root .quiet-membership .card {
+  border-radius: 18px;
+}
+.essential-root .quiet-caja {
+  background: #d9a94a;
+  box-shadow: 0 8px 24px #d9a94a35;
+  font-weight: 700;
+}
+.essential-root .quiet-bento {
+  gap: 14px;
+}
+.essential-root .quiet-bento > a,
+.essential-root .quiet-bento > button {
+  border-radius: 24px;
+  border: 1px solid #fff3;
+  box-shadow: 0 12px 35px #2a1a111b;
+  min-height: 164px;
+  color: #fff9f1;
+  background: #2a1a11;
+  padding: 24px;
+  text-align: left;
+}
+.essential-root .quiet-bento .quiet-games-link {
+  min-height: 218px;
+}
+.essential-root .quiet-bento b {
+  font-size: 25px !important;
+  line-height: 1.13 !important;
+  letter-spacing: -0.035em;
+}
+.essential-root .quiet-bento small,
+.essential-root .quiet-bento .quiet-wallet-link > span > span,
+.essential-root .quiet-bento .quiet-row-icon,
+.essential-root .quiet-bento > button svg,
+.essential-root .quiet-bento > a > svg {
+  color: #fff3e4 !important;
+  font-size: 13px;
+}
+.essential-root .quiet-bento .quiet-wallet-link > svg {
+  background: #ffffff24;
+  color: white;
+}
+.essential-root .bento-art-shade {
+  background: linear-gradient(
+    90deg,
+    #171009eb 0%,
+    #171009c4 40%,
+    #17100922 100%
+  ) !important;
+}
+.essential-root .bento-art-depth {
+  inset: -42px;
+}
+.club-bento-photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.bento-art-level .club-bento-photo {
+  object-position: 65% 50%;
+}
+.bento-art-games .club-bento-photo {
+  object-position: 60% 65%;
+}
+.essential-root .quiet-bento-track {
+  background: #fff3;
+  max-width: 170px;
+}
+.essential-root .quiet-bento-track > i {
+  background: #efc77e;
+}
+.essential-root .quiet-news {
+  border: 1px solid var(--div);
+  border-radius: 24px;
+  background: var(--surface);
+  padding: 0 22px;
+  box-shadow: 0 10px 30px #2a1a110c;
+}
+.essential-root .quiet-news summary {
+  min-height: 85px;
+}
+.essential-root .quiet-news summary b {
+  font-size: 18px;
+}
+.essential-root .quiet-instagram {
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  border-radius: 24px;
+  padding: 20px;
+}
+.essential-root .quiet-game-room > header {
+  margin: 12px 0 32px;
+}
+.essential-root .quiet-game-room > header h1 {
+  font-size: clamp(34px, 5vw, 56px);
+  max-width: 15ch;
+  line-height: 1.05;
+  letter-spacing: -0.05em;
+}
+.essential-root .quiet-game-room > header p {
+  font-size: 15px;
+  margin-top: 14px;
+}
+.essential-root .quiet-game-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 22px;
+}
+.essential-root .quiet-game {
+  display: grid;
+  grid-template-columns: 1fr 24px;
+  grid-template-rows: 215px 1fr;
+  gap: 0;
+  overflow: hidden;
+  border: 1px solid var(--div);
+  border-radius: 26px;
+  background: var(--surface);
+  padding: 0;
+  box-shadow: 0 18px 45px #2a1a1117;
+  align-items: start;
+}
+.essential-root .quiet-game-art {
+  grid-column: 1/-1;
+  display: block;
+  width: 100%;
+  height: 215px;
+  overflow: hidden;
+  border-radius: 0;
+  background: #2a1a11;
+}
+.club-game-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: transform 0.7s cubic-bezier(0.16, 1, 0.3, 1);
+}
+.quiet-game:hover .club-game-photo {
+  transform: scale(1.06);
+}
+.essential-root .quiet-game > span:nth-child(2) {
+  padding: 24px;
+  min-width: 0;
+}
+.essential-root .quiet-game > svg {
+  margin-top: 28px;
+  transform: translateX(-20px);
+  color: var(--ink);
+}
+.essential-root .quiet-game h2 {
+  font-size: 28px;
+  letter-spacing: -0.04em;
+}
+.essential-root .quiet-game p {
+  font-size: 14px;
+  line-height: 1.55;
+  margin-top: 8px;
+  color: var(--body);
+}
+.essential-root .rc {
+  border-radius: 24px;
+  overflow: hidden;
+  box-shadow: 0 12px 35px #2a1a1112;
+}
+.essential-root .rc-media .ph-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+@media (max-width: 767px) {
+  .essential-root .quiet-welcome-alive {
+    padding: 27px 24px;
+    min-height: 190px;
+    border-radius: 24px;
+  }
+  .essential-root .quiet-home {
+    gap: 22px;
+  }
+  .essential-root .quiet-membership {
+    padding: 16px;
+  }
+  .essential-root .quiet-bento > a,
+  .essential-root .quiet-bento > button {
+    padding: 20px;
+    min-height: 168px;
+  }
+  .essential-root .quiet-bento b {
+    font-size: 24px !important;
+  }
+  .essential-root .quiet-bento .quiet-games-link {
+    min-height: 205px;
+  }
+  .essential-root .quiet-game-list {
+    gap: 16px;
+  }
+  .essential-root .quiet-game {
+    grid-template-rows: 165px 1fr;
+  }
+  .essential-root .quiet-game-art {
+    height: 165px;
+  }
+  .essential-root .quiet-game > span:nth-child(2) {
+    padding: 20px;
+  }
+  .essential-root .quiet-game h2 {
+    font-size: 25px;
+  }
+  .club-light {
+    width: 140vw;
+    height: 85vh;
+    filter: blur(35px);
+  }
+  .club-light-0 {
+    left: -85vw;
+  }
+  .club-light-1 {
+    right: -80vw;
+  }
+  .club-light-2 {
+    bottom: -40vh;
+  }
+}
+@media (max-width: 550px) {
+  .essential-root .quiet-game-list {
+    grid-template-columns: 1fr;
+  }
+  .essential-root .quiet-game {
+    grid-template-rows: 190px 1fr;
+  }
+  .essential-root .quiet-game-art {
+    height: 190px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .club-game-photo {
+    transition: none !important;
+  }
+  .quiet-game:hover .club-game-photo {
+    transform: none;
+  }
+  .essential-root .club-light {
+    transform: none !important;
+  }
+}

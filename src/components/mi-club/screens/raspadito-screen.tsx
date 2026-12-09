@@ -245,7 +245,7 @@ function CodeForm({ promo, onActivated }: { promo: TicketPromo; onActivated: (a:
       onActivated(result, promo);
     } catch (err) {
       const text = err instanceof Error && err.message ? err.message : "No pudimos activar el ticket. Intenta de nuevo.";
-      setError({ text, attempts: err instanceof ClubApiError && err.code === "TICKET_NOT_FOUND" });
+      setError({ text, attempts: err instanceof ClubApiError && ["TICKET_NOT_FOUND", "TICKET_UNAVAILABLE"].includes(err.code ?? "") });
       setNow(Date.now());
       shake();
     } finally {

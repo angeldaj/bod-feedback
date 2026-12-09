@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import { motion, useReducedMotion } from "motion/react";
 import { Flame, SearchX, Wallet } from "lucide-react";
 import type { ClubReward } from "@/lib/club-api";
 import { useClub } from "../club-provider";
@@ -24,13 +25,14 @@ function RewardCard({
   busy: boolean;
   onPress: (reward: ClubReward, el: HTMLButtonElement) => void;
 }) {
+  const reduce = useReducedMotion();
   const ok = balance >= reward.points;
   const missing = reward.points - balance;
   const pct = Math.min(100, Math.round((balance / reward.points) * 100));
   return (
-    <article className={`rc${featured ? " feat" : ""}`} data-locked={!ok}>
+    <motion.article initial={reduce ? false : { opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.1 }} transition={{ duration: reduce ? 0 : 0.6 }} className={`rc${featured ? " feat" : ""}`} data-locked={!ok}>
       <div className="rc-media">
-        <ImageSlot tone={categoryTone(reward.category)} icon={rewardIcon(reward.name, reward.category)} caption={reward.name.toLowerCase()} src={reward.imageUrl} />
+        <ImageSlot tone={categoryTone(reward.category)} icon={rewardIcon(reward.name, reward.category)} caption={reward.name.toLowerCase()} src={reward.imageUrl || `/club/essential/${reward.category === "Postres" ? "dessert" : reward.category === "Bebidas" ? "coffee" : "bread"}.webp`} />
         <span className="rc-cost">
           {fmtPts(reward.points)}
           <small>pts</small>
@@ -64,7 +66,7 @@ function RewardCard({
           {!ok ? "Sigue sumando" : busy ? "Canjeando" : armed ? `Confirmar ${fmtPts(reward.points)} pts` : "Canjear"}
         </button>
       </div>
-    </article>
+    </motion.article>
   );
 }
 

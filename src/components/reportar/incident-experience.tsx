@@ -14,7 +14,6 @@ import {
   Receipt,
   Send,
   ShoppingBag,
-  Siren,
   Store,
   UserRound,
   UtensilsCrossed,
@@ -27,9 +26,6 @@ import { popStepItem } from "@/components/satisfaccion/motion";
 import {
   CHANNELS,
   CHANNEL_LABELS,
-  EMERGENCY_CATEGORIES,
-  GROUP_OF_CATEGORY,
-  INCIDENT_CATALOG,
   formatNational,
   nationalDigits,
   toE164,
@@ -56,6 +52,7 @@ import {
   type MediaItem,
 } from "./incident-data";
 import { submitIncident, type IncidentResult } from "@/lib/feedback-api";
+import { useIncidentCatalog } from "@/lib/use-incident-catalog";
 import { useBranches } from "@/lib/use-branches";
 import { useMember } from "@/lib/member-session";
 
@@ -88,14 +85,12 @@ const PHONE_ERROR =
 
 export function IncidentExperience({
   prefill,
-  onSurvey,
 }: {
   /** Datos traídos desde la encuesta (puente o atajo). */
   prefill?: IncidentPrefill;
-  /** "Cuando puedas, completa la encuesta": cambia al otro formulario. */
-  onSurvey: () => void;
 }) {
   const { member, accessToken } = useMember();
+  const catalog = useIncidentCatalog();
   const { branches, loading: branchesLoading, error: branchesError } = useBranches();
 
   const [step, setStep] = useState(0);
@@ -119,13 +114,13 @@ export function IncidentExperience({
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const phoneRef = useRef<HTMLInputElement | null>(null);
   const memberFilled = useRef(false);
+  const submissionId = useRef<string | null>(null);
 
   const name = INCIDENT_STEPS[step];
   const branchName = branches.find((b) => b.id === state.branchId)?.name ?? "";
-  const groups = new Set(state.categories.map((c) => GROUP_OF_CATEGORY[c]));
-  const hasHealth = groups.has("health_safety");
-  const needsContact = hasHealth || groups.has("charge_order");
-  const emergency = state.categories.some((c) => EMERGENCY_CATEGORIES.includes(c));
+  const selectedOptions = catalog.groups.flatMap(group => group.categories).filter(option => state.categories.includes(option.key));
+  const hasHealth = selectedOptions.some(option => option.priority === "urgent");
+  const needsContact = selectedOptions.some(option => option.priority !== "medium");
   const phoneE164 = state.phone ? toE164(state.phone) : null;
 
   // Socio con sesión: nombre y WhatsApp prellenados desde su cuenta (una vez,
@@ -175,7 +170,9 @@ export function IncidentExperience({
       if (!state.channel) out.channel = "Cuéntanos cómo nos visitaste.";
     }
     if (name === "what") {
-      if (state.categories.length === 0) out.categories = "Marca al menos una opción para seguir.";
+      if (catalog.loading || catalog.error) out.categories = "Espera a que carguen las opciones o reintenta.";
+      else if (state.categories.length === 0) out.categories = "Marca al menos una opción para seguir.";
+      else if (state.categories.some(key => !catalog.groups.some(group => group.categories.some(option => option.key === key && option.active)))) out.categories = "Una opción ya no está disponible. Revisa tu selección.";
     }
     if (name === "tellUs") {
       if (state.categories.includes("other") && !state.description.trim() && !audio) {
@@ -213,6 +210,11 @@ export function IncidentExperience({
 
   async function submit(skipFriction = false) {
     if (phase === "sending" || !validate()) return;
+    if (state.categories.some(key => !catalog.groups.some(group => group.categories.some(option => option.key === key && option.active)))) {
+      setErrors({ categories: "Una opción ya no está disponible. Revisa tu selección." });
+      setStep(INCIDENT_STEPS.indexOf("what"));
+      return;
+    }
     // Fricción suave: sin número no podemos avisar ni corregir un cobro. Nunca bloquea.
     if (!skipFriction && needsContact && !state.phone) {
       setFriction(true);
@@ -222,7 +224,9 @@ export function IncidentExperience({
     setPhase("sending");
     setSubmitError(null);
     try {
+      submissionId.current ??= crypto.randomUUID();
       const res = await submitIncident(state, media, audio, {
+        submissionId: submissionId.current,
         surveyId: prefill?.surveyId,
         accessToken,
       });
@@ -230,6 +234,7 @@ export function IncidentExperience({
       setPhase("done");
     } catch (err) {
       setPhase("form");
+      void catalog.refresh();
       setSubmitError(
         err instanceof Error && err.message
           ? err.message
@@ -333,9 +338,15 @@ export function IncidentExperience({
           headingRef={headingRef}
         />
 
-        {INCIDENT_CATALOG.map((g) => (
-          <Item key={g.group} className="flex flex-col gap-3">
-            {g.group !== "other" && <GroupLabel>{g.label}</GroupLabel>}
+        {catalog.loading && <p role="status" className="text-muted-ink">Cargando opciones…</p>}
+        {catalog.error && <Notice tone="alert" icon={MessageCircle} role="alert">
+          {catalog.error}
+          <Button variant="popGhost" size="popSm" onClick={() => void catalog.refresh()}>Reintentar</Button>
+        </Notice>}
+        {!catalog.loading && !catalog.error && catalog.groups.every(group => !group.categories.some(option => option.active)) && <p role="status">No hay opciones disponibles en este momento. Reintenta más tarde.</p>}
+        {catalog.groups.map((g) => ({ ...g, categories: g.categories.filter(option => option.active) })).filter(g => g.categories.length > 0).map((g) => (
+          <Item key={g.key} className="flex flex-col gap-3">
+            <GroupLabel>{g.label}</GroupLabel>
             <ChipGroup
               variant="topic"
               tone="danger"
@@ -349,26 +360,23 @@ export function IncidentExperience({
               invalid={Boolean(errors.categories)}
               describedBy={errors.categories ? errId("categories") : undefined}
             />
-            {g.group === "health_safety" && emergency && (
-              <Notice tone="alert" icon={Siren} role="alert">
-                Si es una emergencia médica, llama al{" "}
-                <a href="tel:911" className="font-bold underline underline-offset-2">
-                  911
-                </a>{" "}
-                ahora. Luego cuéntanos aquí.
-              </Notice>
-            )}
-            {g.group === "health_safety" && hasHealth && (
+            {g.categories.some(option => state.categories.includes(option.key) && option.priority === "urgent") && hasHealth && (
               <Notice icon={Store} role="status">
                 ¿Sigues en el local? Avísale a cualquier miembro del equipo.
               </Notice>
             )}
-            {g.group === "charge_order" && state.categories.includes("wrong_charge") && (
+            {g.key === "service_quality" && state.categories.includes("wrong_charge") && (
               <Notice icon={Receipt} role="status">
                 Ten a mano tu factura o la referencia del pago.
               </Notice>
             )}
           </Item>
+        ))}
+        {state.categories.filter(key => !catalog.loading && !catalog.error && !catalog.groups.some(group => group.categories.some(option => option.key === key && option.active))).map(key => (
+          <Notice key={key} tone="alert" icon={MessageCircle} role="alert">
+            Esta opción ya no está disponible: {catalog.groups.flatMap(group => group.categories).find(option => option.key === key)?.label ?? key}.
+            <Button variant="popGhost" size="popSm" onClick={() => toggleCategory(key)}>Quitar opción</Button>
+          </Notice>
         ))}
         <FieldError id={errId("categories")} message={errors.categories} />
 
@@ -463,7 +471,7 @@ export function IncidentExperience({
         <StepHeading
           eyebrow="Paso cuatro"
           title="¿Cómo te contactamos?"
-          lead="Déjanos tu WhatsApp para atenderte de inmediato. Un encargado te escribe personalmente, no un robot."
+          lead="Déjanos tu número para que el equipo pueda contactarte por WhatsApp y dar seguimiento a tu queja."
           headingRef={headingRef}
         />
         <Item className="flex flex-col gap-5">
@@ -551,11 +559,6 @@ export function IncidentExperience({
           </p>
         </Item>
         <Item className="flex flex-col items-center gap-3 border-t border-hair-div pt-5">
-          {!prefill?.surveyId && (
-            <Button variant="pop" size="popMd" onClick={onSurvey}>
-              Cuando puedas, completa la encuesta
-            </Button>
-          )}
           <button
             type="button"
             onClick={reset}
@@ -652,7 +655,7 @@ export function IncidentExperience({
                     )}
                   </Button>
                 ) : (
-                  <Button variant="popCoral" size="popMd" onClick={next} className="gap-2">
+                  <Button variant="popCoral" size="popMd" onClick={next} className="gap-2" disabled={name === "what" && (catalog.loading || Boolean(catalog.error))}>
                     Siguiente
                     <ArrowRight aria-hidden="true" />
                   </Button>

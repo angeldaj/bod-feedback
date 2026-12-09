@@ -5,36 +5,41 @@ import { after, before, test } from "node:test";
 import { chromium } from "playwright";
 
 const port = 3197;
-const origin = `http://127.0.0.1:${port}`;
+const origin = process.env.CLUB_TEST_ORIGIN ?? `http://127.0.0.1:${port}`;
 let server;
 let browser;
 
 before(async () => {
-  server = spawn(
-    process.execPath,
-    [
-      "node_modules/next/dist/bin/next",
-      "dev",
-      "--hostname",
-      "127.0.0.1",
-      "--port",
-      String(port),
-    ],
-    {
-      stdio: "ignore",
-    },
-  );
-  const deadline = Date.now() + 120_000;
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(origin);
-      if (response.ok) break;
-    } catch {}
-    if (server.exitCode !== null)
-      throw new Error(`Next dev server exited with ${server.exitCode}`);
-    await delay(500);
+  if (!process.env.CLUB_TEST_ORIGIN) {
+    server = spawn(
+      process.execPath,
+      [
+        "node_modules/next/dist/bin/next",
+        "dev",
+        "--hostname",
+        "127.0.0.1",
+        "--port",
+        String(port),
+      ],
+      {
+        stdio: "ignore",
+      },
+    );
+    const deadline = Date.now() + 120_000;
+    while (Date.now() < deadline) {
+      try {
+        const response = await fetch(origin);
+        if (response.ok) break;
+      } catch {}
+      if (server.exitCode !== null)
+        throw new Error(`Next dev server exited with ${server.exitCode}`);
+      await delay(500);
+    }
   }
-  browser = await chromium.launch({ headless: true });
+  browser = await chromium.launch({
+    headless: true,
+    channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
+  });
 });
 
 after(async () => {

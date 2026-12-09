@@ -92,83 +92,13 @@ export const TOPIC_LABELS: Record<Topic, string> = {
 
 // ---- Catálogo de la queja --------------------------------------------------
 
-export const INCIDENT_GROUPS = ["health_safety", "charge_order", "service", "other"] as const;
-export type IncidentGroup = (typeof INCIDENT_GROUPS)[number];
-
-export const INCIDENT_CATEGORIES = [
-  "spoiled_food",
-  "foreign_object",
-  "undercooked",
-  "allergic_reaction",
-  "hygiene",
-  "accident",
-  "wrong_charge",
-  "wrong_order",
-  "delivery",
-  "staff_attitude",
-  "long_wait",
-  "cold_food",
-  "facilities",
-  "other",
-] as const;
-export type IncidentCategory = (typeof INCIDENT_CATEGORIES)[number];
-
+export type IncidentCategory = string;
 export type IncidentPriority = "urgent" | "high" | "medium";
-
-/** Grupos visibles al cliente, en orden. La prioridad es invisible para él. */
-export const INCIDENT_CATALOG: {
-  group: IncidentGroup;
+export type IncidentCatalogGroup = {
+  key: string;
+  priority?: IncidentPriority;
   label: string;
-  priority: IncidentPriority;
-  categories: { key: IncidentCategory; label: string }[];
-}[] = [
-  {
-    group: "health_safety",
-    label: "Salud y seguridad",
-    priority: "urgent",
-    categories: [
-      { key: "spoiled_food", label: "Comida en mal estado" },
-      { key: "foreign_object", label: "Objeto extraño / insecto" },
-      { key: "undercooked", label: "Cruda o mal cocida" },
-      { key: "allergic_reaction", label: "Reacción alérgica" },
-      { key: "hygiene", label: "Higiene del local o del personal" },
-      { key: "accident", label: "Accidente o lesión en el local" },
-    ],
-  },
-  {
-    group: "charge_order",
-    label: "Cobro y pedido",
-    priority: "high",
-    categories: [
-      { key: "wrong_charge", label: "Cobro incorrecto o doble" },
-      { key: "wrong_order", label: "Pedido equivocado o incompleto" },
-      { key: "delivery", label: "Delivery: no llegó, tarde o en mal estado" },
-    ],
-  },
-  {
-    group: "service",
-    label: "Servicio",
-    priority: "medium",
-    categories: [
-      { key: "staff_attitude", label: "Mal trato del personal" },
-      { key: "long_wait", label: "Espera excesiva" },
-      { key: "cold_food", label: "Llegó fría" },
-      { key: "facilities", label: "Instalaciones (baños, aire, ruido, estacionamiento)" },
-    ],
-  },
-  {
-    group: "other",
-    label: "Otro",
-    priority: "medium",
-    categories: [{ key: "other", label: "Otro" }],
-  },
-];
-
-export const GROUP_OF_CATEGORY = Object.fromEntries(
-  INCIDENT_CATALOG.flatMap((g) => g.categories.map((c) => [c.key, g.group])),
-) as Record<IncidentCategory, IncidentGroup>;
-
-/** Categorías que disparan el aviso del 911. */
-export const EMERGENCY_CATEGORIES: readonly IncidentCategory[] = ["allergic_reaction", "accident"];
+  categories: { key: string; label: string; priority: IncidentPriority; active: boolean }[];
+};
 
 export { VE_MOBILE_OPERATORS, nationalDigits, formatNational, toE164 } from "@/lib/phone-ve";

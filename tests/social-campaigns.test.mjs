@@ -5,11 +5,12 @@ import { before, after, test } from "node:test";
 import { chromium } from "playwright";
 
 const port = 3198;
-const origin = `http://127.0.0.1:${port}`;
+const origin = process.env.SOCIAL_TEST_ORIGIN ?? `http://127.0.0.1:${port}`;
 let server;
 let browser;
 
 before(async () => {
+  if (!process.env.SOCIAL_TEST_ORIGIN) {
   server = spawn(process.execPath, ["node_modules/next/dist/bin/next", process.env.SOCIAL_TEST_BUILD ? "start" : "dev", "--hostname", "127.0.0.1", "--port", String(port)], { stdio: "ignore" });
   const deadline = Date.now() + 120_000;
   while (Date.now() < deadline) {
@@ -17,7 +18,8 @@ before(async () => {
     if (server.exitCode !== null) throw new Error(`Next terminó: ${server.exitCode}`);
     await delay(500);
   }
-  browser = await chromium.launch({ headless: true });
+  }
+  browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
 });
 after(async () => { await browser?.close(); server?.kill("SIGTERM"); });
 
@@ -26,7 +28,7 @@ const member = { id: "m1", nationality: "V", ci: 12345678, name: "Ana Prueba", w
 async function livePage() {
   const page = await browser.newPage({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce" });
   await page.addInitScript(() => { localStorage.setItem("bodega-club-refresh-token", "test-refresh"); sessionStorage.setItem("club-intro-seen", "1"); });
-  const state = { posts: 0, reads: 0, statusReads: 0, awarded: false, fail: false, found: false };
+  const state = { posts: 0, reads: 0, statusReads: 0, awarded: false, fail: false, found: false, retryAfterSeconds: null };
   await page.route("**/loyalty/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     let body;
@@ -39,7 +41,7 @@ async function livePage() {
     else if (path.endsWith("/tiktok-sync") && route.request().method() === "POST") {
       assert.equal(route.request().headers().authorization, "Bearer test-access");
       state.posts++;
-      if (state.fail) { status = 409; body = { message: "Espera un minuto antes de volver a verificar este video." }; }
+      if (state.fail) { status = 409; body = { message: "Espera un minuto antes de volver a verificar este video.", retryAfterSeconds: state.retryAfterSeconds }; }
       else { status = 202; body = { id: "job1", status: "queued" }; }
     } else if (path.endsWith("/tiktok-sync/job1")) {
       assert.equal(route.request().headers().authorization, "Bearer test-access");
@@ -55,6 +57,7 @@ async function livePage() {
     await route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
   });
   await page.goto(`${origin}/mi-club`);
+  await page.locator(".quiet-news summary").click();
   await page.getByRole("button", { name: "Verificar mi comentario" }).waitFor();
   return { page, state };
 }
@@ -74,6 +77,7 @@ test("TikTok espera al clic, bloquea duplicados, consulta el trabajo y muestra e
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth), true);
     if (process.env.SOCIAL_TEST_OVERLAY_SCREENSHOT) await page.screenshot({ path: process.env.SOCIAL_TEST_OVERLAY_SCREENSHOT });
     await overlay.getByRole("button", { name: "Ocultar aviso" }).click();
+    await overlay.waitFor({ state: "detached" });
     assert.equal(await overlay.count(), 0);
     const busy = page.getByRole("button", { name: "Verificando…" });
     await busy.waitFor();
@@ -88,12 +92,14 @@ test("TikTok espera al clic, bloquea duplicados, consulta el trabajo y muestra e
     state.fail = true;
     await button.click();
     await page.getByText("Espera un minuto antes de volver a verificar este video.", { exact: true }).waitFor();
+    await overlay.waitFor({ state: "detached" });
     assert.equal(await overlay.count(), 0, "el aviso se cierra al fallar");
     assert.equal(await button.isEnabled(), true);
     state.fail = false;
     state.found = true;
     await button.click();
     await page.getByRole("button", { name: "Ver mi saldo", exact: true }).click({ timeout: 15_000 });
+    await overlay.waitFor({ state: "detached" });
     assert.equal(await overlay.count(), 0, "el aviso se cierra antes de mostrar los puntos");
     await page.getByText("+10 pts acreditados", { exact: true }).waitFor({ timeout: 15_000 });
     assert.equal(await button.count(), 0);
@@ -105,6 +111,7 @@ test("la demo permite obtener código y verificar sin llamar a TikTok", async ()
   const page = await browser.newPage({ reducedMotion: "reduce" });
   try {
     await page.goto(`${origin}/club-mock`);
+    await page.locator(".quiet-news summary").click();
     const card = page.locator(".social-card").filter({ has: page.getByRole("heading", { name: "Comenta en TikTok", exact: true }) });
     await card.waitFor();
     assert.equal(await card.getByRole("button", { name: "Verificar mi comentario" }).count(), 0);
@@ -114,4 +121,21 @@ test("la demo permite obtener código y verificar sin llamar a TikTok", async ()
     await card.getByText("+10 pts acreditados", { exact: true }).waitFor({ timeout: 5_000 });
     assert.equal(await card.getByRole("button", { name: "Verificar mi comentario" }).count(), 0);
   } finally { await page.close(); }
+});
+
+
+test("respeta la espera del servidor y no repite llamadas durante el bloqueo", async () => {
+  const {page,state}=await livePage();
+  try {
+    await page.clock.install();
+    state.fail=true;state.retryAfterSeconds=120;
+    await page.getByRole("button",{name:"Verificar mi comentario",exact:true}).click();
+    const blocked=page.getByRole("button",{name:"Espera para verificar de nuevo",exact:true});
+    await blocked.waitFor();
+    assert.equal(await blocked.isDisabled(),true);
+    assert.equal(state.posts,1);
+    await page.clock.fastForward(120_001);
+    assert.equal(await page.getByRole("button",{name:"Verificar mi comentario",exact:true}).isEnabled(),true);
+    assert.equal(state.posts,1);
+  } finally {await page.close();}
 });
