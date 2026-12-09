@@ -4,6 +4,7 @@ import {
   nationalDigits,
   formatNational,
   toE164,
+  toPhoneE164,
   VE_MOBILE_OPERATORS,
 } from "../src/lib/phone-ve.ts";
 
@@ -21,6 +22,12 @@ test("normaliza números pegados sin duplicar el prefijo fijo +58", () => {
   assert.equal(nationalDigits("+58 424"), "424");
   assert.equal(nationalDigits("+58"), "");
   assert.equal(formatNational("4241234567"), "424 123 4567");
+});
+
+test("perfil y pedidos conservan teléfonos fijos de contacto", () => {
+  assert.equal(toPhoneE164(nationalDigits("0212 123 4567")), "+582121234567");
+  assert.equal(toPhoneE164(nationalDigits("+58 424 123 4567")), "+584241234567");
+  for (const value of ["", "424", "0424123456", "42412345678"]) assert.equal(toPhoneE164(value), null);
 });
 
 test("solo completa móviles venezolanos válidos, conservando edición parcial", () => {

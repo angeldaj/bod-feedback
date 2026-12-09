@@ -17,6 +17,11 @@ export function formatNational(digits: string): string {
   return [d.slice(0, 3), d.slice(3, 6), d.slice(6)].filter(Boolean).join(" ");
 }
 
+/** General contact numbers also support landlines, such as a business WhatsApp. */
+export function toPhoneE164(digits: string): string | null {
+  return /^[1-9]\d{9}$/.test(digits) ? `+58${digits}` : null;
+}
+
 /** E.164, or null when a complete Venezuelan mobile number is missing. */
 export function toE164(digits: string): string | null {
   if (digits.length !== 10 || !VE_MOBILE_OPERATORS.includes(digits.slice(0, 3)))

@@ -28,7 +28,7 @@ import * as loyaltyApi from "@/lib/loyalty-api";
 import type { MemberNotification, NotificationPreferences } from "@/lib/loyalty-api";
 import type { MemberReferralSummary } from "@/lib/loyalty-api";
 import { useBranches } from "@/lib/use-branches";
-import { nationalDigits, formatNational, toE164 } from "@/lib/phone-ve";
+import { nationalDigits, formatNational, toPhoneE164 } from "@/lib/phone-ve";
 import { useClub } from "../club-provider";
 import { SKIN_NAME } from "../club-visuals";
 import { MemberAvatar } from "../bakery-scene";
@@ -101,9 +101,9 @@ export function PerfilScreen() {
   const designName = designs.find((d) => d.id === card?.designId)?.name ?? "Clásica";
 
   async function handleSave() {
-    const normalizedPhone = whatsapp ? toE164(whatsapp) : "";
+    const normalizedPhone = whatsapp ? toPhoneE164(whatsapp) : "";
     if (normalizedPhone === null) {
-      setPhoneError("Escribe un móvil venezolano de 10 dígitos. Ejemplo: 424 123 4567.");
+      setPhoneError("Escribe un número venezolano de 10 dígitos. Ejemplo: 424 123 4567.");
       document.getElementById("pf-wa")?.focus();
       return;
     }

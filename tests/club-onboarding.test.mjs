@@ -11,32 +11,35 @@ let browser;
 
 before(async () => {
   if (!process.env.CLUB_TEST_ORIGIN) {
-  server = spawn(
-    process.execPath,
-    [
-      "node_modules/next/dist/bin/next",
-      "dev",
-      "--hostname",
-      "127.0.0.1",
-      "--port",
-      String(port),
-    ],
-    {
-      stdio: "ignore",
-    },
-  );
-  const deadline = Date.now() + 120_000;
-  while (Date.now() < deadline) {
-    try {
-      const response = await fetch(origin);
-      if (response.ok) break;
-    } catch {}
-    if (server.exitCode !== null)
-      throw new Error(`Next dev server exited with ${server.exitCode}`);
-    await delay(500);
+    server = spawn(
+      process.execPath,
+      [
+        "node_modules/next/dist/bin/next",
+        "dev",
+        "--hostname",
+        "127.0.0.1",
+        "--port",
+        String(port),
+      ],
+      {
+        stdio: "ignore",
+      },
+    );
+    const deadline = Date.now() + 120_000;
+    while (Date.now() < deadline) {
+      try {
+        const response = await fetch(origin);
+        if (response.ok) break;
+      } catch {}
+      if (server.exitCode !== null)
+        throw new Error(`Next dev server exited with ${server.exitCode}`);
+      await delay(500);
+    }
   }
-  }
-  browser = await chromium.launch({ headless: true, channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
+  browser = await chromium.launch({
+    headless: true,
+    channel: process.env.PLAYWRIGHT_CHANNEL || undefined,
+  });
 });
 
 after(async () => {
@@ -230,7 +233,7 @@ test("el perfil mantiene +58 fijo y guarda el móvil en formato internacional", 
     .click();
   await page
     .getByText(
-      "Escribe un móvil venezolano de 10 dígitos. Ejemplo: 424 123 4567.",
+      "Escribe un número venezolano de 10 dígitos. Ejemplo: 424 123 4567.",
       { exact: true },
     )
     .waitFor();
