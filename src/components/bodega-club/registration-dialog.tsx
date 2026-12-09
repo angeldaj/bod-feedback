@@ -283,7 +283,7 @@ export function RegistrationDialog({
                   required
                   aria-invalid={Boolean(errors.name)}
                   aria-describedby={errors.name ? "club-name-error" : undefined}
-                  className="club-form-control"
+                  className="club-form-control placeholder:text-body"
                   placeholder="Tu nombre y apellido"
                   disabled={status === "submitting"}
                 />
@@ -307,7 +307,7 @@ export function RegistrationDialog({
                   >
                     <SelectTrigger
                       id="club-nationality"
-                      className="club-form-control w-full"
+                      className="club-form-control placeholder:text-body w-full"
                     >
                       <SelectValue />
                     </SelectTrigger>
@@ -351,7 +351,7 @@ export function RegistrationDialog({
                     aria-describedby={
                       errors.cedula ? "club-cedula-error" : undefined
                     }
-                    className="club-form-control"
+                    className="club-form-control placeholder:text-body"
                     placeholder="12345678"
                     disabled={status === "submitting"}
                   />
@@ -381,7 +381,7 @@ export function RegistrationDialog({
                   aria-describedby={
                     errors.email ? "club-email-error" : undefined
                   }
-                  className="club-form-control"
+                  className="club-form-control placeholder:text-body"
                   placeholder="tú@correo.com"
                   disabled={status === "submitting"}
                 />
@@ -409,7 +409,7 @@ export function RegistrationDialog({
                   aria-describedby={
                     errors.username ? "club-username-error" : undefined
                   }
-                  className="club-form-control"
+                  className="club-form-control placeholder:text-body"
                   placeholder="tu.usuario"
                   disabled={status === "submitting"}
                 />
@@ -443,7 +443,7 @@ export function RegistrationDialog({
                         ? "club-password-error"
                         : "club-password-help"
                     }
-                    className="club-form-control pr-10"
+                    className="club-form-control placeholder:text-body pr-10"
                     placeholder="Al menos 8 caracteres"
                     disabled={status === "submitting"}
                   />
@@ -500,7 +500,7 @@ export function RegistrationDialog({
                       ? "club-confirm-password-error"
                       : undefined
                   }
-                  className="club-form-control"
+                  className="club-form-control placeholder:text-body"
                   placeholder="Repite tu contraseña"
                   disabled={status === "submitting"}
                 />
