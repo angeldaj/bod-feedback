@@ -34,6 +34,7 @@ import "./essential.css";
 import "./essential-bento-art.css";
 import "./club-cinematic.css";
 import { ClubBackdrop } from "./club-backdrop";
+import { PanDeJamonPreload } from "./pan-de-jamon-launch";
 
 const TABS = [
   { sub: "", label: "Inicio", icon: House },
@@ -57,7 +58,7 @@ function EssentialFrame({ children }: { children: React.ReactNode }) {
       .replace(/^\//, "")
       .split("/")[0],
     active = GAMES.includes(sub) ? "minijuegos" : sub;
-  const rootClass = `${club.themeClass} new-club minimal-club essential-root ${essentialFont.variable}`;
+  const rootClass = `${club.themeClass} new-club minimal-club essential-root ham-campaign ${essentialFont.variable}`;
   useEffect(() => {
     if (!club.demo && !club.sessionLoading && !club.member)
       router.replace(`/login?returnTo=${encodeURIComponent(pathname)}`);
@@ -66,7 +67,16 @@ function EssentialFrame({ children }: { children: React.ReactNode }) {
   if (club.sessionLoading || !club.member)
     return (
       <div className={rootClass}>
-        <link rel="preload" as="image" href="/club/essential/table.webp" fetchPriority="high" />
+        {!sub ? (
+          <PanDeJamonPreload />
+        ) : (
+          <link
+            rel="preload"
+            as="image"
+            href="/club/essential/table.webp"
+            fetchPriority="high"
+          />
+        )}
         <div className="oven-wait" role="status">
           <BakingLoaf loop />
           <p>Horneando tu cuenta…</p>
@@ -75,8 +85,17 @@ function EssentialFrame({ children }: { children: React.ReactNode }) {
     );
   return (
     <div className={rootClass}>
-        <link rel="preload" as="image" href="/club/essential/table.webp" fetchPriority="high" />
-      <ClubBackdrop paused={!ambient} />
+      {!sub ? (
+        <PanDeJamonPreload />
+      ) : (
+        <link
+          rel="preload"
+          as="image"
+          href="/club/essential/table.webp"
+          fetchPriority="high"
+        />
+      )}
+      <ClubBackdrop paused={!ambient} seasonal />
       <a href="#club-main" className="essential-skip">
         Saltar al contenido
       </a>

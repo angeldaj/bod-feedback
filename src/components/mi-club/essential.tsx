@@ -30,12 +30,15 @@ import Image from "next/image";
 import { BentoArtwork } from "./essential-bento-art";
 import Link from "next/link";
 import { soundState, setSound, setVolume, cue } from "./essential-sound";
+import { PanDeJamonLaunch } from "./pan-de-jamon-launch";
 
 const MotionLink = motion.create(Link);
 function entrance(reduce: boolean | null, delay = 0) {
   return {
-    initial: reduce ? (false as const) : { opacity: 0, y: 32, rotate: 1 },
-    whileInView: { opacity: 1, y: 0, rotate: 0 },
+    initial: false as const,
+    whileInView: reduce
+      ? { opacity: 1, y: 0, rotate: 0 }
+      : { opacity: [0.7, 1], y: [24, 0], rotate: [0.5, 0] },
     viewport: { once: true, amount: 0.12 },
     transition: {
       duration: reduce ? 0 : 0.7,
@@ -54,33 +57,42 @@ export function EssentialHome() {
   if (!card || !member)
     return (
       <div
-        className="quiet-home"
+        className="quiet-home ham-launch-home"
         aria-busy="true"
         aria-label="Cargando tu club"
       >
-        <div className="quiet-welcome">
-          <Skeleton height={54} />
-        </div>
-        <Skeleton height={320} />
-        <Skeleton height={300} />
+        <Skeleton height={54} className="ham-full-width" />
+        <Skeleton height={490} className="ham-full-width" />
+        <Skeleton height={340} className="ham-full-width" />
       </div>
     );
   const next = card.nextTier,
     soonest = activeVouchers[0];
   return (
-    <div className="quiet-home">
+    <div className="quiet-home ham-launch-home">
       <motion.div
-        className="quiet-welcome quiet-welcome-alive"
+        className="ham-welcome"
         initial={reduce ? false : { y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
       >
         <div>
-          <p>Qué bueno verte por aquí.</p>
-          <h1>Hola, {member.firstName}.</h1>
-          <p className="club-welcome-note">Tu próxima visita tiene premio.</p>
+          <p>Hola, {member.firstName}.</p>
+          <span>{fmtPts(card.balance)} puntos disponibles</span>
         </div>
+        <button
+          type="button"
+          className="ham-cash-button"
+          onClick={() => openOverlay({ type: "caja" })}
+        >
+          <ScanLine size={18} aria-hidden="true" />
+          Mostrar en caja
+        </button>
       </motion.div>
+      <PanDeJamonLaunch />
+      <div className="ham-account-heading">
+        <h2>Tu tarjeta y tus premios</h2>
+      </div>
       <section className="quiet-membership" aria-label="Tu tarjeta de socio">
         <motion.div
           className="card-scene"
@@ -115,13 +127,6 @@ export function EssentialHome() {
             Cambiar diseño
           </button>
         </div>
-        <button
-          className="btn btn-pop quiet-caja"
-          onClick={() => openOverlay({ type: "caja" })}
-        >
-          <ScanLine size={18} />
-          Mostrar en caja
-        </button>
       </section>
       <div
         className="quiet-account quiet-bento"
