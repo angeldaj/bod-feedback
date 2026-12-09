@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/select";
 import type { DeliveryZone, Store } from "@/lib/pedidos-api";
 import { formatUsd } from "./format";
+import { nationalDigits, formatNational, toE164 } from "@/lib/phone-ve";
 import { cls, StepHeader } from "./shared";
 
 export type CheckoutData = {
@@ -41,8 +42,7 @@ type Errors = Partial<Record<keyof CheckoutData, string>>;
 function validate(data: CheckoutData): Errors {
   const errors: Errors = {};
   if (data.name.trim().length < 2) errors.name = "Escribe tu nombre.";
-  const digits = data.phone.replace(/\D/g, "");
-  if (digits.length < 10 || digits.length > 15) errors.phone = "Escribe un número válido. Ejemplo: 0414 123 4567.";
+  if (!toE164(nationalDigits(data.phone))) errors.phone = "Escribe un móvil venezolano válido. Ejemplo: 424 123 4567.";
   if (data.mode === "delivery") {
     if (!data.zoneId) errors.zoneId = "Elige tu zona de entrega.";
     if (data.address.trim().length < 8) errors.address = "Escribe la dirección exacta con un punto de referencia.";
@@ -126,15 +126,18 @@ export function CheckoutForm({
           <Field error={errors.name}>
             <BrandTextField label="Nombre" value={data.name} onChange={(v) => set("name", v)} autoComplete="name" placeholder="Nombre y apellido" />
           </Field>
-          <Field error={errors.phone}>
+          <Field>
             <BrandTextField
               label="Teléfono"
               type="tel"
               inputMode="tel"
-              autoComplete="tel"
-              value={data.phone}
-              onChange={(v) => set("phone", v)}
-              placeholder="0414 123 4567"
+              autoComplete="tel-national"
+              prefix="+58"
+              value={formatNational(nationalDigits(data.phone))}
+              onChange={(v) => set("phone", nationalDigits(v))}
+              placeholder="424 123 4567"
+              hint="Prefijo de Venezuela +58. Sin el cero inicial."
+              error={errors.phone}
             />
           </Field>
         </div>

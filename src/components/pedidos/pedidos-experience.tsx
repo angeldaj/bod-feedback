@@ -19,6 +19,7 @@ import {
   type Store,
 } from "@/lib/pedidos-api";
 import { useCart, type CartItem } from "./use-cart";
+import { nationalDigits, toE164 } from "@/lib/phone-ve";
 import { buildWhatsappMessage, whatsappUrl, type OrderSummary } from "./format";
 import { CatalogView } from "./catalog-view";
 import { ProductDialog, type DialogTarget } from "./product-dialog";
@@ -157,7 +158,7 @@ export function PedidosExperience() {
     return {
       code: created?.code,
       name: checkout.name.trim(),
-      phone: checkout.phone.trim(),
+      phone: toE164(nationalDigits(checkout.phone)) ?? "",
       mode: checkout.mode,
       zone,
       address: checkout.address.trim(),
@@ -208,7 +209,7 @@ export function PedidosExperience() {
         storeId: store.id,
         mode: checkout.mode === "delivery" ? "delivery" : "pickup",
         customerName: checkout.name.trim(),
-        customerPhone: checkout.phone.trim(),
+        customerPhone: toE164(nationalDigits(checkout.phone)) ?? "",
         zoneId: checkout.mode === "delivery" ? checkout.zoneId : undefined,
         address: checkout.mode === "delivery" ? checkout.address.trim() : undefined,
         paymentReference: reference.trim() || undefined,

@@ -1,6 +1,11 @@
-import { register as registerMember, type Member, type RegisterPayload } from "@/lib/loyalty-api";
+import {
+  register as registerMember,
+  type Member,
+  type RegisterPayload,
+} from "@/lib/loyalty-api";
 
 export type ClubRegistrationPayload = {
+  name: string;
   nationality: "V" | "E";
   cedula: string; // solo dígitos
   email: string;
@@ -30,6 +35,7 @@ export async function submitClubRegistration(
   payload: ClubRegistrationPayload,
 ): Promise<ClubRegistrationResult> {
   const registerPayload: RegisterPayload = {
+    name: payload.name,
     nationality: payload.nationality,
     cedula: payload.cedula,
     email: payload.email,
