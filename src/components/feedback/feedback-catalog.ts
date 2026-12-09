@@ -101,32 +101,4 @@ export type IncidentCatalogGroup = {
   categories: { key: string; label: string; priority: IncidentPriority; active: boolean }[];
 };
 
-// ---- WhatsApp venezolano ---------------------------------------------------
-
-/** Operadoras móviles aceptadas (mismo criterio que `ve-phone.ts` del backend). */
-export const VE_MOBILE_OPERATORS = ["412", "414", "416", "422", "424", "426"];
-
-/**
- * Reduce lo que escribió la persona a los 10 dígitos nacionales (`4141234567`).
- * Acepta `0414…`, `58414…`, `+58 414-…`. Devuelve lo que haya (puede estar
- * incompleto) para que el campo lo muestre formateado mientras se escribe.
- */
-export function nationalDigits(raw: string): string {
-  let digits = raw.replace(/\D/g, "");
-  if (digits.startsWith("58") && digits.length > 10) digits = digits.slice(2);
-  if (digits.startsWith("0")) digits = digits.slice(1);
-  return digits.slice(0, 10);
-}
-
-/** `4141234567` → `414 123 4567` (formato visible del campo). */
-export function formatNational(digits: string): string {
-  const d = digits.slice(0, 10);
-  return [d.slice(0, 3), d.slice(3, 6), d.slice(6)].filter(Boolean).join(" ");
-}
-
-/** E.164 (`+584141234567`) o `null` si no es un móvil venezolano válido. */
-export function toE164(digits: string): string | null {
-  if (digits.length !== 10) return null;
-  if (!VE_MOBILE_OPERATORS.includes(digits.slice(0, 3))) return null;
-  return `+58${digits}`;
-}
+export { VE_MOBILE_OPERATORS, nationalDigits, formatNational, toE164 } from "@/lib/phone-ve";

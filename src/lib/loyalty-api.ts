@@ -126,6 +126,7 @@ export type Member = {
 };
 
 export type RegisterPayload = {
+  name: string;
   nationality: "V" | "E";
   cedula: string; // solo dígitos
   email: string;
@@ -503,6 +504,7 @@ function mapNotification(dto: NotificationDto): MemberNotification {
 
 export async function register(payload: RegisterPayload): Promise<RegisterResult> {
   const body = {
+    name: payload.name.trim(),
     nationality: payload.nationality,
     // The API validates `ci` as an integer. Keep it as text in the form so
     // input editing is safe, then normalize it at the request boundary.
