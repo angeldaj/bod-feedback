@@ -28,6 +28,7 @@ import * as loyaltyApi from "@/lib/loyalty-api";
 import type { MemberNotification, NotificationPreferences } from "@/lib/loyalty-api";
 import type { MemberReferralSummary } from "@/lib/loyalty-api";
 import { useBranches } from "@/lib/use-branches";
+import { nationalDigits, formatNational, toE164 } from "@/lib/phone-ve";
 import { useClub } from "../club-provider";
 import { SKIN_NAME } from "../club-visuals";
 import { MemberAvatar } from "../bakery-scene";
@@ -55,7 +56,8 @@ export function PerfilScreen() {
 
   const [name, setName] = useState(member?.fullName ?? "");
   const [username, setUsername] = useState(member?.username ?? "");
-  const [whatsapp, setWhatsapp] = useState(member?.whatsapp ?? "");
+  const [whatsapp, setWhatsapp] = useState(() => nationalDigits(member?.whatsapp ?? ""));
+  const [phoneError, setPhoneError] = useState("");
   const [email, setEmail] = useState(member?.email ?? "");
   const [birthday, setBirthday] = useState(member?.birthday ?? "");
   const [homeBranchId, setHomeBranchId] = useState(member?.homeBranchId ?? "");
@@ -99,6 +101,13 @@ export function PerfilScreen() {
   const designName = designs.find((d) => d.id === card?.designId)?.name ?? "Clásica";
 
   async function handleSave() {
+    const normalizedPhone = whatsapp ? toE164(whatsapp) : "";
+    if (normalizedPhone === null) {
+      setPhoneError("Escribe un móvil venezolano de 10 dígitos. Ejemplo: 424 123 4567.");
+      document.getElementById("pf-wa")?.focus();
+      return;
+    }
+    setPhoneError("");
     setStatus("saving");
     setSaveError("");
     if (demo) {
@@ -108,7 +117,7 @@ export function PerfilScreen() {
       return;
     }
     try {
-      const result = await session.updateProfile({ name: name.trim(), username: username.trim() || undefined, whatsapp: whatsapp.trim(), email: email.trim(), birthday, homeBranchId, preferences: foodPreferences, acceptsMarketing });
+      const result = await session.updateProfile({ name: name.trim(), username: username.trim() || undefined, whatsapp: normalizedPhone, email: email.trim(), birthday, homeBranchId, preferences: foodPreferences, acceptsMarketing });
       setStatus("saved");
       if (result.pointsAwarded > 0) notify(Check, "Perfil completado", `Sumaste ${result.pointsAwarded} puntos.`);
       await session.refreshMember();
@@ -240,10 +249,15 @@ export function PerfilScreen() {
                 <span>Nombre de usuario</span>
                 <input id="pf-user" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" placeholder="tu.usuario" />
               </label>
-              <label className="field">
-                <span>WhatsApp</span>
-                <input id="pf-wa" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} inputMode="tel" autoComplete="tel" />
-              </label>
+              <div className="field">
+                <label htmlFor="pf-wa"><span>WhatsApp</span></label>
+                <div className="profile-phone-control" data-invalid={Boolean(phoneError) || undefined}>
+                  <span className="profile-phone-prefix" aria-hidden="true">+58</span>
+                  <input id="pf-wa" value={formatNational(whatsapp)} onChange={(e) => { setWhatsapp(nationalDigits(e.target.value)); setPhoneError(""); }} type="tel" inputMode="tel" autoComplete="tel-national" placeholder="424 123 4567" aria-invalid={Boolean(phoneError)} aria-describedby={`pf-wa-hint${phoneError ? " pf-wa-error" : ""}`} />
+                </div>
+              </div>
+              <p id="pf-wa-hint" className="muted-sm">Prefijo de Venezuela +58. Escribe el número sin el cero inicial.</p>
+              {phoneError && <p id="pf-wa-error" className="form-error" role="alert">{phoneError}</p>}
               <label className="field">
                 <span>Correo</span>
                 <input id="pf-mail" value={email} onChange={(e) => setEmail(e.target.value)} type="email" inputMode="email" autoComplete="email" />
