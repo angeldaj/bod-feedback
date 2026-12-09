@@ -108,7 +108,7 @@ export function BrandTextField({
           className={cn(
             inputReset,
             "h-auto min-h-12 px-4 py-[12px] text-[17px] leading-normal",
-            prefix && "pl-[72px]",
+            prefix && "pl-[72px] placeholder:text-body",
             error && "!border-coral",
           )}
         />

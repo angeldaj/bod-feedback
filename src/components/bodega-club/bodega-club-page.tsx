@@ -1,609 +1,677 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+  type PointerEvent,
+  type RefObject,
+} from "react";
 import Image from "next/image";
 import Link from "next/link";
 import {
-  ArrowRight,
-  CalendarHeart,
+  ArrowDown,
+  ArrowUpRight,
   Check,
   Coffee,
   Gift,
   Moon,
-  QrCode,
-  Sparkles,
-  Store,
   Sun,
-  WalletCards,
-  WalletMinimal,
 } from "lucide-react";
 import {
-  animate,
+  AnimatePresence,
+  MotionConfig,
   motion,
-  useInView,
+  useMotionValue,
   useReducedMotion,
   useScroll,
+  useSpring,
   useTransform,
-  type Variants,
 } from "motion/react";
-import { Button } from "@/components/ui/button";
 import {
   Accordion,
   AccordionContent,
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { Photo } from "@/components/landing/photo";
-import heroImage from "../../../public/bodega-club/hero-bodega-club.webp";
+import { RegistrationDialog } from "./registration-dialog";
+import { BENEFITS, FAQS, REWARDS } from "./club-data";
+import heroImage from "../../../public/bodega-club/desayuno-editorial.webp";
 import rewardsImage from "../../../public/bodega-club/recompensas-bodega-club.webp";
 import communityImage from "../../../public/bodega-club/comunidad-bodega-club.webp";
-import { BENEFITS, FAQS } from "./club-data";
-import { RewardsChart } from "./rewards-chart";
-import { RegistrationDialog } from "./registration-dialog";
-
-type Theme = "day" | "night";
+import tableImage from "../../../public/bodega-club/hero-bodega-club.webp";
+import heroMobileImage from "../../../public/bodega-club/desayuno-editorial-mobile.webp";
+import tableMobileImage from "../../../public/bodega-club/mesa-club-mobile.webp";
+import rewardsMobileImage from "../../../public/bodega-club/recompensas-club-mobile.webp";
+import "./club-editorial.css";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+const LOGIN = "/login?returnTo=%2Fmi-club";
+type Theme = "day" | "night";
 
-// Curated Unsplash food stock, reused across the page. Swap for branded shots
-// by dropping files in /public and pointing these at their absolute paths.
-const IMG = {
-  register: "1554118811-1e0d58224f24",
-  earn: "1509440159596-0249088772ff",
-  redeem: "1549931319-a545dcf3bc73",
-} as const;
+const subscribeToHydration = () => () => {};
+const clientSnapshot = () => true;
+const serverSnapshot = () => false;
 
-const heroGroup: Variants = {
-  hidden: {},
-  show: { transition: { delayChildren: 0.08, staggerChildren: 0.09 } },
-};
-
-const heroItem: Variants = {
-  hidden: { opacity: 0, y: 24 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.72, ease: EASE } },
-};
-
-function useClubTheme() {
-  const [theme, setTheme] = useState<Theme>("day");
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("labodega-theme");
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (saved === "day" || saved === "night") setTheme(saved);
-    } catch {
-      // The theme still works with the day default when storage is unavailable.
-    }
-  }, []);
-
-  const toggleTheme = useCallback(() => {
-    setTheme((current) => {
-      const next = current === "day" ? "night" : "day";
-      try {
-        localStorage.setItem("labodega-theme", next);
-      } catch {
-        // Storage is optional; keep the in-memory theme.
-      }
-      return next;
-    });
-  }, []);
-
-  return { theme, toggleTheme };
+/** Match server markup during hydration before applying the device preference. */
+function useClubReducedMotion() {
+  const reduce = useReducedMotion();
+  const hydrated = useSyncExternalStore(
+    subscribeToHydration,
+    clientSnapshot,
+    serverSnapshot,
+  );
+  return hydrated && Boolean(reduce);
 }
 
-/** Counts from 0 to `to` once the element scrolls into view. */
-function CountUp({ to, className }: { to: number; className?: string }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const inView = useInView(ref, { once: true, amount: 0.6 });
-  const reduce = useReducedMotion();
-  const [value, setValue] = useState(0);
-
-  useEffect(() => {
-    if (!inView) return;
-    if (reduce) {
-      // eslint-disable-next-line react-hooks/set-state-in-effect -- sin animación: salta directo al valor final
-      setValue(to);
-      return;
-    }
-    const controls = animate(0, to, {
-      duration: 1,
-      ease: EASE,
-      onUpdate: (latest) => setValue(Math.round(latest)),
-    });
-    return () => controls.stop();
-  }, [inView, to, reduce]);
-
+/** Server HTML stays visible. Viewport entrances enhance an already readable page. */
+function Reveal({
+  children,
+  className = "",
+  delay = 0,
+}: {
+  children: ReactNode;
+  className?: string;
+  delay?: number;
+}) {
+  const reduce = useClubReducedMotion();
+  // Headings remain still; photographs settle in, sibling lists rise in sequence.
+  const heading = className.includes("heading");
+  const photo = className.includes("photo");
   return (
-    <span ref={ref} className={className}>
-      {value}
-    </span>
+    <motion.div
+      className={className}
+      initial={false}
+      whileInView={
+        reduce || heading
+          ? undefined
+          : photo
+            ? { scale: [0.96, 1], opacity: [0.7, 1] }
+            : { y: [28, 0], opacity: [0.45, 1] }
+      }
+      viewport={{ once: true, amount: 0.15 }}
+      transition={{ duration: 0.85, delay, ease: EASE }}
+    >
+      {children}
+    </motion.div>
+  );
+}
+
+function JoinButton({
+  onJoin,
+  compact = false,
+}: {
+  onJoin: () => void;
+  compact?: boolean;
+}) {
+  const reduce = useClubReducedMotion();
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const springX = useSpring(x, { stiffness: 240, damping: 28 });
+  const springY = useSpring(y, { stiffness: 240, damping: 28 });
+  function follow(event: PointerEvent<HTMLButtonElement>) {
+    if (reduce || event.pointerType !== "mouse") return;
+    const rect = event.currentTarget.getBoundingClientRect();
+    x.set((event.clientX - rect.left - rect.width / 2) * 0.1);
+    y.set((event.clientY - rect.top - rect.height / 2) * 0.15);
+  }
+  return (
+    <motion.button
+      type="button"
+      className={`bc-button bc-button-primary${compact ? " bc-button-compact" : ""}`}
+      onClick={onJoin}
+      onPointerMove={follow}
+      onPointerLeave={() => {
+        x.set(0);
+        y.set(0);
+      }}
+      style={{ x: reduce ? 0 : springX, y: reduce ? 0 : springY }}
+      whileTap={reduce ? undefined : { scale: 0.97 }}
+    >
+      Únete al club{" "}
+      <span className="bc-button-arrow">
+        <ArrowUpRight size={18} aria-hidden="true" />
+      </span>
+    </motion.button>
+  );
+}
+
+function Brand({ club = false }: { club?: boolean }) {
+  return (
+    <Link href="/" className="bc-brand" title="Ir a la página principal">
+      <span className="bc-brand-mark">
+        <Image src="/logo-bodega.png" alt="" width={34} height={34} />
+      </span>
+      <span>La Bodega{club && <small>Bodega Club</small>}</span>
+    </Link>
   );
 }
 
 function ClubNav({
   theme,
-  onToggleTheme,
+  toggle,
   onJoin,
 }: {
   theme: Theme;
-  onToggleTheme: () => void;
+  toggle: () => void;
   onJoin: () => void;
 }) {
-  const reduce = useReducedMotion();
-
+  const reduce = useClubReducedMotion();
   return (
-    <header className="club-nav sticky top-0 z-40 border-b border-hair-div">
-      <nav className="mx-auto flex h-[4.25rem] max-w-7xl items-center justify-between gap-3 px-4 sm:px-5">
-        <Link href="/" className="flex min-w-0 items-center gap-2.5" aria-label="La Bodega, página principal">
-          <span className="flex size-9 shrink-0 items-center justify-center rounded-xl bg-[#1a120b]">
-            <Image src="/logo-bodega.png" alt="" width={28} height={28} className="size-7 object-contain" />
-          </span>
-          <span className="hidden flex-col leading-none min-[430px]:flex">
-            <span className="text-lg font-bold uppercase tracking-[0.06em] text-cream">La Bodega</span>
-            <span className="text-[0.625rem] font-medium uppercase tracking-[0.18em] text-label">
-              Panadería · Restaurante
-            </span>
-          </span>
-        </Link>
-
-        <div className="hidden items-center gap-1 lg:flex">
-          <Link href="/" className="club-nav-link">Inicio</Link>
-          <a href="#beneficios" className="club-nav-link">Recompensas</a>
-          <a href="#experiencias" className="club-nav-link">Experiencias</a>
-          <span className="club-nav-link is-active" aria-current="page">Bodega Club</span>
+    <header className="bc-nav">
+      <nav
+        className="bc-container bc-nav-inner"
+        aria-label="Navegación principal"
+      >
+        <Brand club />
+        <div className="bc-nav-links">
+          <Link href="/">Inicio</Link>
+          <a href="#beneficios">Recompensas</a>
+          <a href="#experiencias">Experiencias</a>
+          <span aria-current="page">Bodega Club</span>
         </div>
-
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="bc-nav-actions">
           <button
             type="button"
-            onClick={onToggleTheme}
-            aria-label={theme === "day" ? "Cambiar a modo oscuro" : "Cambiar a modo claro"}
-            className="club-icon-button"
+            className="bc-theme"
+            onClick={toggle}
+            aria-label={
+              theme === "day" ? "Cambiar a modo oscuro" : "Cambiar a modo claro"
+            }
           >
             <motion.span
               key={theme}
-              initial={reduce ? false : { opacity: 0, rotate: -60, scale: 0.75 }}
-              animate={{ opacity: 1, rotate: 0, scale: 1 }}
-              transition={{ duration: 0.28, ease: EASE }}
-              className="inline-flex"
+              initial={false}
+              animate={
+                reduce ? undefined : { rotate: [-45, 0], scale: [0.7, 1] }
+              }
+              transition={{ duration: 0.35, ease: EASE }}
             >
-              {theme === "day" ? <Moon aria-hidden="true" /> : <Sun aria-hidden="true" />}
+              {theme === "day" ? <Moon size={18} /> : <Sun size={18} />}
             </motion.span>
           </button>
-          <Button variant="popCoral" size="popSm" className="shadow-none" onClick={onJoin}>
-            Únete al club
-          </Button>
+          <Link className="bc-login" href={LOGIN}>
+            Iniciar sesión <ArrowUpRight size={15} aria-hidden="true" />
+          </Link>
+          <div className="bc-nav-join">
+            <JoinButton onJoin={onJoin} compact />
+          </div>
         </div>
       </nav>
     </header>
   );
 }
 
-function ClubHero({ onJoin }: { onJoin: () => void }) {
-  const sectionRef = useRef<HTMLElement>(null);
-  const reduce = useReducedMotion();
+/** Overscanned photography moves independently of the content, without scroll handlers. */
+function ParallaxBackdrop({
+  target,
+  image,
+  portrait,
+  priority = false,
+}: {
+  target: RefObject<HTMLElement | null>;
+  image: typeof heroImage;
+  portrait: typeof heroImage;
+  priority?: boolean;
+}) {
+  const reduce = useClubReducedMotion();
   const { scrollYProgress } = useScroll({
-    target: sectionRef,
-    offset: ["start start", "end start"],
+    target,
+    offset: ["start end", "end start"],
   });
-  const imageY = useTransform(scrollYProgress, [0, 1], [0, 48]);
-  const cardY = useTransform(scrollYProgress, [0, 1], [0, -28]);
-
+  const travel = useTransform(scrollYProgress, [0, 1], [-110, 110]);
+  const y = useSpring(travel, { stiffness: 100, damping: 35, restDelta: 0.1 });
+  const scale = useTransform(scrollYProgress, [0, 1], [1.1, 1.02]);
   return (
-    <section ref={sectionRef} className="club-hero mx-auto grid max-w-7xl items-center gap-8 px-4 py-8 md:min-h-[calc(90dvh-4.25rem)] md:grid-cols-[0.82fr_1.18fr] md:px-5 md:py-10">
+    <div className="bc-scene-background" aria-hidden="true">
       <motion.div
-        variants={heroGroup}
-        initial={reduce ? false : "hidden"}
-        animate="show"
-        className="relative z-10 flex flex-col items-start"
+        className="bc-scene-image"
+        style={{ y: reduce ? 0 : y, scale: reduce ? 1 : scale }}
       >
-        <motion.p variants={heroItem} className="mb-5 text-sm font-semibold uppercase tracking-[0.14em] text-coral">
-          Bodega Club · Programa de fidelidad
-        </motion.p>
-        <motion.h1
-          variants={heroItem}
-          className="max-w-[9ch] text-[clamp(3.5rem,7.4vw,6rem)] font-semibold uppercase leading-[0.86] tracking-[-0.025em] text-cream text-balance"
-        >
-          Todo lo bueno de volver.
-        </motion.h1>
-        <motion.p variants={heroItem} className="mt-6 max-w-[31rem] text-lg leading-relaxed text-body text-pretty">
-          Suma puntos en cada compra y cámbialos por café, pan, postres y experiencias.
-        </motion.p>
-        <motion.ul variants={heroItem} className="club-hero-chips mt-6 flex flex-wrap gap-2">
-          {["Gratis", "Todas las sucursales", "1 punto por $1"].map((chip) => (
-            <li key={chip} className="club-hero-chip">
-              <Check className="size-3.5 text-coral" aria-hidden="true" />
-              {chip}
-            </li>
-          ))}
-        </motion.ul>
-        <motion.div variants={heroItem} className="mt-7 flex flex-wrap gap-3">
-          <Button variant="popCoral" size="popLg" className="gap-2 shadow-none" onClick={onJoin}>
-            Únete al club
-            <ArrowRight aria-hidden="true" />
-          </Button>
-          <Button variant="popGhost" size="popLg" className="shadow-none" render={<a href="#beneficios" />}>
-            Ver recompensas
-          </Button>
-        </motion.div>
-      </motion.div>
-
-      <motion.div
-        initial={reduce ? false : { opacity: 0, clipPath: "inset(0 0 100% 0 round 1rem)" }}
-        animate={{ opacity: 1, clipPath: "inset(0 0 0% 0 round 1rem)" }}
-        transition={{ duration: 1, delay: 0.12, ease: EASE }}
-        className="club-hero-media relative min-h-[26rem] overflow-hidden rounded-2xl md:min-h-[min(45rem,76dvh)]"
-      >
-        <motion.div className="absolute -inset-y-12 inset-x-0" style={{ y: reduce ? 0 : imageY }}>
-          <Image
-            src={heroImage}
-            alt="Mesa compartida con pan, café, desayuno y platos de La Bodega"
-            fill
-            priority
-            sizes="(max-width: 767px) 100vw, 58vw"
-            className="object-cover object-center"
+        <picture>
+          <source
+            media="(max-width: 767px)"
+            srcSet={portrait.src}
+            type="image/webp"
           />
-        </motion.div>
-        <div className="club-hero-scrim absolute inset-0" aria-hidden="true" />
-        <motion.div
-          style={{ y: reduce ? 0 : cardY }}
-          className="club-member-ticket absolute bottom-4 left-4 max-w-[15rem] rounded-2xl p-4 sm:bottom-6 sm:left-6"
-        >
-          <div className="flex items-center justify-between gap-3">
-            <Image src="/logo-bodega.png" alt="" width={34} height={34} className="size-8 object-contain" />
-            <Sparkles className="size-5 text-gold" aria-hidden="true" />
-          </div>
-          <p className="mt-8 text-2xl font-semibold uppercase leading-none tracking-[0.02em] text-[#fff6ec]">Bodega Club</p>
-          <div className="mt-3 flex items-end justify-between gap-2">
-            <p className="text-sm text-[rgba(255,246,236,0.76)]">Miembro de la casa</p>
-            <p className="font-serif text-2xl leading-none text-gold">
-              <CountUp to={340} />
-              <span className="ml-1 font-sans text-[0.625rem] font-semibold uppercase tracking-[0.12em] text-[rgba(255,246,236,0.6)]">pts</span>
-            </p>
-          </div>
-        </motion.div>
+          <Image
+            src={image}
+            alt=""
+            fill
+            sizes="100vw"
+            placeholder="blur"
+            loading={priority ? "eager" : "lazy"}
+            fetchPriority={priority ? "high" : "auto"}
+          />
+        </picture>
       </motion.div>
+      <div className="bc-scene-wash" />
+    </div>
+  );
+}
+
+function ClubHero({ onJoin }: { onJoin: () => void }) {
+  const ref = useRef<HTMLElement>(null);
+  const reduce = useClubReducedMotion();
+  return (
+    <section ref={ref} className="bc-hero-stage">
+      <ParallaxBackdrop
+        target={ref}
+        image={heroImage}
+        portrait={heroMobileImage}
+        priority
+      />
+      <div className="bc-container bc-hero-content">
+        <div className="bc-hero-copy">
+          <motion.p
+            className="bc-eyebrow"
+            initial={false}
+            animate={reduce ? undefined : { opacity: [0.4, 1], y: [12, 0] }}
+            transition={{ duration: 0.7, ease: EASE }}
+          >
+            Tu lugar. Tu club.
+          </motion.p>
+          <h1 aria-label="Todo lo bueno de volver.">
+            {["Todo lo bueno", "de volver."].map((line, i) => (
+              <span className="bc-title-line" aria-hidden="true" key={line}>
+                <motion.span
+                  initial={false}
+                  animate={reduce ? undefined : { y: [55, 0], rotate: [2, 0] }}
+                  transition={{ duration: 1.05, delay: i * 0.13, ease: EASE }}
+                >
+                  {line}
+                </motion.span>
+              </span>
+            ))}
+          </h1>
+          <motion.p
+            className="bc-hero-description"
+            initial={false}
+            animate={reduce ? undefined : { opacity: [0.3, 1], y: [18, 0] }}
+            transition={{ duration: 0.8, delay: 0.25, ease: EASE }}
+          >
+            Suma puntos en cada compra y cámbialos por café, pan, postres y
+            experiencias.
+          </motion.p>
+          <motion.div
+            className="bc-hero-actions"
+            initial={false}
+            animate={reduce ? undefined : { opacity: [0.4, 1], y: [18, 0] }}
+            transition={{ duration: 0.8, delay: 0.35, ease: EASE }}
+          >
+            <JoinButton onJoin={onJoin} />
+            <a className="bc-text-link" href="#beneficios">
+              Ver recompensas <ArrowDown size={17} aria-hidden="true" />
+            </a>
+          </motion.div>
+        </div>
+      </div>
+    </section>
+  );
+}
+function ClubPromise() {
+  return (
+    <section
+      className="bc-container bc-promise"
+      aria-label="Beneficios de la membresía"
+    >
+      {[
+        {
+          Icon: Check,
+          title: "Ser parte es gratis",
+          text: "Sin costo de membresía.",
+        },
+        {
+          Icon: Coffee,
+          title: "Cada visita cuenta",
+          text: "En todas nuestras sucursales.",
+        },
+        {
+          Icon: Gift,
+          title: "Premios que se disfrutan",
+          text: "Café, pan y mucho más.",
+        },
+      ].map(({ Icon, title, text }, i) => (
+        <Reveal key={title} delay={i * 0.1}>
+          <div className="bc-promise-item">
+            <Icon size={22} strokeWidth={1.5} aria-hidden="true" />
+            <div>
+              <h2>{title}</h2>
+              <p>{text}</p>
+            </div>
+          </div>
+        </Reveal>
+      ))}
     </section>
   );
 }
 
-function StatBand() {
-  const reduce = useReducedMotion();
-  const stats = [
-    { display: "$0", Icon: WalletMinimal, label: "Membresía gratis, para siempre y en todas las sucursales." },
-    { count: 20, suffix: "pts", Icon: Coffee, label: "y ya tomas tu café de la casa: la primera recompensa llega rápido." },
-    { count: 4, Icon: Store, label: "formas de sumar puntos: mesa, panadería, para llevar y delivery." },
-    { count: 5, Icon: Gift, label: "recompensas listas para elegir, o guarda para algo grande." },
-  ];
-
+function Rewards() {
+  const [selected, setSelected] = useState(0);
+  const reduce = useClubReducedMotion();
+  const reward = REWARDS[selected];
   return (
-    <section aria-label="El club en números" className="club-stats-band">
-      <div className="mx-auto grid max-w-7xl gap-y-6 px-4 sm:px-5 md:grid-cols-2 md:gap-y-8 lg:grid-cols-4 lg:gap-y-0">
-        {stats.map(({ display, count, suffix, Icon, label }, index) => (
+    <section id="beneficios" className="bc-rewards bc-container bc-section">
+      <Reveal className="bc-section-heading">
+        <p className="bc-eyebrow">El gusto de ser parte</p>
+        <h2>Tus puntos saben bien.</h2>
+        <p>
+          Desde un café de la casa hasta tu próximo desayuno. Tú eliges qué
+          disfrutar.
+        </p>
+      </Reveal>
+      <div className="bc-reward-layout">
+        <Reveal className="bc-reward-photo">
           <motion.div
-            key={label}
-            initial={reduce ? false : { opacity: 0, y: 18 }}
-            whileInView={{ opacity: 1, y: 0 }}
-            viewport={{ once: true, amount: 0.5 }}
-            transition={{ duration: 0.5, delay: index * 0.08, ease: EASE }}
-            className="club-stat"
+            className="bc-reward-photo-inner"
+            animate={{ scale: reduce ? 1 : [1, 1.07, 1], x: 0 }}
+            key={selected}
+            transition={{ duration: 1.1, ease: EASE }}
           >
-            <Icon className="club-stat-icon size-5" strokeWidth={1.8} aria-hidden="true" />
-            <p className="club-stat-value">
-              {display ?? <CountUp to={count ?? 0} />}
-              {suffix ? <span className="club-stat-suffix"> {suffix}</span> : null}
-            </p>
-            <p className="club-stat-label">{label}</p>
+            <Image
+              src={rewardsImage}
+              alt="Selección de café, panes, postres y desayunos de La Bodega"
+              fill
+              placeholder="blur"
+              sizes="(max-width: 767px) 100vw, 55vw"
+            />
           </motion.div>
+        </Reveal>
+        <div className="bc-reward-picker">
+          <div
+            className="bc-reward-options"
+            role="group"
+            aria-label="Explora ejemplos de recompensas"
+          >
+            {REWARDS.map(({ name, points, Icon }, index) => (
+              <motion.button
+                key={name}
+                type="button"
+                aria-pressed={selected === index}
+                aria-controls="club-reward-detail"
+                onClick={() => setSelected(index)}
+                className="bc-reward-option"
+                whileTap={reduce ? undefined : { scale: 0.98 }}
+              >
+                {selected === index && (
+                  <motion.span
+                    className="bc-reward-highlight"
+                    layoutId="club-reward-highlight"
+                    transition={{ duration: reduce ? 0 : 0.4, ease: EASE }}
+                  />
+                )}
+                <Icon size={23} strokeWidth={1.5} aria-hidden="true" />
+                <span>{name}</span>
+                <span className="bc-reward-points">
+                  {points} <small>pts</small>
+                </span>
+                <ArrowUpRight size={18} aria-hidden="true" />
+              </motion.button>
+            ))}
+          </div>
+          <div
+            className="bc-reward-detail"
+            id="club-reward-detail"
+            aria-live="polite"
+            aria-atomic="true"
+          >
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={selected}
+                initial={reduce ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={reduce ? undefined : { opacity: 0, y: -8 }}
+                transition={{ duration: 0.18 }}
+              >
+                <span className="bc-reward-detail-number">
+                  {reward.points}
+                  <small> puntos</small>
+                </span>
+                <p>{reward.note}</p>
+              </motion.div>
+            </AnimatePresence>
+          </div>
+          <p className="bc-disclaimer">
+            Ejemplos de recompensas. Un punto ilustrativo por cada dólar
+            consumido. Consulta la disponibilidad en tu cuenta.
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const STEPS = [
+  {
+    title: "Únete al club",
+    text: "Crea tu cuenta con tu cédula, correo y una contraseña. Tu membresía es gratuita.",
+  },
+  {
+    title: "Suma con cada compra",
+    text: "Indica el WhatsApp asociado a tu cuenta al pagar en nuestras sucursales.",
+  },
+  {
+    title: "Canjea lo que te gusta",
+    text: "Consulta tus puntos y elige una recompensa disponible antes de pagar.",
+  },
+];
+
+function HowItWorks() {
+  const ref = useRef<HTMLElement>(null);
+  const reduce = useClubReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start 75%", "end 70%"],
+  });
+  const lineScale = useTransform(scrollYProgress, [0, 1], [0, 1]);
+  return (
+    <section ref={ref} className="bc-how-stage">
+      <ParallaxBackdrop
+        target={ref}
+        image={tableImage}
+        portrait={tableMobileImage}
+      />
+      <div className="bc-how bc-container bc-section">
+        <div>
+          <h2>Volver también suma.</h2>
+          <p className="bc-how-intro">
+            De tu primera visita a tu próximo premio.
+          </p>
+        </div>
+        <div className="bc-step-list">
+          <div className="bc-step-track" aria-hidden="true">
+            <motion.span style={{ scaleX: reduce ? 1 : lineScale }} />
+          </div>
+          {STEPS.map((step, i) => (
+            <Reveal key={step.title} delay={i * 0.13} className="bc-step">
+              <span className="bc-step-number">0{i + 1}</span>
+              <h3>{step.title}</h3>
+              <p>{step.text}</p>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function Benefits() {
+  const reduce = useClubReducedMotion();
+  return (
+    <section className="bc-benefits bc-container bc-section">
+      <div className="bc-benefits-intro">
+        <Reveal>
+          <h2>
+            Hay detalles
+            <br />
+            que son para ti.
+          </h2>
+          <p>
+            El café de siempre, con algo más. Ser del club también tiene estos
+            gustos.
+          </p>
+          <Link className="bc-text-link" href={LOGIN}>
+            Iniciar sesión <ArrowUpRight size={18} aria-hidden="true" />
+          </Link>
+        </Reveal>
+        <Reveal className="bc-benefit-still">
+          <Image
+            src={heroImage}
+            alt="Pan y café recién servidos"
+            fill
+            sizes="(max-width: 767px) 100vw, 30vw"
+            placeholder="blur"
+          />
+        </Reveal>
+      </div>
+      <div className="bc-benefit-list">
+        {BENEFITS.map(({ title, description, Icon }, i) => (
+          <Reveal key={title} delay={(i % 2) * 0.08}>
+            <motion.article
+              className="bc-benefit"
+              whileHover={reduce ? undefined : { x: 6 }}
+              transition={{ duration: 0.35, ease: EASE }}
+            >
+              <span className="bc-benefit-icon">
+                <Icon size={28} strokeWidth={1.5} aria-hidden="true" />
+              </span>
+              <div>
+                <h3>{title}</h3>
+                <p>{description}</p>
+              </div>
+            </motion.article>
+          </Reveal>
         ))}
       </div>
     </section>
   );
 }
 
-function HowItWorks() {
-  const reduce = useReducedMotion();
-  const steps = [
-    {
-      title: "Regístrate gratis",
-      text: "Tu nombre y WhatsApp bastan. Sin tarjetas ni papeles.",
-      Icon: WalletCards,
-      image: IMG.register,
-      alt: "Café recién servido sobre la mesa de La Bodega",
-    },
-    {
-      title: "Suma con cada compra",
-      text: "Mesa, panadería, para llevar y delivery. Un punto por cada $1.",
-      Icon: QrCode,
-      image: IMG.earn,
-      alt: "Mostrador de panadería con pan artesanal",
-    },
-    {
-      title: "Canjea lo que te gusta",
-      text: "Convierte tus visitas en café, pan, postres y experiencias.",
-      Icon: Gift,
-      image: IMG.redeem,
-      alt: "Postre de la casa listo para canjear",
-    },
-  ];
-
-  return (
-    <section className="club-steps-section py-[clamp(2.75rem,5.5vw,4.5rem)]">
-      <div className="mx-auto max-w-7xl px-4 sm:px-5">
-        <div className="max-w-[44rem]">
-          <p className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-coral">Cómo funciona</p>
-          <h2 className="text-[clamp(2.5rem,5vw,4.5rem)] font-semibold uppercase leading-[0.9] tracking-[-0.02em] text-cream text-balance">
-            Volver también suma.
-          </h2>
-        </div>
-
-        <div className="mt-9 grid gap-6 md:grid-cols-3">
-          {steps.map(({ title, text, Icon, image, alt }, index) => (
-            <motion.article
-              key={title}
-              initial={reduce ? false : { opacity: 0, y: 22 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.5 }}
-              transition={{ duration: 0.55, delay: index * 0.1, ease: EASE }}
-              className="club-step-card"
-            >
-              <div className="club-step-media relative aspect-[16/10] overflow-hidden rounded-2xl">
-                <Photo id={image} alt={alt} w={720} h={450} sizes="(max-width: 767px) 100vw, 33vw" />
-                <div className="club-step-scrim absolute inset-0" aria-hidden="true" />
-                <span className="club-step-index">0{index + 1}</span>
-                <span className="club-step-icon absolute bottom-3 left-3 flex size-11 items-center justify-center rounded-full">
-                  <Icon className="size-5" strokeWidth={1.8} aria-hidden="true" />
-                </span>
-              </div>
-              <h3 className="mt-5 text-2xl font-semibold uppercase leading-tight text-cream">{title}</h3>
-              <p className="mt-2 max-w-[24rem] text-base leading-relaxed text-body">{text}</p>
-            </motion.article>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function Rewards({ theme }: { theme: Theme }) {
-  const reduce = useReducedMotion();
-
-  return (
-    <section id="beneficios" className="scroll-mt-24 py-[clamp(2.75rem,5.5vw,4.5rem)]">
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 md:grid-cols-[0.92fr_1.08fr] md:items-stretch md:px-5 lg:gap-12">
-        <motion.div
-          initial={reduce ? false : { opacity: 0, clipPath: "inset(6% 4% 6% 4% round 1rem)" }}
-          whileInView={{ opacity: 1, clipPath: "inset(0% 0% 0% 0% round 1rem)" }}
-          viewport={{ once: true, amount: 0.3 }}
-          transition={{ duration: 0.8, ease: EASE }}
-          className="relative aspect-[5/4] overflow-hidden rounded-2xl md:aspect-auto md:min-h-[26rem]"
-        >
-          <Image
-            src={rewardsImage}
-            alt="Café, pan, dulce, postre y desayuno como ejemplos de recompensas"
-            fill
-            sizes="(max-width: 767px) 100vw, 48vw"
-            className="object-cover"
-          />
-          <div className="club-reward-photo-badge">
-            <span className="font-serif text-3xl leading-none text-[#fff6ec]">
-              <CountUp to={1} />
-            </span>
-            <span className="text-xs font-semibold uppercase leading-tight tracking-[0.06em] text-[rgba(255,246,236,0.8)]">
-              punto por
-              <br />
-              cada $1
-            </span>
-          </div>
-        </motion.div>
-
-        <div>
-          <p className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-coral">Pasaporte de recompensas</p>
-          <h2 className="max-w-[12ch] text-[clamp(2.5rem,5vw,4.5rem)] font-semibold uppercase leading-[0.9] tracking-[-0.02em] text-cream text-balance">
-            Tus puntos saben bien.
-          </h2>
-          <p className="mt-4 max-w-[34rem] text-lg leading-relaxed text-body">
-            Desde 20 puntos ya tienes premio. Elige algo alcanzable o guarda para lo grande.
-          </p>
-
-          <div className="club-chart-frame mt-6">
-            <RewardsChart theme={theme} />
-          </div>
-          <p className="mt-4 text-sm leading-relaxed text-muted-ink">
-            Ejemplos de recompensas. Un punto ilustrativo por cada dólar consumido.
-          </p>
-        </div>
-      </div>
-    </section>
-  );
-}
-
-function MemberBenefits() {
-  const reduce = useReducedMotion();
-
-  return (
-    <section className="py-[clamp(2.75rem,5.5vw,4.5rem)]">
-      <div className="mx-auto max-w-7xl px-4 sm:px-5">
-        <div className="flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
-          <h2 className="max-w-[12ch] text-[clamp(2.5rem,5vw,4.5rem)] font-semibold uppercase leading-[0.9] tracking-[-0.02em] text-cream text-balance">
-            Hay más esperando por ti.
-          </h2>
-          <p className="max-w-[26rem] text-lg leading-relaxed text-body">
-            Ser miembro suma beneficios más allá de los puntos.
-          </p>
-        </div>
-        <div className="club-benefit-grid mt-7 grid gap-4 md:grid-cols-12">
-          {BENEFITS.map(({ title, description, Icon, tone, image, imageAlt }, index) => (
-            <motion.article
-              key={title}
-              initial={reduce ? false : { opacity: 0, y: index === 0 ? 24 : 14 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.4 }}
-              transition={{ duration: 0.58, delay: index * 0.07, ease: EASE }}
-              data-tone={tone}
-              className="club-benefit relative overflow-hidden rounded-2xl p-6 sm:p-8"
-            >
-              {tone === "photo" && image ? (
-                <>
-                  <Photo id={image} alt={imageAlt ?? ""} w={900} h={640} sizes="(max-width: 767px) 100vw, 55vw" />
-                  <div className="club-benefit-scrim absolute inset-0" aria-hidden="true" />
-                </>
-              ) : null}
-              <div className="relative flex h-full flex-col">
-                <Icon className="size-6" strokeWidth={1.8} aria-hidden="true" />
-                <div className="mt-auto pt-12">
-                  <h3 className="max-w-[16ch] text-[clamp(1.65rem,3.2vw,2.5rem)] font-semibold uppercase leading-[0.94] text-balance">
-                    {title}
-                  </h3>
-                  <p className="mt-3 max-w-[28rem] text-base leading-relaxed">{description}</p>
-                </div>
-              </div>
-            </motion.article>
-          ))}
-        </div>
-      </div>
-    </section>
-  );
-}
-
 function Community() {
-  const reduce = useReducedMotion();
-
+  const ref = useRef<HTMLElement>(null);
+  const reduce = useClubReducedMotion();
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ["start end", "end start"],
+  });
+  const scale = useTransform(scrollYProgress, [0, 1], [1.12, 1]);
+  const y = useTransform(scrollYProgress, [0, 1], [-25, 25]);
   return (
-    <section id="experiencias" className="scroll-mt-24 px-3 py-[clamp(2.5rem,5vw,4rem)] sm:px-5">
-      <motion.div
-        initial={reduce ? false : { opacity: 0, clipPath: "inset(8% 4% 8% 4% round 1rem)" }}
-        whileInView={{ opacity: 1, clipPath: "inset(0% 0% 0% 0% round 1rem)" }}
-        viewport={{ once: true, amount: 0.25 }}
-        transition={{ duration: 0.9, ease: EASE }}
-        className="relative mx-auto min-h-[34rem] max-w-7xl overflow-hidden rounded-2xl"
-      >
-        <Image
-          src={communityImage}
-          alt="Grupo compartiendo una degustación de pan y café con el panadero"
-          fill
-          sizes="100vw"
-          className="object-cover object-center"
-        />
-        <div className="club-community-scrim absolute inset-0" aria-hidden="true" />
-        <div className="absolute inset-x-0 bottom-0 p-6 sm:p-10 lg:p-14">
-          <div className="max-w-[39rem] text-[#fff6ec]">
-            <p className="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-[#ffd38a]">Más que venir a comer</p>
-            <h2 className="text-[clamp(2.5rem,5.5vw,5rem)] font-semibold uppercase leading-[0.88] tracking-[-0.025em] text-balance">
-              La Bodega también se comparte.
-            </h2>
-            <p className="mt-4 max-w-[34rem] text-lg leading-relaxed text-[rgba(255,246,236,0.88)]">
-              Degustaciones, talleres y lanzamientos para conocer lo que hacemos y a quienes vuelven a la mesa.
-            </p>
-            <div className="mt-6 flex flex-wrap gap-x-6 gap-y-3 text-base font-medium">
-              {["Degustaciones", "Talleres", "Lanzamientos", "Encuentros"].map((item) => (
-                <span key={item} className="inline-flex items-center gap-2">
-                  <Check className="size-4 text-[#ffd38a]" aria-hidden="true" />
-                  {item}
-                </span>
-              ))}
-            </div>
-          </div>
+    <section ref={ref} id="experiencias" className="bc-community bc-section">
+      <div className="bc-container">
+        <Reveal className="bc-community-heading">
+          <h2>
+            La Bodega también
+            <br />
+            se comparte.
+          </h2>
+          <p>
+            Degustaciones, talleres y lanzamientos para conocer lo que hacemos y
+            a quienes vuelven a la mesa.
+          </p>
+        </Reveal>
+        <div className="bc-community-photo">
+          <motion.div
+            className="bc-photo-inner"
+            style={{ scale: reduce ? 1 : scale, y: reduce ? 0 : y }}
+          >
+            <Image
+              src={communityImage}
+              fill
+              placeholder="blur"
+              sizes="(max-width: 1400px) 95vw, 1280px"
+              alt="Miembros compartiendo pan y café con el panadero de La Bodega"
+            />
+          </motion.div>
         </div>
-      </motion.div>
+        <div className="bc-community-types">
+          {["Degustaciones", "Talleres", "Lanzamientos", "Encuentros"].map(
+            (item, i) => (
+              <Reveal key={item} delay={i * 0.08}>
+                <span>{item}</span>
+              </Reveal>
+            ),
+          )}
+        </div>
+      </div>
     </section>
   );
 }
 
 function ClubFaq() {
   return (
-    <section className="py-[clamp(2.75rem,5.5vw,4.5rem)]">
-      <div className="mx-auto grid max-w-7xl gap-8 px-4 md:grid-cols-[0.72fr_1.28fr] md:px-5 lg:gap-16">
-        <div>
-          <h2 className="max-w-[9ch] text-[clamp(2.5rem,5vw,4.5rem)] font-semibold uppercase leading-[0.9] tracking-[-0.02em] text-cream text-balance">
-            Lo importante, claro.
-          </h2>
-          <p className="mt-5 max-w-[24rem] text-lg leading-relaxed text-body">
-            El club es gratuito, sencillo y funciona en toda La Bodega.
-          </p>
-        </div>
-        <Accordion defaultValue={["faq-0"]} className="club-faq">
-          {FAQS.map((faq, index) => (
-            <AccordionItem key={faq.question} value={`faq-${index}`} className="border-hair-div">
-              <AccordionTrigger className="rounded-none py-5 text-lg font-semibold text-cream hover:no-underline">
-                {faq.question}
-              </AccordionTrigger>
-              <AccordionContent className="max-w-[58ch] pb-5 text-base leading-relaxed text-body">
-                {faq.answer}
-              </AccordionContent>
-            </AccordionItem>
-          ))}
-        </Accordion>
-      </div>
+    <section className="bc-faq bc-container bc-section">
+      <Reveal className="bc-section-heading">
+        <h2>Lo importante, claro.</h2>
+        <p>Todo lo que necesitas saber antes de ser parte.</p>
+      </Reveal>
+      <Accordion defaultValue={["faq-0"]} className="bc-faq-list">
+        {FAQS.map((faq, i) => (
+          <AccordionItem key={faq.question} value={`faq-${i}`}>
+            <AccordionTrigger>{faq.question}</AccordionTrigger>
+            <AccordionContent>{faq.answer}</AccordionContent>
+          </AccordionItem>
+        ))}
+      </Accordion>
     </section>
   );
 }
 
-function ClosingCta({ onJoin }: { onJoin: () => void }) {
-  const reduce = useReducedMotion();
-
+function Closing({ onJoin }: { onJoin: () => void }) {
+  const reduce = useClubReducedMotion();
+  const ref = useRef<HTMLElement>(null);
   return (
-    <section className="px-3 pb-5 sm:px-5">
-      <div className="club-closing mx-auto max-w-7xl overflow-hidden rounded-2xl px-6 py-16 sm:px-10 sm:py-20 lg:px-16">
+    <section ref={ref} className="bc-closing-stage">
+      <ParallaxBackdrop
+        target={ref}
+        image={rewardsImage}
+        portrait={rewardsMobileImage}
+      />
+      <Reveal className="bc-closing bc-container bc-section">
         <motion.div
-          initial={reduce ? false : { opacity: 0, y: 18 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.6 }}
-          transition={{ duration: 0.6, ease: EASE }}
-          className="flex flex-col items-start justify-between gap-8 md:flex-row md:items-end"
+          className="bc-closing-icon"
+          whileInView={reduce ? undefined : { rotate: [-15, 8, 0] }}
+          viewport={{ once: true }}
+          transition={{ duration: 1.1, ease: EASE }}
         >
-          <div>
-            <CalendarHeart className="mb-8 size-8 text-[#2a0f07]" strokeWidth={1.8} aria-hidden="true" />
-            <h2 className="max-w-[12ch] text-[clamp(3rem,6.4vw,5.75rem)] font-semibold uppercase leading-[0.86] tracking-[-0.025em] text-[#2a0f07] text-balance">
-              Tu próxima visita ya puede sumar.
-            </h2>
-          </div>
-          <div className="shrink-0">
-            <p className="mb-5 max-w-[21rem] text-lg leading-relaxed text-[#511b0d]">
-              Regístrate gratis y recibe tu beneficio de bienvenida.
-            </p>
-            <Button
-              variant="pop"
-              size="popLg"
-              className="gap-2 bg-[#1a120b] text-[#fff6ec] shadow-none hover:bg-[#2c1b10]"
-              onClick={onJoin}
-            >
-              Únete al club
-              <ArrowRight aria-hidden="true" />
-            </Button>
-          </div>
+          <Gift size={35} strokeWidth={1.5} aria-hidden="true" />
         </motion.div>
-      </div>
+        <h2>
+          Tu próxima visita
+          <br />
+          ya puede sumar.
+        </h2>
+        <p>Regístrate gratis y recibe tu beneficio de bienvenida.</p>
+        <div className="bc-closing-actions">
+          <JoinButton onJoin={onJoin} />
+          <Link className="bc-text-link" href={LOGIN}>
+            Iniciar sesión <ArrowUpRight size={18} aria-hidden="true" />
+          </Link>
+        </div>
+      </Reveal>
     </section>
   );
 }
 
-function ClubFooter() {
+function Footer() {
   return (
-    <footer className="px-5 py-12 sm:py-16">
-      <div className="mx-auto flex max-w-7xl flex-col gap-8">
-        <div className="flex flex-col justify-between gap-8 sm:flex-row sm:items-center">
-          <Link href="/" className="flex items-center gap-3">
-            <span className="flex size-10 items-center justify-center rounded-xl bg-[#1a120b]">
-              <Image src="/logo-bodega.png" alt="" width={32} height={32} className="size-8 object-contain" />
-            </span>
-            <span>
-              <span className="block text-xl font-bold uppercase tracking-[0.05em] text-cream">La Bodega</span>
-              <span className="block text-sm text-body">Panadería y restaurante</span>
-            </span>
-          </Link>
-          <nav aria-label="Enlaces del pie" className="flex flex-wrap gap-x-6 gap-y-3 text-base text-body">
-            <Link href="/#carta" className="hover:text-cream">Carta</Link>
-            <Link href="/#historia" className="hover:text-cream">Historia</Link>
-            <Link href="/#visitanos" className="hover:text-cream">Visítanos</Link>
-            <Link href="/feedback" className="hover:text-cream">Cuéntanos tu experiencia</Link>
-            <Link href="/politica-de-privacidad" className="hover:text-cream">Privacidad</Link>
-            <Link href="/condiciones-del-servicio" className="hover:text-cream">Condiciones</Link>
-          </nav>
-        </div>
-        <div className="flex flex-wrap justify-between gap-3 border-t border-hair-div pt-6 text-sm text-label">
-          <span>Puerto Ordaz, Venezuela</span>
-          <span>© 2026 La Bodega</span>
+    <footer className="bc-footer bc-container">
+      <div className="bc-footer-top">
+        <Brand />
+        <nav aria-label="Enlaces del pie">
+          <Link href="/#carta">Carta</Link>
+          <Link href="/#historia">Historia</Link>
+          <Link href="/#visitanos">Visítanos</Link>
+          <Link href="/feedback">Cuéntanos tu experiencia</Link>
+        </nav>
+      </div>
+      <div className="bc-footer-bottom">
+        <span>© 2026 La Bodega. Puerto Ordaz, Venezuela.</span>
+        <div>
+          <Link href="/politica-de-privacidad">Privacidad</Link>
+          <Link href="/condiciones-del-servicio">Condiciones</Link>
         </div>
       </div>
     </footer>
@@ -611,40 +679,68 @@ function ClubFooter() {
 }
 
 export function BodegaClubPage() {
-  const { theme, toggleTheme } = useClubTheme();
+  const [theme, setTheme] = useState<Theme>("day");
   const [registrationOpen, setRegistrationOpen] = useState(false);
   const [referralCode, setReferralCode] = useState<string>();
-
   useEffect(() => {
-    const code = new URLSearchParams(window.location.search).get("ref")?.trim().toUpperCase();
+    try {
+      const saved = localStorage.getItem("labodega-theme");
+      if (saved === "day" || saved === "night") {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- restore the shared brand preference after hydration
+        setTheme(saved);
+      }
+    } catch {
+      /* The default remains usable without storage. */
+    }
+    const code = new URLSearchParams(window.location.search)
+      .get("ref")
+      ?.trim()
+      .toUpperCase();
     if (code && /^[A-F0-9]{12}$/.test(code)) {
-      const openReferralRegistration = window.setTimeout(() => {
+      const timer = window.setTimeout(() => {
         setReferralCode(code);
         setRegistrationOpen(true);
       }, 0);
-      return () => window.clearTimeout(openReferralRegistration);
+      return () => window.clearTimeout(timer);
     }
   }, []);
-
+  function toggleTheme() {
+    setTheme((current) => {
+      const next = current === "day" ? "night" : "day";
+      try {
+        localStorage.setItem("labodega-theme", next);
+      } catch {
+        /* Storage is optional. */
+      }
+      return next;
+    });
+  }
+  const join = () => setRegistrationOpen(true);
   return (
-    <div className={`${theme === "day" ? "day " : ""}club-page relative min-h-dvh overflow-x-hidden`}>
-      <a href="#club-main" className="club-skip-link">Ir al contenido</a>
-      <div className="club-page-background" aria-hidden="true" />
-      <div className="relative z-[1]">
-        <ClubNav theme={theme} onToggleTheme={toggleTheme} onJoin={() => setRegistrationOpen(true)} />
-        <main id="club-main">
-          <ClubHero onJoin={() => setRegistrationOpen(true)} />
-          <StatBand />
+    <MotionConfig reducedMotion="user" transition={{ ease: EASE }}>
+      <div className={`${theme === "day" ? "day " : ""}club-page bc-page`}>
+        <a className="club-skip-link" href="#club-main">
+          Ir al contenido
+        </a>
+        <ClubNav theme={theme} toggle={toggleTheme} onJoin={join} />
+        <main id="club-main" tabIndex={-1}>
+          <ClubHero onJoin={join} />
+          <ClubPromise />
+          <Rewards />
           <HowItWorks />
-          <Rewards theme={theme} />
-          <MemberBenefits />
+          <Benefits />
           <Community />
           <ClubFaq />
-          <ClosingCta onJoin={() => setRegistrationOpen(true)} />
+          <Closing onJoin={join} />
         </main>
-        <ClubFooter />
+        <Footer />
+        <RegistrationDialog
+          open={registrationOpen}
+          onOpenChange={setRegistrationOpen}
+          theme={theme}
+          referralCode={referralCode}
+        />
       </div>
-      <RegistrationDialog open={registrationOpen} onOpenChange={setRegistrationOpen} theme={theme} referralCode={referralCode} />
-    </div>
+    </MotionConfig>
   );
 }
