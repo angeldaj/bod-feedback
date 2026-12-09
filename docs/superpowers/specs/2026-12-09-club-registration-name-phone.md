@@ -20,8 +20,9 @@ input. El usuario escribe solamente el número nacional: `424 123 4567`.
 
 Se extraen los helpers existentes a `src/lib/phone-ve.ts`. Se aceptan números
 pegados con cero inicial, `+58`, `58` o `0058`, sin duplicar el prefijo. El formato
-de envío es E.164: `+584241234567`. Los operadores admitidos son los del contrato
-existente. Un teléfono opcional puede seguir vacío; si se escribe, debe ser válido.
+de envío es E.164: `+584241234567`. Perfil y pedidos conservan también teléfonos
+fijos de contacto. Reclamos conserva su criterio existente de operadoras móviles.
+Un teléfono opcional puede seguir vacío; si se escribe, debe tener 10 dígitos.
 
 - Perfil: prefijo fijo, etiqueta accesible independiente, ayuda persistente,
   validación antes de guardar y envío E.164.

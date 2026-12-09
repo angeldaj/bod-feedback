@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/select";
 import type { DeliveryZone, Store } from "@/lib/pedidos-api";
 import { formatUsd } from "./format";
-import { nationalDigits, formatNational, toE164 } from "@/lib/phone-ve";
+import { nationalDigits, formatNational, toPhoneE164 } from "@/lib/phone-ve";
 import { cls, StepHeader } from "./shared";
 
 export type CheckoutData = {
@@ -42,7 +42,7 @@ type Errors = Partial<Record<keyof CheckoutData, string>>;
 function validate(data: CheckoutData): Errors {
   const errors: Errors = {};
   if (data.name.trim().length < 2) errors.name = "Escribe tu nombre.";
-  if (!toE164(nationalDigits(data.phone))) errors.phone = "Escribe un móvil venezolano válido. Ejemplo: 424 123 4567.";
+  if (!toPhoneE164(nationalDigits(data.phone))) errors.phone = "Escribe un número venezolano válido. Ejemplo: 424 123 4567.";
   if (data.mode === "delivery") {
     if (!data.zoneId) errors.zoneId = "Elige tu zona de entrega.";
     if (data.address.trim().length < 8) errors.address = "Escribe la dirección exacta con un punto de referencia.";

@@ -228,7 +228,7 @@ test("el perfil mantiene +58 fijo y guarda el móvil en formato internacional", 
     .click();
   await page
     .getByText(
-      "Escribe un móvil venezolano de 10 dígitos. Ejemplo: 424 123 4567.",
+      "Escribe un número venezolano de 10 dígitos. Ejemplo: 424 123 4567.",
       { exact: true },
     )
     .waitFor();
