@@ -21,6 +21,25 @@
   --surface: #381a1d;
   --surface-2: #492329;
 }
+.essential-root.ham-campaign .studio-dialog {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--div-strong);
+}
+.essential-root.ham-campaign .studio-dialog p,
+.essential-root.ham-campaign .studio-dialog small {
+  color: var(--body);
+}
+.essential-root.ham-campaign .studio-dialog-head button {
+  border-color: var(--div-strong);
+  color: var(--ink);
+}
+.essential-root.ham-campaign .quiet-setting {
+  border-bottom-color: var(--div);
+}
+.essential-root.ham-campaign .quiet-setting b {
+  color: var(--ink);
+}
 .essential-root.ham-campaign .studio-dock {
   background: linear-gradient(180deg, #fff3df12, transparent), #261815ed;
   border-color: #ebc38a52;
