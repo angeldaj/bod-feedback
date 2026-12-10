@@ -24,6 +24,10 @@ import { CheckoutForm, initialCheckout, type CheckoutData } from "@/components/p
 import { PaymentView } from "@/components/pedidos/payment-view";
 import { cls } from "@/components/pedidos/shared";
 import { DeliveryDateField, formatDeliveryDate, PayerFields } from "./ham-bread-fields";
+import { BreadDialogMedia, BreadThumb } from "./bread-media";
+import { ChristmasHero } from "./christmas-hero";
+import { ChristmasStageProvider } from "./scene/christmas-stage";
+import "./navidad.css";
 
 type Step = "catalogo" | "carrito" | "datos" | "pago" | "enviado";
 
@@ -235,10 +239,12 @@ export function PanDeJamonExperience() {
 
   return (
     <MotionConfig reducedMotion="user">
+      <ChristmasStageProvider>
       <div aria-hidden="true" className="pop-page-base" />
       <div aria-hidden="true" className="pop-page-glow pop-page-glow--warm" />
+      <div aria-hidden="true" className="navidad-flakes" />
 
-      <main className="pedidos-root relative z-[1] mx-auto flex min-h-dvh w-full max-w-[1200px] flex-col px-4 pb-32 md:px-8">
+      <main className="pedidos-root pan-navidad relative z-[1] mx-auto flex min-h-dvh w-full max-w-[1200px] flex-col px-4 pb-32 md:px-8">
         {loadError ? (
           <p role="alert" className="py-24 text-center text-[17px] text-coral">
             No pudimos cargar la tienda. Revisa tu conexión e intenta de nuevo.
@@ -275,7 +281,9 @@ export function PanDeJamonExperience() {
                   cart={cart.items}
                   loading={loading}
                   onSelect={openProduct}
-                  subtitle="Pan de jamón · Elige el día de entrega"
+                  subtitle="Menú navideño · Elige el día de entrega"
+                  intro={<ChristmasHero productNames={loading ? null : data.products.map((p) => p.name)} />}
+                  renderMedia={(product, index) => <BreadThumb product={product} index={index} />}
                 />
               )}
               {step === "carrito" && (
@@ -369,7 +377,13 @@ export function PanDeJamonExperience() {
 
       {step === "catalogo" && !closed && <CartBar count={cart.count} subtotal={cart.subtotal} onOpen={() => go("carrito")} />}
 
-      <ProductDialog target={dialog?.target ?? null} onClose={() => setDialog(null)} onConfirm={confirmDialog} />
+      <ProductDialog
+        target={dialog?.target ?? null}
+        onClose={() => setDialog(null)}
+        onConfirm={confirmDialog}
+        renderMedia={(target) => <BreadDialogMedia target={target} />}
+      />
+      </ChristmasStageProvider>
     </MotionConfig>
   );
 }
