@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { motion, useReducedMotion } from "motion/react";
 import { Plus } from "lucide-react";
 import { Photo } from "@/components/landing/photo";
@@ -12,12 +13,15 @@ export function ProductCard({
   inCart,
   onSelect,
   flow = "pedido",
+  media,
 }: {
   product: Product;
   /** Unidades de este producto ya en el carrito. */
   inCart: number;
   onSelect: () => void;
   flow?: Flow;
+  /** Reemplaza la foto (el pan 3D de la tienda navideña). */
+  media?: ReactNode;
 }) {
   const reduce = useReducedMotion();
   // En un encargo el agotado de hoy no importa: se prepara para la fecha.
@@ -32,7 +36,7 @@ export function ProductCard({
       className="group flex w-full items-stretch gap-4 rounded-[22px] border border-hair-div bg-[rgba(247,242,231,0.035)] p-3 text-left transition-colors hover:border-hair-chip disabled:cursor-not-allowed disabled:opacity-55 disabled:hover:border-hair-div"
     >
       <span className="relative aspect-square w-[108px] shrink-0 overflow-hidden rounded-[16px]">
-        <Photo id={product.image} alt={product.name} w={320} h={320} sizes="108px" />
+        {media ?? <Photo id={product.image} alt={product.name} w={320} h={320} sizes="108px" />}
         {inCart > 0 && (
           <span className="absolute top-2 left-2 z-[1] inline-flex min-w-7 items-center justify-center rounded-full bg-gold px-2 py-0.5 text-[13px] font-semibold text-ink">
             {inCart}

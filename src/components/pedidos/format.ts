@@ -26,6 +26,8 @@ export type OrderSummary = {
   totalBs: number;
   rate: number;
   reference: string;
+  /** Fecha de entrega ya formateada (pan de jamón). */
+  deliveryDate?: string;
 };
 
 /** Texto plano (con el formato *negrita* de WhatsApp) del pedido completo. */
@@ -34,6 +36,7 @@ export function buildWhatsappMessage(order: OrderSummary): string {
     order.code ? `*Nuevo pedido ${order.code} — La Bodega*` : "*Nuevo pedido — La Bodega*",
     `Cliente: ${order.name} · ${order.phone}`,
   ];
+  if (order.deliveryDate) lines.push(`Entrega: ${order.deliveryDate}`);
 
   if (order.mode === "delivery" && order.zone) {
     lines.push(`Modalidad: Delivery — Zona: ${order.zone.name} (${formatUsd(order.zone.price)})`);

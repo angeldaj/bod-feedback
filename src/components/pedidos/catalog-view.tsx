@@ -22,6 +22,8 @@ export function CatalogView({
   onSelect,
   flow = "pedido",
   intro,
+  subtitle,
+  renderMedia,
 }: {
   categories: Category[];
   products: Product[];
@@ -31,6 +33,10 @@ export function CatalogView({
   flow?: Flow;
   /** Aviso bajo el header (p. ej. cómo funciona un encargo). */
   intro?: ReactNode;
+  /** Reemplaza el rótulo bajo la marca (pan de jamón). */
+  subtitle?: string;
+  /** Reemplaza la foto de cada tarjeta. */
+  renderMedia?: (product: Product, index: number) => ReactNode;
 }) {
   const [category, setCategory] = useState(ALL);
   const [query, setQuery] = useState("");
@@ -61,7 +67,7 @@ export function CatalogView({
             La Bodega
           </span>
           <span className="pl-[0.1em] text-[10.5px] font-medium uppercase tracking-[0.28em] text-label">
-            {flow === "encargo" ? "Encargos · Para la fecha que elijas" : "Pedidos · Delivery y retiro"}
+            {subtitle ?? (flow === "encargo" ? "Encargos · Para la fecha que elijas" : "Pedidos · Delivery y retiro")}
           </span>
         </div>
 
@@ -87,9 +93,11 @@ export function CatalogView({
           )}
         </label>
 
+        {/* Sin categorías (pan de jamón) no hay nada que filtrar. */}
         <nav
+          hidden={categories.length === 0}
           aria-label="Categorías"
-          className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 md:-mx-8 md:px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
+          className="-mx-4 flex gap-2 [&[hidden]]:hidden overflow-x-auto px-4 pb-1 md:-mx-8 md:px-8 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {tabs.map((tab) => (
             <button
@@ -119,7 +127,7 @@ export function CatalogView({
           </p>
         ) : (
           <AnimatePresence initial={false} mode="popLayout">
-            {visible.map((product) => (
+            {visible.map((product, index) => (
               <motion.div
                 key={product.id}
                 initial={{ opacity: 0, y: 12 }}
@@ -134,6 +142,7 @@ export function CatalogView({
                   inCart={qtyByProduct.get(product.id) ?? 0}
                   onSelect={() => onSelect(product)}
                   flow={flow}
+                  media={renderMedia?.(product, index)}
                 />
               </motion.div>
             ))}

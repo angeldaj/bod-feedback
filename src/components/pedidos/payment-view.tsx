@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { Check, Copy, LoaderCircle } from "lucide-react";
 import { BrandTextField } from "@/components/satisfaccion/brand-field";
 import type { PaymentInfo } from "@/lib/pedidos-api";
@@ -16,6 +16,10 @@ export function PaymentView({
   onConfirm,
   submitting,
   error,
+  referenceLabel = "Referencia del pago (opcional)",
+  referencePlaceholder = "Últimos dígitos de la referencia",
+  requiresAccount = false,
+  children,
 }: {
   order: Omit<OrderSummary, "reference">;
   payment: PaymentInfo;
@@ -26,6 +30,12 @@ export function PaymentView({
   onConfirm: () => void;
   submitting: boolean;
   error: string | null;
+  referenceLabel?: string;
+  referencePlaceholder?: string;
+  /** Sin cuenta de pago móvil no se puede confirmar (pan de jamón se paga al pedir). */
+  requiresAccount?: boolean;
+  /** Campos propios del flujo, bajo la referencia. */
+  children?: ReactNode;
 }) {
   // Vista previa: el total definitivo lo calcula el servidor al confirmar.
   const totalBs = order.totalBs;
@@ -87,18 +97,22 @@ export function PaymentView({
               </>
             ) : (
               <p className="text-[15px] leading-snug text-body">
-                Este local todavía no publicó sus datos de Pago Móvil. Confirma el pedido y te los enviamos por WhatsApp.
+                {requiresAccount
+                  ? "Este local todavía no publicó sus datos de Pago Móvil. Elige otro local para continuar."
+                  : "Este local todavía no publicó sus datos de Pago Móvil. Confirma el pedido y te los enviamos por WhatsApp."}
               </p>
             )}
           </section>
 
           <BrandTextField
-            label="Referencia del pago (opcional)"
+            label={referenceLabel}
             inputMode="numeric"
             value={reference}
             onChange={onReference}
-            placeholder="Últimos dígitos de la referencia"
+            placeholder={referencePlaceholder}
           />
+
+          {children}
 
           {error && (
             <p role="alert" className={cls.error}>
@@ -108,7 +122,7 @@ export function PaymentView({
           <button
             type="button"
             onClick={onConfirm}
-            disabled={submitting}
+            disabled={submitting || (requiresAccount && !account)}
             className="lb-shine inline-flex w-full items-center justify-center gap-3 rounded-full bg-[#1f9d55] px-9 py-[16px] text-[17px] font-semibold text-white shadow-[0_10px_30px_-10px_rgba(37,211,102,0.6)] transition hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
           >
             {submitting ? <LoaderCircle size={22} className="animate-spin" aria-hidden="true" /> : <WhatsappIcon />}
