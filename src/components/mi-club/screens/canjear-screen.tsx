@@ -30,7 +30,14 @@ function RewardCard({
   const missing = reward.points - balance;
   const pct = Math.min(100, Math.round((balance / reward.points) * 100));
   return (
-    <motion.article initial={reduce ? false : { opacity: 0, y: 28 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true, amount: 0.1 }} transition={{ duration: reduce ? 0 : 0.6 }} className={`rc${featured ? " feat" : ""}`} data-locked={!ok}>
+    <motion.article
+      initial={false}
+      whileInView={reduce ? undefined : { opacity: [0.85, 1], y: [14, 0] }}
+      viewport={{ once: true, amount: 0.08 }}
+      transition={{ duration: reduce ? 0 : 0.45, ease: [0.16, 1, 0.3, 1] }}
+      className={`rc${featured ? " feat" : ""}`}
+      data-locked={!ok}
+    >
       <div className="rc-media">
         <ImageSlot tone={categoryTone(reward.category)} icon={rewardIcon(reward.name, reward.category)} caption={reward.name.toLowerCase()} src={reward.imageUrl || `/club/essential/${reward.category === "Postres" ? "dessert" : reward.category === "Bebidas" ? "coffee" : "bread"}.webp`} />
         <span className="rc-cost">

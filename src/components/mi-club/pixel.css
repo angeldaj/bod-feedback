@@ -193,6 +193,16 @@
 .mc2 .ped-cta p { color: var(--body); }
 .mc2 .pc-moto { animation: mc2-idle 0.4s steps(2, end) infinite alternate; }
 
+@media (max-width: 480px) {
+  .mc2 .ped-live { padding: 16px 14px; gap: 14px; }
+  .mc2 .pl-steps button { font-size: 0.65rem; letter-spacing: 0.01em; padding: 4px 1px; gap: 5px; overflow-wrap: anywhere; }
+  .mc2 .pl-steps i { width: 18px; height: 18px; }
+  .mc2 .pl-steps::before,
+  .mc2 .pl-steps::after { top: 11px; }
+  .mc2 .pl-order { gap: 10px; }
+  .mc2 .pl-total strong { font-size: 1.65rem; }
+}
+
 @media (min-width: 900px) {
   .mc2 .ped-grid { grid-template-columns: 1.15fr 1fr; align-items: start; }
   .mc2 .os { height: 250px; }
