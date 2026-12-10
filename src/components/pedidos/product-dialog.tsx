@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { X } from "lucide-react";
 import { Photo } from "@/components/landing/photo";
 import { Button } from "@/components/ui/button";
@@ -33,12 +33,15 @@ export function ProductDialog({
   onConfirm,
   flow = "pedido",
   maxQty = MAX_QTY,
+  renderMedia,
 }: {
   target: DialogTarget | null;
   onClose: () => void;
   onConfirm: (quantity: number, note: string) => void;
   flow?: Flow;
   maxQty?: number;
+  /** Reemplaza la foto de la cabecera. */
+  renderMedia?: (target: DialogTarget) => ReactNode;
 }) {
   return (
     <Dialog open={target !== null} onOpenChange={(open) => !open && onClose()}>
@@ -49,7 +52,14 @@ export function ProductDialog({
       >
         {/* key: reinicia cantidad/nota cada vez que se abre con otro producto. */}
         {target && (
-          <DialogBody key={`${target.name}-${target.editing}`} target={target} onConfirm={onConfirm} flow={flow} maxQty={maxQty} />
+          <DialogBody
+            key={`${target.name}-${target.editing}`}
+            target={target}
+            onConfirm={onConfirm}
+            flow={flow}
+            maxQty={maxQty}
+            media={renderMedia?.(target)}
+          />
         )}
       </DialogContent>
     </Dialog>
@@ -61,11 +71,13 @@ function DialogBody({
   onConfirm,
   flow,
   maxQty,
+  media,
 }: {
   target: DialogTarget;
   onConfirm: (quantity: number, note: string) => void;
   flow: Flow;
   maxQty: number;
+  media?: ReactNode;
 }) {
   const encargo = flow === "encargo";
   const [quantity, setQuantity] = useState(target.quantity);
@@ -74,7 +86,7 @@ function DialogBody({
   return (
     <>
       <div className="relative aspect-[16/10] w-full shrink-0 overflow-hidden max-[700px]:[@media(max-height:760px)]:aspect-[16/8]">
-        <Photo id={target.image} alt={target.name} w={900} h={560} sizes="(max-width: 640px) 100vw, 448px" />
+        {media ?? <Photo id={target.image} alt={target.name} w={900} h={560} sizes="(max-width: 640px) 100vw, 448px" />}
         <DialogClose
           aria-label="Cerrar"
           className="absolute top-3 right-3 z-[1] inline-flex size-10 items-center justify-center rounded-full bg-[rgba(11,9,6,0.72)] text-cream backdrop-blur-md transition-colors hover:text-gold"
