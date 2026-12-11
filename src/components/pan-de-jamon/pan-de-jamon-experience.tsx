@@ -16,7 +16,6 @@ import {
 import { createHamBreadOrder, fetchHamBreadHome, fetchHamBreadProducts, type HamBreadHome } from "@/lib/pan-de-jamon-api";
 import { useCart, type CartItem } from "@/components/pedidos/use-cart";
 import { buildWhatsappMessage, whatsappUrl, type OrderSummary } from "@/components/pedidos/format";
-import { CatalogView } from "@/components/pedidos/catalog-view";
 import { ProductDialog, type DialogTarget } from "@/components/pedidos/product-dialog";
 import { CartBar } from "@/components/pedidos/cart-bar";
 import { CartView } from "@/components/pedidos/cart-view";
@@ -24,9 +23,8 @@ import { CheckoutForm, initialCheckout, type CheckoutData } from "@/components/p
 import { PaymentView } from "@/components/pedidos/payment-view";
 import { cls } from "@/components/pedidos/shared";
 import { DeliveryDateField, formatDeliveryDate, PayerFields } from "./ham-bread-fields";
-import { BreadDialogMedia, BreadThumb } from "./bread-media";
-import { ChristmasHero } from "./christmas-hero";
-import { ChristmasStageProvider } from "./scene/christmas-stage";
+import { BreadDialogMedia } from "./bread-media";
+import { ChristmasCatalog } from "./christmas-catalog";
 import "./navidad.css";
 
 type Step = "catalogo" | "carrito" | "datos" | "pago" | "enviado";
@@ -239,7 +237,6 @@ export function PanDeJamonExperience() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <ChristmasStageProvider>
       <div aria-hidden="true" className="pop-page-base" />
       <div aria-hidden="true" className="pop-page-glow pop-page-glow--warm" />
       <div aria-hidden="true" className="navidad-flakes" />
@@ -275,15 +272,13 @@ export function PanDeJamonExperience() {
               className={step === "catalogo" ? undefined : "mx-auto w-full max-w-[960px]"}
             >
               {step === "catalogo" && (
-                <CatalogView
-                  categories={[]}
+                <ChristmasCatalog
                   products={data.products}
                   cart={cart.items}
+                  cartCount={cart.count}
                   loading={loading}
                   onSelect={openProduct}
-                  subtitle="Menú navideño · Elige el día de entrega"
-                  intro={<ChristmasHero productNames={loading ? null : data.products.map((p) => p.name)} />}
-                  renderMedia={(product, index) => <BreadThumb product={product} index={index} />}
+                  onOpenCart={() => go("carrito")}
                 />
               )}
               {step === "carrito" && (
@@ -383,7 +378,6 @@ export function PanDeJamonExperience() {
         onConfirm={confirmDialog}
         renderMedia={(target) => <BreadDialogMedia target={target} />}
       />
-      </ChristmasStageProvider>
     </MotionConfig>
   );
 }
