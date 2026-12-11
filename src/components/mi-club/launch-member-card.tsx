@@ -22,7 +22,7 @@ interface LaunchState {
 }
 export function LaunchMemberCard({ compact = false }: { compact?: boolean }) {
   const { member, authedRequest } = useMember();
-  const { href, reload } = useClub();
+  const { href, reload, demo } = useClub();
   const [state, setState] = useState<LaunchState | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -37,7 +37,7 @@ export function LaunchMemberCard({ compact = false }: { compact?: boolean }) {
     pointerRef,
   });
   useEffect(() => {
-    if (!member) return;
+    if (!member || demo) return;
     let cancelled = false;
     void authedRequest((token) =>
       request<LaunchState>("/loyalty/me/launch-campaign", token),
@@ -59,7 +59,7 @@ export function LaunchMemberCard({ compact = false }: { compact?: boolean }) {
     return () => {
       cancelled = true;
     };
-  }, [member, authedRequest]);
+  }, [member, authedRequest, demo]);
   async function spin() {
     if (inFlight.current) return;
     inFlight.current = true;
@@ -95,7 +95,7 @@ export function LaunchMemberCard({ compact = false }: { compact?: boolean }) {
       setBusy(false);
     }
   }
-  if (!state?.entry) return null;
+  if (demo || !state?.entry) return null;
   const entry = state.entry;
   const pending = entry.spinStatus === "pending";
   const segments: SpinSegment[] = state.prizes.map((p, i) => ({
