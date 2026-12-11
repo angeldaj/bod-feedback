@@ -62,6 +62,7 @@ test("el QR abre registro y el socio gira una sola vez su premio exclusivo", asy
   const errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   let calls = 0;
+  let refreshes = 0;
   const member = {
     id: "launch-member",
     nationality: "V",
@@ -118,8 +119,10 @@ test("el QR abre registro y el socio gira una sola vez su premio exclusivo", asy
   await page.route("**/api/**", async (route) => {
     const path = new URL(route.request().url()).pathname;
     let body = [];
+    if (route.request().headers().authorization === 'Bearer access-1' && ['/card','/rewards','/timeline','/spins'].some(suffix => path.endsWith('/loyalty/me'+suffix))) return route.fulfill({status:401,contentType:'application/json',body:JSON.stringify({message:'Token vencido'})});
+
     if (path.endsWith("/loyalty/auth/refresh"))
-      body = { accessToken: "access", refreshToken: "refresh" };
+      { refreshes++; await delay(75); body = { accessToken: `access-${refreshes}`, refreshToken: `refresh-${refreshes}` }; }
     if (path.endsWith("/loyalty/me")) body = member;
     if (path.endsWith("/loyalty/me/card"))
       body = {
@@ -178,6 +181,7 @@ test("el QR abre registro y el socio gira una sola vez su premio exclusivo", asy
     .getByText("Tu premio: Cachito del lanzamiento", { exact: true })
     .waitFor();
   assert.equal(calls, 1);
+  assert.equal(refreshes, 2, "startup refresh + one shared refresh for concurrent 401s");
   assert.equal(
     await page
       .getByRole("button", { name: "Girar mi premio de lanzamiento" })
