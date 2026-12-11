@@ -1,4 +1,5 @@
 "use client";
+import { LaunchMemberCard } from "../launch-member-card";
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
@@ -29,7 +30,9 @@ function buzz(pattern: number | number[]) {
 
 const spinsLabel = (n: number) => (n === 1 ? "1 tirada" : `${n} tiradas`);
 
-export function RuletaScreen() {
+export function RuletaScreen() { return <><LaunchMemberCard /><ClubRuletaScreen /></>; }
+
+function ClubRuletaScreen() {
   const { spins, spinsLoaded, href } = useClub();
 
   if (!spins?.wheel) {

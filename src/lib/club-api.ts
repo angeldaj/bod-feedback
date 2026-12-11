@@ -278,11 +278,14 @@ export type TicketActivation = {
 
 /**
  * Segunda oportunidad de un ticket sin premio: una ruleta que la decide el
- * servidor al activar (60 % gana un ticket virtual BC). El ticket virtual se
+ * servidor al activar según la configuración publicada. El ticket virtual se
  * raspa y trae un premio del pool interno: puntos (ya sumados) o un voucher.
  */
 export type TicketSecondChance = {
   won: boolean;
+  /** Configuración congelada al activar. Históricos anteriores usan 60 %. */
+  winProbabilityPct?: number;
+  wheelVersion?: number;
   /** Código del ticket virtual; `null` si no ganó. */
   virtualCode: string | null;
   prize: { label: string; category: string | null; points: number | null } | null;

@@ -696,9 +696,9 @@ export function BodegaClubPage() {
       .get("ref")
       ?.trim()
       .toUpperCase();
-    if (code && /^[A-F0-9]{12}$/.test(code)) {
+    if ((code && /^[A-F0-9]{12}$/.test(code)) || new URLSearchParams(window.location.search).get("registro") === "1") {
       const timer = window.setTimeout(() => {
-        setReferralCode(code);
+        setReferralCode(code && /^[A-F0-9]{12}$/.test(code) ? code : undefined);
         setRegistrationOpen(true);
       }, 0);
       return () => window.clearTimeout(timer);

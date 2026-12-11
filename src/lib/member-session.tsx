@@ -62,6 +62,7 @@ export function MemberSessionProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
   const refreshTokenRef = useRef<string | null>(null);
   const accessTokenRef = useRef<string | null>(null);
+  const refreshPromiseRef = useRef<Promise<string | null> | null>(null);
 
   const setAccess = useCallback((token: string | null) => {
     accessTokenRef.current = token;
@@ -89,17 +90,26 @@ export function MemberSessionProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const doRefresh = useCallback(async (): Promise<string | null> => {
+    if (refreshPromiseRef.current) return refreshPromiseRef.current;
     const current = refreshTokenRef.current;
     if (!current) return null;
-    try {
-      const tokens = await loyaltyApi.refreshSession(current);
-      persistRefreshToken(tokens.refreshToken);
-      setAccess(tokens.accessToken);
-      return tokens.accessToken;
-    } catch {
-      clearSession();
-      return null;
-    }
+    const promise = (async () => {
+      try {
+        const tokens = await loyaltyApi.refreshSession(current);
+        if (refreshTokenRef.current !== current) return accessTokenRef.current;
+        persistRefreshToken(tokens.refreshToken);
+        setAccess(tokens.accessToken);
+        return tokens.accessToken;
+      } catch {
+        if (refreshTokenRef.current !== current) return accessTokenRef.current;
+        clearSession();
+        return null;
+      } finally {
+        refreshPromiseRef.current = null;
+      }
+    })();
+    refreshPromiseRef.current = promise;
+    return promise;
   }, [clearSession, persistRefreshToken, setAccess]);
 
   const authedRequest = useCallback(
@@ -111,7 +121,11 @@ export function MemberSessionProvider({ children }: { children: ReactNode }) {
       try {
         return await fn(token);
       } catch (error) {
-        if (error instanceof loyaltyApi.LoyaltyApiError && error.status === 401) {
+        const status =
+          error instanceof Error && "status" in error
+            ? (error as { status?: unknown }).status
+            : undefined;
+        if (status === 401) {
           const nextToken = await doRefresh();
           if (!nextToken) throw error;
           return await fn(nextToken);

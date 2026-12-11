@@ -247,6 +247,7 @@ export function IncidentExperience({
     media.forEach((m) => URL.revokeObjectURL(m.url));
     setState({ ...initialIncident });
     memberFilled.current = false;
+    submissionId.current = null;
     setMedia([]);
     setAudio(null);
     setDescMode("text");
