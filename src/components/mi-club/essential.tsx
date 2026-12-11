@@ -333,28 +333,29 @@ export function EssentialGames() {
       </header>
       <div className="quiet-game-list">
         {games.map((game, i) => (
-          <MotionLink
-            {...entrance(reduce, i * 0.08)}
-            href={href(game.route)}
-            className="quiet-game"
+          <motion.div
             key={game.route}
+            {...entrance(reduce, i * 0.08)}
+            style={{ display: "contents" }}
           >
-            <span className="quiet-game-art">
-              <Image
-                src={`/club/essential/${game.photo}.webp`}
-                alt={game.alt}
-                width={700}
-                height={420}
-                sizes="(max-width: 550px) 100vw, 50vw"
-                className="club-game-photo"
-              />
-            </span>
-            <span>
-              <h2>{game.title}</h2>
-              <p>{game.copy}</p>
-            </span>
-            <ArrowUpRight size={20} aria-hidden="true" />
-          </MotionLink>
+            <Link href={href(game.route)} className="quiet-game">
+              <span className="quiet-game-art">
+                <Image
+                  src={`/club/essential/${game.photo}.webp`}
+                  alt={game.alt}
+                  width={700}
+                  height={420}
+                  sizes="(max-width: 550px) 100vw, 50vw"
+                  className="club-game-photo"
+                />
+              </span>
+              <span>
+                <h2>{game.title}</h2>
+                <p>{game.copy}</p>
+              </span>
+              <ArrowUpRight size={20} aria-hidden="true" />
+            </Link>
+          </motion.div>
         ))}
       </div>
     </div>
