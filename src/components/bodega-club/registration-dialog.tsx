@@ -197,7 +197,7 @@ export function RegistrationDialog({
       <DialogContent
         showCloseButton={status !== "submitting"}
         overlayClassName="bg-[#090604]/70 backdrop-blur-sm"
-        className={`${theme === "day" ? "day " : ""}club-dialog max-h-[calc(100dvh-1rem)] gap-0 overflow-y-auto p-0 sm:max-w-[42rem]`}
+        className={`${theme === "day" ? "day " : ""}club-dialog max-h-[calc(100dvh-1rem)] gap-0 overflow-y-auto rounded-[20px] p-0 sm:max-w-[42rem]`}
       >
         {status === "success" ? (
           <motion.div
@@ -283,13 +283,13 @@ export function RegistrationDialog({
                   required
                   aria-invalid={Boolean(errors.name)}
                   aria-describedby={errors.name ? "club-name-error" : undefined}
-                  className="club-form-control placeholder:text-body"
+                  className="club-form-control rounded-[12px] placeholder:text-body"
                   placeholder="Tu nombre y apellido"
                   disabled={status === "submitting"}
                 />
                 <FieldError id="club-name-error">{errors.name}</FieldError>
               </div>
-              <div className="grid gap-5 sm:grid-cols-[7rem_1fr]">
+              <div className="grid grid-cols-[5.5rem_1fr] gap-3 sm:grid-cols-[7rem_1fr] sm:gap-5">
                 <div className="grid gap-2">
                   <label
                     htmlFor="club-nationality"
@@ -307,7 +307,7 @@ export function RegistrationDialog({
                   >
                     <SelectTrigger
                       id="club-nationality"
-                      className="club-form-control placeholder:text-body w-full"
+                      className="club-form-control w-full rounded-[12px] placeholder:text-body"
                     >
                       <SelectValue />
                     </SelectTrigger>
@@ -351,7 +351,7 @@ export function RegistrationDialog({
                     aria-describedby={
                       errors.cedula ? "club-cedula-error" : undefined
                     }
-                    className="club-form-control placeholder:text-body"
+                    className="club-form-control rounded-[12px] placeholder:text-body"
                     placeholder="12345678"
                     disabled={status === "submitting"}
                   />
@@ -381,7 +381,7 @@ export function RegistrationDialog({
                   aria-describedby={
                     errors.email ? "club-email-error" : undefined
                   }
-                  className="club-form-control placeholder:text-body"
+                  className="club-form-control rounded-[12px] placeholder:text-body"
                   placeholder="tú@correo.com"
                   disabled={status === "submitting"}
                 />
@@ -409,7 +409,7 @@ export function RegistrationDialog({
                   aria-describedby={
                     errors.username ? "club-username-error" : undefined
                   }
-                  className="club-form-control placeholder:text-body"
+                  className="club-form-control rounded-[12px] placeholder:text-body"
                   placeholder="tu.usuario"
                   disabled={status === "submitting"}
                 />
@@ -443,7 +443,7 @@ export function RegistrationDialog({
                         ? "club-password-error"
                         : "club-password-help"
                     }
-                    className="club-form-control placeholder:text-body pr-10"
+                    className="club-form-control rounded-[12px] placeholder:text-body pr-10"
                     placeholder="Al menos 8 caracteres"
                     disabled={status === "submitting"}
                   />
@@ -500,7 +500,7 @@ export function RegistrationDialog({
                       ? "club-confirm-password-error"
                       : undefined
                   }
-                  className="club-form-control placeholder:text-body"
+                  className="club-form-control rounded-[12px] placeholder:text-body"
                   placeholder="Repite tu contraseña"
                   disabled={status === "submitting"}
                 />

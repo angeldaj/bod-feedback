@@ -55,9 +55,9 @@ export function InstagramFeedSection() {
         <motion.ul
           className="ig-grid"
           variants={tray}
-          initial={reduce ? false : "hidden"}
+          initial={false}
           whileInView="shown"
-          viewport={{ once: true, amount: 0.15 }}
+          viewport={{ once: true, amount: 0.08 }}
         >
           {instagramFeed.map((post, i) => (
             <motion.li key={post.id} custom={i} variants={loaf}>
@@ -98,9 +98,9 @@ function InstagramCard({ post, reduce }: { post: InstagramPost; reduce: boolean 
           ref={(el) => {
             if (el?.complete && el.naturalWidth > 0) setLoaded(true);
           }}
-          initial={reduce ? false : { opacity: 0, scale: 1.12 }}
-          animate={loaded ? { opacity: 1, scale: 1 } : undefined}
-          transition={{ duration: 0.7, ease: EASE_OUT }}
+          initial={false}
+          animate={loaded ? { opacity: 1, scale: 1 } : { opacity: 1, scale: 1 }}
+          transition={{ duration: 0.5, ease: EASE_OUT }}
         />
         {kind ? (
           <span className="ig-kind" aria-hidden="true">

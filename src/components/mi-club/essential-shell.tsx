@@ -44,6 +44,18 @@ const TABS = [
   { sub: "actividad", label: "Actividad", icon: ReceiptText },
   { sub: "perfil", label: "Perfil", icon: UserRound },
 ];
+const SUB_LABELS: Record<string, string> = {
+  wallet: "Wallet",
+  canjear: "Canjear",
+  minijuegos: "Minijuegos",
+  ruleta: "Ruleta",
+  raspadito: "Raspadito",
+  bodingo: "Bodingo",
+  palabra: "Palabra del día",
+  actividad: "Actividad",
+  pedidos: "Pedidos",
+  perfil: "Perfil",
+};
 const GAMES = ["minijuegos", "ruleta", "bodingo", "palabra", "raspadito"];
 
 function EssentialFrame({ children }: { children: React.ReactNode }) {
@@ -141,7 +153,7 @@ function EssentialFrame({ children }: { children: React.ReactNode }) {
               Mi Club
             </Link>
             <span>
-              {TABS.find((t) => t.sub === active)?.label || "Mi Club"}
+              {SUB_LABELS[sub] || TABS.find((t) => t.sub === active)?.label || "Mi Club"}
             </span>
           </div>
         )}

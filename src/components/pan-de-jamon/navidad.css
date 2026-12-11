@@ -1,45 +1,55 @@
 /* Tema navideño de /pan-de-jamon: re-tiñe los tokens de marca solo mientras
    esta página está montada (`.pan-navidad`), así los componentes de /pedidos y
-   los diálogos (que viven en un portal) toman el verde pino sin cambiar nada. */
+   los diálogos (que viven en un portal) toman el verde de las referencias sin
+   cambiar nada en /pedidos. */
 
 html:has(.pan-navidad) {
-  --lb-ground: #0d241c;
-  --lb-grad-1: #17382b;
-  --lb-grad-2: #0f2a21;
-  --lb-grad-3: #0b1f18;
+  --lb-ground: #1c372e;
+  --lb-grad-1: #2a4a3f;
+  --lb-grad-2: #213f35;
+  --lb-grad-3: #183129;
   --lb-gold: #e2b25e;
   --lb-gold-hi: #f0cd86;
   --lb-gold-accent: #ecc073;
-  --lb-coral: #d4573f;
-  --lb-coral-hi: #e7735a;
-  --lb-coral-deep: #b8412c;
-  --lb-coral-soft: rgba(212, 87, 63, 0.16);
+  --lb-coral: #d46a4c;
+  --lb-coral-hi: #e27f60;
+  --lb-coral-deep: #a9442f;
+  --lb-coral-soft: rgba(212, 106, 76, 0.16);
   --lb-ink-on-gold: #1a140b;
   --lb-cream: #f6eedd;
-  --lb-body: #dcd3bd;
-  --lb-muted: #b9b79d;
-  --lb-label: #9aab94;
-  --lb-placeholder: #6f8577;
+  --lb-body: #dfd6c2;
+  --lb-muted: #bdbba3;
+  --lb-label: #a3b29c;
+  --lb-placeholder: #75897b;
   --lb-hair-card: rgba(226, 178, 94, 0.5);
   --lb-hair-chip: rgba(226, 178, 94, 0.36);
   --lb-hair-track: rgba(226, 178, 94, 0.22);
   --lb-hair-div: rgba(246, 238, 221, 0.13);
   --lb-hair-ghost: rgba(246, 238, 221, 0.3);
+  --navidad-peach: #f2c7a1;
+  --navidad-terra: #b5523b;
+  --navidad-terra-hi: #c6613f;
+  --navidad-cream: #f3e3cc;
 }
 
-.pan-navidad header.sticky {
-  background-color: rgba(13, 36, 28, 0.88);
+/* La villa ocupa todo el ancho de la ventana: nada debe crear scroll lateral. */
+html:has(.pan-navidad) body {
+  overflow-x: clip;
+}
+
+/* Fondo como el de la referencia: verde musgo con viñeta, luz cálida arriba,
+   y puntos y destellos de cuatro puntas muy tenues. */
+html:has(.pan-navidad) .pop-page-base {
+  background:
+    radial-gradient(90% 60% at 50% 18%, rgba(242, 199, 161, 0.1), transparent 70%),
+    radial-gradient(140% 100% at 50% 30%, #2b4b40 0%, #213f35 45%, #172f27 100%);
+}
+html:has(.pan-navidad) .pop-page-glow {
+  display: none;
 }
 
 html:has(.pan-navidad) [data-slot="dialog-content"] {
-  background-color: #10281f;
-}
-
-/* Copos dibujados, muy tenues, como el papel de las referencias. */
-.navidad-flakes,
-.navidad-hero::before {
-  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='110' height='110' viewBox='0 0 110 110'><g fill='none' stroke='%23f6eedd' stroke-width='1.3' stroke-linecap='round'><path d='M26 17v18M18.2 21.5l15.6 9M18.2 30.5l15.6-9'/><path d='M80 72v12M74.8 75l10.4 6M74.8 81l10.4-6'/></g><g fill='%23f6eedd'><circle cx='84' cy='22' r='1.6'/><circle cx='22' cy='84' r='1.2'/><circle cx='55' cy='52' r='1'/></g></svg>");
-  background-size: 110px 110px;
+  background-color: #1d382f;
 }
 
 .navidad-flakes {
@@ -47,33 +57,22 @@ html:has(.pan-navidad) [data-slot="dialog-content"] {
   inset: 0;
   z-index: 0;
   pointer-events: none;
-  opacity: 0.045;
-}
-
-.navidad-hero {
-  background:
-    radial-gradient(70% 55% at 50% 38%, rgba(226, 178, 94, 0.15), transparent 70%),
-    radial-gradient(120% 90% at 50% 100%, #1f4d3a 0%, #163a2d 55%, #10291f 100%);
-  border: 1px solid rgba(226, 178, 94, 0.22);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.06),
-    0 30px 60px -30px rgba(0, 0, 0, 0.6);
-}
-
-.navidad-hero::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  opacity: 0.07;
-  pointer-events: none;
+  opacity: 0.16;
+  background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220' viewBox='0 0 220 220'><g fill='%23f6eedd'><path d='M40 22c1 7 3 9 10 10-7 1-9 3-10 10-1-7-3-9-10-10 7-1 9-3 10-10z'/><path d='M168 140c.7 5 2 6.3 7 7-5 .7-6.3 2-7 7-.7-5-2-6.3-7-7 5-.7 6.3-2 7-7z'/><circle cx='120' cy='40' r='1.4'/><circle cx='190' cy='70' r='1'/><circle cx='70' cy='120' r='1.2'/><circle cx='30' cy='180' r='1'/><circle cx='110' cy='200' r='1.5'/><circle cx='150' cy='100' r='0.9'/></g></svg>");
+  background-size: 220px 220px;
 }
 
 .navidad-eyebrow {
   font-size: 12px;
   font-weight: 600;
-  letter-spacing: 0.28em;
+  letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--lb-gold);
+}
+
+.navidad-title {
+  color: var(--navidad-peach);
+  text-shadow: 0 2px 18px rgba(10, 24, 19, 0.45);
 }
 
 /* Línea dorada con un punto al centro: «———○———». */
@@ -97,8 +96,269 @@ html:has(.pan-navidad) [data-slot="dialog-content"] {
   transform: translate(-50%, -50%);
 }
 
+.navidad-pill {
+  border-radius: 999px;
+  transition:
+    background-color 0.2s ease,
+    transform 0.2s ease;
+}
+.navidad-pill--terra {
+  background: var(--navidad-terra);
+  color: #fbeee0;
+  box-shadow: 0 10px 22px -12px rgba(120, 40, 20, 0.8);
+}
+button:hover > .navidad-pill--terra,
+button.navidad-pill--terra:hover {
+  background: var(--navidad-terra-hi);
+}
+.navidad-pill--cream {
+  background: var(--navidad-cream);
+  color: #3a2a1e;
+}
+
+/* Tarjeta de producto, como las de la segunda referencia: verde profundo con
+   un brillo cálido arriba (donde se apoya el pan), borde fino durazno y
+   destellos de cuatro puntas. */
+.navidad-card {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 300 300'><g fill='%23f6eedd'><path opacity='.55' d='M262 40c1.2 8 3.4 10.2 11.4 11.4-8 1.2-10.2 3.4-11.4 11.4-1.2-8-3.4-10.2-11.4-11.4 8-1.2 10.2-3.4 11.4-11.4z'/><path opacity='.35' d='M30 196c.8 5.4 2.2 6.8 7.6 7.6-5.4.8-6.8 2.2-7.6 7.6-.8-5.4-2.2-6.8-7.6-7.6 5.4-.8 6.8-2.2 7.6-7.6z'/><circle opacity='.4' cx='240' cy='120' r='1.6'/><circle opacity='.3' cx='52' cy='70' r='1.3'/><circle opacity='.3' cx='280' cy='250' r='1.2'/></g></svg>") top right / 300px 300px no-repeat,
+    linear-gradient(165deg, #34614f 0%, #244a3c 42%, #1a372d 100%);
+  border: 1px solid rgba(242, 199, 161, 0.2);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.08),
+    0 28px 50px -28px rgba(0, 0, 0, 0.75);
+  transition:
+    transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.3s ease;
+}
+.navidad-card__glow {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: radial-gradient(70% 42% at 50% 0%, rgba(242, 199, 161, 0.22), transparent 75%);
+  pointer-events: none;
+}
+.navidad-card__bread {
+  filter: drop-shadow(0 22px 18px rgba(6, 18, 13, 0.55));
+  transform: rotate(-4deg);
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.navidad-card:not(:disabled):hover {
+  transform: translateY(-6px);
+  border-color: rgba(242, 199, 161, 0.42);
+}
+.navidad-card:not(:disabled):hover .navidad-card__bread {
+  transform: translateY(-8px) rotate(-1deg) scale(1.05);
+}
+.navidad-card:disabled .navidad-card__bread {
+  filter: grayscale(0.7) drop-shadow(0 22px 18px rgba(6, 18, 13, 0.55));
+  opacity: 0.6;
+}
+.navidad-card:focus-visible {
+  outline: 2px solid var(--lb-gold);
+  outline-offset: 4px;
+}
+
+/* Fondo de la imagen del pan en el diálogo. */
 .navidad-thumb {
   background:
-    radial-gradient(70% 60% at 50% 38%, rgba(240, 205, 134, 0.2), transparent 70%),
-    radial-gradient(100% 100% at 50% 100%, #24563f 0%, #173b2d 60%, #11301f 100%);
+    radial-gradient(70% 60% at 50% 38%, rgba(242, 199, 161, 0.18), transparent 70%),
+    radial-gradient(100% 100% at 50% 100%, #2f5a4a 0%, #21463a 60%, #183429 100%);
+}
+
+/* ── La villa por capas ─────────────────────────────────────────────── */
+
+.villa-world {
+  --px: 0;
+  --py: 0;
+  position: relative;
+  left: 50%;
+  width: clamp(880px, 100vw, 1560px);
+  aspect-ratio: 1400 / 560;
+  margin-top: -1.5rem;
+  translate: -50% 0;
+}
+
+/* En el teléfono se ve la mitad de la villa: el árbol, el kiosko y la panadería. */
+@media (max-width: 760px) {
+  .villa-world {
+    translate: -63% 0;
+    margin-top: 0.5rem;
+  }
+}
+
+.villa-piece {
+  position: absolute;
+  display: block;
+  transform-origin: 50% 100%;
+  translate: calc(var(--px) * var(--d) * -18px) calc(var(--py) * var(--d) * -8px);
+  animation: villa-pop 0.8s cubic-bezier(0.34, 1.5, 0.64, 1) var(--delay) both;
+}
+
+.villa-piece img {
+  display: block;
+  width: 100%;
+  height: auto;
+  user-select: none;
+}
+
+.villa-piece--dim img {
+  opacity: 0.55;
+  /* Bordes desvanecidos: las dos mitades del bosque se funden sin costura. */
+  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+  filter: saturate(0.8) brightness(0.8);
+}
+
+.villa-piece--float img {
+  filter: drop-shadow(0 10px 12px rgba(5, 16, 12, 0.4));
+  animation: villa-float 5s ease-in-out calc(var(--delay) + 0.8s) infinite alternate;
+}
+
+@keyframes villa-pop {
+  from {
+    opacity: 0;
+    transform: translateY(24px) scale(0.6);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes villa-float {
+  from {
+    transform: translateY(-6px) rotate(-4deg);
+  }
+  to {
+    transform: translateY(8px) rotate(4deg);
+  }
+}
+
+/* Luz de las ventanas: se suma a la imagen y respira despacio. */
+.villa-glow {
+  position: absolute;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 190, 100, 0.55), rgba(255, 150, 60, 0.18) 60%, transparent);
+  mix-blend-mode: screen;
+  pointer-events: none;
+  animation: villa-flicker 3.2s ease-in-out infinite alternate;
+}
+
+@keyframes villa-flicker {
+  0% {
+    opacity: 0.55;
+  }
+  40% {
+    opacity: 0.95;
+  }
+  70% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.villa-sparkle {
+  position: absolute;
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: #f3cf86;
+  box-shadow: 0 0 10px 2px rgba(243, 207, 134, 0.55);
+  animation: villa-twinkle 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes villa-twinkle {
+  from {
+    opacity: 0.15;
+    transform: scale(0.6);
+  }
+  to {
+    opacity: 0.9;
+    transform: scale(1);
+  }
+}
+
+/* La repisa: cara de arriba, frente con borde dorado y ondas colgando.
+   Ocupa todo el ancho de la pantalla y proyecta sombra sobre la pared. */
+.villa-ledge {
+  position: absolute;
+  left: 50%;
+  top: calc(440 / 560 * 100%);
+  z-index: 5;
+  width: 300vw;
+  height: calc(80 / 560 * 100%);
+  translate: -50% 0;
+  background:
+    linear-gradient(#f7ecd9, #efe0c6 36%, #d9a35b 36.5%, #d9a35b 38.5%, #f1e3cb 39%, #e6d3b5);
+  filter: drop-shadow(0 22px 18px rgba(5, 16, 12, 0.5));
+}
+
+.villa-ledge::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 100%;
+  height: 26px;
+  background: radial-gradient(circle at 50% 0, #e6d3b5 0 21px, transparent 22px) 0 0 / 44px 26px repeat-x;
+}
+
+.villa-crate {
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+  background: none;
+  transition: translate 0.3s ease;
+}
+
+.villa-crate__box {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  z-index: 1;
+  translate: -50% 0;
+  filter: drop-shadow(0 6px 6px rgba(40, 20, 10, 0.35));
+}
+
+/* El pan se apoya dentro del cajón: el frente del cajón le tapa la base.
+   (El margen en % se mide con el ancho del botón, no el de la villa.) */
+.villa-crate__bread {
+  position: relative;
+  margin-bottom: 40%;
+  transition: transform 0.35s cubic-bezier(0.34, 1.5, 0.64, 1);
+  filter: drop-shadow(0 6px 8px rgba(40, 20, 10, 0.35));
+}
+
+.villa-crate:hover .villa-crate__bread,
+.villa-crate:focus-visible .villa-crate__bread {
+  transform: translateY(-10%) rotate(-3deg) scale(1.06);
+}
+
+.villa-crate:focus-visible {
+  outline: 2px solid var(--navidad-peach);
+  outline-offset: 4px;
+  border-radius: 16px;
+}
+
+.villa-crate:disabled {
+  cursor: not-allowed;
+  filter: grayscale(0.8) brightness(0.8);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .villa-piece,
+  .villa-piece--float img,
+  .villa-glow,
+  .villa-sparkle {
+    animation: none;
+  }
+
+  .navidad-card,
+  .navidad-card__bread,
+  .navidad-pill {
+    transition: none;
+  }
 }

@@ -23,7 +23,6 @@ export function CatalogView({
   flow = "pedido",
   intro,
   subtitle,
-  renderMedia,
 }: {
   categories: Category[];
   products: Product[];
@@ -35,8 +34,6 @@ export function CatalogView({
   intro?: ReactNode;
   /** Reemplaza el rótulo bajo la marca (pan de jamón). */
   subtitle?: string;
-  /** Reemplaza la foto de cada tarjeta. */
-  renderMedia?: (product: Product, index: number) => ReactNode;
 }) {
   const [category, setCategory] = useState(ALL);
   const [query, setQuery] = useState("");
@@ -127,7 +124,7 @@ export function CatalogView({
           </p>
         ) : (
           <AnimatePresence initial={false} mode="popLayout">
-            {visible.map((product, index) => (
+            {visible.map((product) => (
               <motion.div
                 key={product.id}
                 initial={{ opacity: 0, y: 12 }}
@@ -142,7 +139,6 @@ export function CatalogView({
                   inCart={qtyByProduct.get(product.id) ?? 0}
                   onSelect={() => onSelect(product)}
                   flow={flow}
-                  media={renderMedia?.(product, index)}
                 />
               </motion.div>
             ))}
