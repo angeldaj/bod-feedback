@@ -16,7 +16,7 @@ import {
 import type { DeliveryZone, Store } from "@/lib/pedidos-api";
 import { formatUsd } from "./format";
 import { nationalDigits, formatNational, toPhoneE164 } from "@/lib/phone-ve";
-import { cls, StepHeader } from "./shared";
+import { cls, selectCls, selectContentProps, StepHeader } from "./shared";
 
 export type CheckoutData = {
   name: string;
@@ -49,11 +49,6 @@ function validate(data: CheckoutData): Errors {
   }
   return errors;
 }
-
-const selectTrigger =
-  "pop-input h-auto w-full rounded-[16px] border-0 px-4 py-[13px] text-[17px] text-cream data-placeholder:text-placeholder dark:bg-transparent";
-const selectContent = "pedidos-scroll rounded-[16px] border border-hair-div bg-[#16110c] p-1 text-cream";
-const selectItem = "rounded-[12px] py-2.5 pl-3 text-[16px] focus:bg-[rgba(217,169,74,0.16)] focus:text-cream";
 
 export function CheckoutForm({
   data,
@@ -172,14 +167,14 @@ export function CheckoutForm({
                     onValueChange={(v) => set("zoneId", (v as string | null) ?? "")}
                     items={zones.map((z) => ({ value: z.id, label: `${z.name} · ${formatUsd(z.price)}` }))}
                   >
-                    <SelectTrigger aria-labelledby="zona-label" className={selectTrigger}>
+                    <SelectTrigger aria-labelledby="zona-label" className={selectCls.trigger}>
                       <SelectValue placeholder="Elige tu zona" />
                     </SelectTrigger>
-                    <SelectContent className={selectContent}>
+                    <SelectContent className={selectCls.content} {...selectContentProps}>
                       {zones.map((zone) => (
-                        <SelectItem key={zone.id} value={zone.id} className={selectItem}>
+                        <SelectItem key={zone.id} value={zone.id} className={selectCls.item}>
                           <span className="flex-1">{zone.name}</span>
-                          <span className="text-gold-accent">{formatUsd(zone.price)}</span>
+                          <span className="tabular-nums text-gold-accent">{formatUsd(zone.price)}</span>
                         </SelectItem>
                       ))}
                     </SelectContent>

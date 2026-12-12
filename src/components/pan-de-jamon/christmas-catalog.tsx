@@ -1,17 +1,64 @@
 "use client";
 
 import { useMemo } from "react";
-import { ShoppingBag } from "lucide-react";
 import type { Product } from "@/lib/pedidos-api";
 import type { CartItem } from "@/components/pedidos/use-cart";
 import { BreadCard } from "./bread-card";
 import { ChristmasHero } from "./christmas-hero";
+import { PanesTitle } from "./titulo-variantes";
 
-const STEPS = ["Elige tus panes", "Escoge el día de entrega", "Paga con pago móvil"] as const;
+const STEPS = [
+  { title: "Elige tus panes", hint: "Toca un cajón o una tarjeta", image: "paso-elige.webp" },
+  { title: "Escoge el día", hint: "Te lo llevamos ese día", image: "paso-dia.webp" },
+  { title: "Paga con pago móvil", hint: "Y listo, a esperar", image: "paso-pago.webp" },
+];
 
 /**
- * Catálogo del menú navideño: barra con la marca, la villa 3D con los panes
- * en la repisa, los productos como medallones y cómo funciona el pedido.
+ * Cómo pedir: un letrero de tablas que cuelga de la repisa por dos cuerdas
+ * curvas (parábolas) y se mece despacio. Adentro, tres medallones unidos por
+ * una línea punteada.
+ */
+function OrderSteps() {
+  return (
+    <section aria-labelledby="navidad-pasos" className="navidad-steps-hang relative z-[1] mx-auto w-full max-w-[920px]">
+      <div className="navidad-steps-swing">
+        {/* Cuerdas: de la repisa a las argollas del letrero (7,8 % y 92,1 % del ancho). */}
+        <span aria-hidden="true" className="navidad-steps__ropes">
+          <svg viewBox="0 0 100 100" preserveAspectRatio="none">
+            <path d="M 2 0 Q 4 62 7.8 100" />
+            <path d="M 98 0 Q 96 62 92.1 100" />
+          </svg>
+        </span>
+        <div className="navidad-steps px-[7%] pb-[7%] pt-[8%] md:px-[9%] md:pb-[0.9%] md:pt-[7%]">
+          <h2 id="navidad-pasos" className="navidad-steps__eyebrow m-0 text-center">
+            Así de fácil
+          </h2>
+          <ol className="navidad-steps__list m-0 mt-1 grid list-none grid-cols-3 gap-2 p-0 md:mt-2 md:gap-6">
+            {STEPS.map(({ title, hint, image }, i) => (
+              <li key={title} className="flex flex-col items-center gap-2 text-center">
+                <span className="navidad-steps__medal relative inline-flex size-16 items-center justify-center rounded-full md:size-24">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- WebP local ya optimizado */}
+                  <img src={`/pan-de-jamon/iconos/${image}`} alt="" width={256} height={256} className="size-[90%] object-contain" />
+                  <span className="navidad-steps__num absolute -right-1 -top-1 inline-flex size-6 items-center justify-center rounded-full text-[12px] font-bold">
+                    {i + 1}
+                  </span>
+                </span>
+                <span className="navidad-steps__text flex flex-col items-center gap-2 md:gap-1">
+                  <span className="navidad-steps__title text-[16px] leading-tight md:text-[23px]">{title}</span>
+                  <span className="navidad-steps__hint hidden text-[15px] leading-snug sm:block md:text-[18px]">{hint}</span>
+                </span>
+              </li>
+            ))}
+          </ol>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/**
+ * Catálogo del menú navideño: el letrero de la marca, la villa con los panes
+ * en la repisa, cómo pedir en tres pasos y los productos.
  */
 export function ChristmasCatalog({
   products,
@@ -36,18 +83,29 @@ export function ChristmasCatalog({
 
   return (
     <>
-      <header className="relative z-[2] flex items-center justify-between gap-4 pt-5 md:pt-7">
-        <div className="flex flex-col gap-1">
-          <span className="font-serif text-[26px] font-semibold leading-none tracking-tight text-cream">La Bodega</span>
-          <span className="pl-[0.1em] text-[10.5px] font-medium uppercase tracking-[0.28em] text-label">Menú navideño</span>
+      <header className="relative z-[2] flex items-center justify-center">
+        {/* El letrero cuelga de dos cuerdas largas que salen del borde de la página:
+            el giro tiene el pivote arriba, en el extremo de las cuerdas, y se mece como péndulo. */}
+        <div className="navidad-sign w-[220px] md:w-[320px]">
+          <span aria-hidden="true" className="navidad-sign__rope navidad-sign__rope--left" />
+          <span aria-hidden="true" className="navidad-sign__rope navidad-sign__rope--right" />
+          {/* eslint-disable-next-line @next/next/no-img-element -- imagen fija ya optimizada (webp) */}
+          <img
+            src="/pan-de-jamon/villa/letrero-madera.webp"
+            alt="La Bodega"
+            width={960}
+            height={499}
+            className="relative block h-auto w-full"
+          />
         </div>
         {cartCount > 0 && (
           <button
             type="button"
             onClick={onOpenCart}
-            className="navidad-pill navidad-pill--terra inline-flex items-center gap-2 px-5 py-2.5 text-[15px] font-semibold"
+            className="navidad-order-button navidad-pill navidad-pill--terra absolute right-0 top-[62%] hidden -translate-y-1/2 items-center gap-2 px-5 py-2.5 text-[15px] font-semibold md:inline-flex"
           >
-            <ShoppingBag size={17} strokeWidth={2.2} />
+            {/* eslint-disable-next-line @next/next/no-img-element -- WebP local ya optimizado */}
+            <img src="/pan-de-jamon/iconos/bolsa-pedido.webp" alt="" width={24} height={24} className="size-6" />
             Tu pedido · {cartCount}
           </button>
         )}
@@ -55,11 +113,10 @@ export function ChristmasCatalog({
 
       <ChristmasHero products={loading ? null : products} onPick={(product) => !product.soldOut && onSelect(product)} />
 
-      <section aria-labelledby="navidad-panes" className="relative z-[1] flex flex-col items-center gap-3 pt-6 md:pt-10">
-        <h2 id="navidad-panes" className="navidad-title m-0 font-serif text-[40px] font-semibold leading-none md:text-[54px]">
-          Nuestros panes
-        </h2>
-        <span aria-hidden="true" className="navidad-divider" />
+      <OrderSteps />
+
+      <section aria-labelledby="navidad-panes" className="relative z-[1] flex flex-col items-center gap-3 pt-10 md:pt-14">
+        <PanesTitle />
         <div className="mt-4 grid w-full grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-8">
           {loading ? (
             Array.from({ length: 3 }, (_, i) => (
@@ -80,16 +137,6 @@ export function ChristmasCatalog({
         </div>
       </section>
 
-      <section aria-label="Cómo pedir" className="relative z-[1] mt-14 border-t border-hair-div pt-8">
-        <ol className="m-0 flex list-none flex-wrap justify-center gap-3 p-0">
-          {STEPS.map((step, i) => (
-            <li key={step} className="navidad-pill navidad-pill--cream inline-flex items-center gap-3 px-5 py-2.5 text-[15px] font-semibold">
-              <span className="inline-flex size-6 items-center justify-center rounded-full bg-[var(--navidad-terra)] text-[13px] font-bold text-[#fbeee0]">{i + 1}</span>
-              {step}
-            </li>
-          ))}
-        </ol>
-      </section>
     </>
   );
 }

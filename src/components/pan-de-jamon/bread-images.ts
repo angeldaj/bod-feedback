@@ -26,7 +26,31 @@ export function breadImage(name: string): BreadImage {
   return "tradicional-a";
 }
 
+const BREAD_TEXTURES = {
+  "tradicional-a": "mantel",
+  "tradicional-b": "mantel",
+  "tradicional-pequeno": "lino",
+  "especial-grande": "terciopelo",
+  "especial-pequeno": "terciopelo",
+  hojaldre: "madera",
+  combo: "kraft",
+} as const satisfies Record<BreadImage, string>;
+
+export function breadTexture(name: string) {
+  return BREAD_TEXTURES[breadImage(name)];
+}
+
 /** Ruta pública de la imagen del pan de un producto. */
 export function breadImageUrl(name: string): string {
   return `/pan-de-jamon/panes/${breadImage(name)}.webp`;
+}
+
+/** El mismo pan visto de frente, acostado: es el que se exhibe en el mostrador de la villa. */
+export function breadFrontUrl(name: string): string {
+  return `/pan-de-jamon/panes/frente/${breadImage(name)}.webp`;
+}
+
+/** Qué tan largo se ve el pan en el mostrador frente a uno grande (1). */
+export function breadLength(name: string): number {
+  return breadImage(name).endsWith("pequeno") ? 0.76 : 1;
 }

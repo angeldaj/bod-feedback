@@ -1,5 +1,6 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { Pencil, ShoppingBag, Trash2 } from "lucide-react";
 import { Photo } from "@/components/landing/photo";
@@ -20,6 +21,7 @@ export function CartView({
   onContinue,
   flow = "pedido",
   maxQty = MAX_QTY,
+  thumbnail,
 }: {
   items: CartItem[];
   subtotal: number;
@@ -32,6 +34,8 @@ export function CartView({
   onContinue: () => void;
   flow?: Flow;
   maxQty?: number;
+  /** Miniatura propia de cada línea; por defecto, la foto del producto. */
+  thumbnail?: (item: CartItem) => ReactNode;
 }) {
   const encargo = flow === "encargo";
   return (
@@ -70,7 +74,7 @@ export function CartView({
                   className={`${cls.panel} flex gap-3 p-3`}
                 >
                   <span className="relative size-[76px] shrink-0 overflow-hidden rounded-[14px]">
-                    <Photo id={item.image} alt={item.name} w={200} h={200} sizes="76px" />
+                    {thumbnail ? thumbnail(item) : <Photo id={item.image} alt={item.name} w={200} h={200} sizes="76px" />}
                   </span>
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <div className="flex items-start justify-between gap-2">

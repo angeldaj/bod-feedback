@@ -40,6 +40,8 @@ export function PaymentView({
   // Vista previa: el total definitivo lo calcula el servidor al confirmar.
   const totalBs = order.totalBs;
   const account = payment.account;
+  // Sin cuenta no hay a dónde pagar: el botón queda bloqueado, no "cargando".
+  const blocked = requiresAccount && !account;
 
   return (
     <div className="flex flex-col gap-6 pt-6">
@@ -122,11 +124,15 @@ export function PaymentView({
           <button
             type="button"
             onClick={onConfirm}
-            disabled={submitting || (requiresAccount && !account)}
-            className="lb-shine inline-flex w-full items-center justify-center gap-3 rounded-full bg-[#1f9d55] px-9 py-[16px] text-[17px] font-semibold text-white shadow-[0_10px_30px_-10px_rgba(37,211,102,0.6)] transition hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
+            disabled={submitting || blocked}
+            className={`lb-shine inline-flex w-full items-center justify-center gap-3 rounded-full px-9 py-[16px] text-[17px] font-semibold text-white transition ${
+              blocked
+                ? "cursor-not-allowed bg-white/10 text-white/60"
+                : "bg-[#1f9d55] shadow-[0_10px_30px_-10px_rgba(37,211,102,0.6)] hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
+            }`}
           >
-            {submitting ? <LoaderCircle size={22} className="animate-spin" aria-hidden="true" /> : <WhatsappIcon />}
-            {submitting ? "Registrando tu pedido…" : "Confirmar pedido"}
+            {submitting ? <LoaderCircle size={22} className="animate-spin" aria-hidden="true" /> : !blocked && <WhatsappIcon />}
+            {submitting ? "Registrando tu pedido…" : blocked ? "Elige otro local para pagar" : "Confirmar pedido"}
           </button>
           <p className="-mt-3 text-center text-[14px] text-label">
             Registramos tu pedido y después lo envías por WhatsApp con el capture del pago.

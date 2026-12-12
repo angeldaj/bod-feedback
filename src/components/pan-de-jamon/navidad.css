@@ -19,8 +19,8 @@ html:has(.pan-navidad) {
   --lb-cream: #f6eedd;
   --lb-body: #dfd6c2;
   --lb-muted: #bdbba3;
-  --lb-label: #a3b29c;
-  --lb-placeholder: #75897b;
+  --lb-label: #c3cfb9;
+  --lb-placeholder: #93a596;
   --lb-hair-card: rgba(226, 178, 94, 0.5);
   --lb-hair-chip: rgba(226, 178, 94, 0.36);
   --lb-hair-track: rgba(226, 178, 94, 0.22);
@@ -33,6 +33,7 @@ html:has(.pan-navidad) {
 }
 
 /* La villa ocupa todo el ancho de la ventana: nada debe crear scroll lateral. */
+html:has(.pan-navidad),
 html:has(.pan-navidad) body {
   overflow-x: clip;
 }
@@ -52,6 +53,44 @@ html:has(.pan-navidad) [data-slot="dialog-content"] {
   background-color: #1d382f;
 }
 
+/* Campos del formulario: sobre el verde, el `.pop-input` de /pedidos quedaba
+   sin borde ni fondo (las utilidades `border-0` y `dark:bg-transparent` lo
+   anulan) y los campos se leían como texto flotando. Aquí van sin @layer, así
+   que ganan a esas utilidades; el `!border-coral` del error sigue mandando. */
+html:has(.pan-navidad) .pop-input {
+  border: 1.5px solid rgba(246, 238, 221, 0.22);
+  background-color: rgba(10, 28, 22, 0.42);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+html:has(.pan-navidad) .pop-input:hover {
+  border-color: rgba(246, 238, 221, 0.34);
+}
+html:has(.pan-navidad) .pop-input:focus,
+html:has(.pan-navidad) .pop-input:focus-visible,
+html:has(.pan-navidad) .pop-input[data-popup-open] {
+  border-color: var(--lb-gold);
+  background-color: rgba(10, 28, 22, 0.58);
+  box-shadow: 0 0 0 4px rgba(226, 178, 94, 0.18);
+}
+
+/* Al enfocar, la etiqueta acompaña al borde dorado: el coral de /pedidos aquí
+   se lee como un error. */
+html:has(.pan-navidad) .group:focus-within > label {
+  color: var(--lb-gold);
+}
+
+/* Lista de los selects (vive en un portal): verde profundo en lugar del
+   marrón de /pedidos, con las flechas de scroll del mismo tono. */
+html:has(.pan-navidad) [data-slot="select-content"] {
+  background-color: #14281f;
+  border-color: rgba(226, 178, 94, 0.28);
+}
+html:has(.pan-navidad) [data-slot="select-scroll-up-button"],
+html:has(.pan-navidad) [data-slot="select-scroll-down-button"] {
+  background-color: #14281f;
+  color: var(--lb-gold);
+}
+
 .navidad-flakes {
   position: fixed;
   inset: 0;
@@ -68,6 +107,52 @@ html:has(.pan-navidad) [data-slot="dialog-content"] {
   letter-spacing: 0.3em;
   text-transform: uppercase;
   color: var(--lb-gold);
+}
+
+/* El letrero cuelga de cuerdas que suben hasta salir de la página. El pivote
+   está arriba, en la punta de las cuerdas, así que al mecerse el letrero se
+   desplaza de lado y sube un poco en cada extremo, como un péndulo de verdad. */
+.navidad-sign {
+  --rope-length: 120px;
+  position: relative;
+  margin-top: -3px;
+  pointer-events: none;
+  transform-origin: 50% calc(-1 * var(--rope-length));
+  animation: navidad-sign-swing 3.8s ease-in-out infinite;
+}
+@media (min-width: 768px) {
+  .navidad-sign {
+    --rope-length: 200px;
+  }
+}
+
+/* Prolonga hacia arriba las cuerdas doradas que trae la imagen. */
+.navidad-sign__rope {
+  position: absolute;
+  top: calc(-1 * var(--rope-length));
+  width: 3px;
+  height: calc(var(--rope-length) + 8px);
+  translate: -50% 0;
+  border-radius: 2px;
+  background:
+    repeating-linear-gradient(150deg, transparent 0 2px, rgb(99 63 21 / 35%) 2px 3.5px),
+    linear-gradient(to right, #8a6326, #e8bd66 50%, #8a6326);
+}
+.navidad-sign__rope--left {
+  left: 9.2%;
+}
+.navidad-sign__rope--right {
+  left: 91.7%;
+}
+
+@keyframes navidad-sign-swing {
+  0%,
+  100% {
+    transform: rotate(-3.2deg);
+  }
+  50% {
+    transform: rotate(3.2deg);
+  }
 }
 
 .navidad-title {
@@ -116,20 +201,222 @@ button.navidad-pill--terra:hover {
   color: #3a2a1e;
 }
 
-/* Tarjeta de producto, como las de la segunda referencia: verde profundo con
-   un brillo cálido arriba (donde se apoya el pan), borde fino durazno y
-   destellos de cuatro puntas. */
+.navidad-order-button,
 .navidad-card {
+  --navidad-terra: #a64631;
+  --navidad-terra-hi: #ae4d36;
+}
+
+/* Cómo pedir: un letrero de tablas que cuelga de la repisa. La sección sube
+   hasta el borde de la repisa (cancela el pb-10 de la villa) y deja arriba el
+   espacio de las cuerdas; el pivote del vaivén está en la repisa. */
+.navidad-steps-hang {
+  --hang: 52px;
+  margin-top: -3rem;
+  padding: var(--hang) 0.75rem 0;
+}
+@media (min-width: 768px) {
+  .navidad-steps-hang {
+    --hang: 72px;
+    padding-inline: 0;
+  }
+}
+
+.navidad-steps-swing {
+  position: relative;
+  transform-origin: 50% calc(-1 * var(--hang));
+  animation: navidad-steps-swing 6.5s ease-in-out infinite;
+}
+
+@keyframes navidad-steps-swing {
+  0%,
+  100% {
+    transform: rotate(-0.9deg);
+  }
+  50% {
+    transform: rotate(0.9deg);
+  }
+}
+
+/* Las cuerdas van de la repisa a las argollas (5 % del alto del letrero) y
+   bajan en curva: el SVG se estira a lo que mida el letrero. */
+.navidad-steps__ropes {
+  position: absolute;
+  top: calc(-1 * var(--hang));
+  bottom: 95%;
+  left: 0;
+  width: 100%;
+  filter: drop-shadow(0 2px 2px rgba(5, 16, 12, 0.45));
+}
+.navidad-steps__ropes svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+}
+.navidad-steps__ropes path {
+  stroke: #d6a24c;
+  stroke-width: 3px;
+  stroke-linecap: round;
+  vector-effect: non-scaling-stroke;
+}
+
+/* En pantallas chicas el letrero se estira a lo alto; desde md guarda su proporción. */
+.navidad-steps {
+  background: url("/pan-de-jamon/villa/letrero-pasos.webp") center / 100% 100% no-repeat;
+  filter: drop-shadow(0 22px 22px rgba(5, 16, 12, 0.55));
+}
+@media (min-width: 768px) {
+  .navidad-steps {
+    aspect-ratio: 1200 / 447;
+  }
+}
+
+/* Texto blanco pintado sobre la madera: un filo marrón oscuro alrededor y una
+   sombra corta abajo para que se despegue de las vetas. */
+.navidad-steps__eyebrow,
+.navidad-steps__title,
+.navidad-steps__hint {
+  color: #fffaf1;
+  text-shadow:
+    0 0 1px #4a2008,
+    0 1px 1px #4a2008,
+    0 2px 0 #5a2a0c,
+    0 3px 8px rgba(40, 14, 2, 0.55);
+}
+
+.navidad-steps__eyebrow {
+  font-family: var(--font-rotulo);
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-shadow:
+    0 0 1px #4a2008,
+    0 1px 1px #4a2008,
+    0 3px 0 #5a2a0c,
+    0 5px 12px rgba(40, 14, 2, 0.55);
+}
+@media (min-width: 768px) {
+  .navidad-steps__eyebrow {
+    font-size: 40px;
+  }
+}
+
+.navidad-steps__title {
+  font-family: var(--font-rotulo);
+  font-weight: 400;
+  letter-spacing: 0.01em;
+}
+.navidad-steps__hint {
+  font-family: var(--font-rotulo-texto);
+  font-weight: 600;
+}
+
+.navidad-steps__list {
+  position: relative;
+}
+
+/* La línea va de centro a centro de los medallones de los extremos. */
+.navidad-steps__list::before {
+  content: "";
+  position: absolute;
+  top: 2rem;
+  transform: translateY(-50%);
+  left: calc(100% / 6);
+  right: calc(100% / 6);
+  border-top: 2px dotted rgba(90, 44, 16, 0.55);
+}
+
+/* En escritorio el letrero guarda su proporción, así que los pasos se arman
+   sobre las tablas: arriba los medallones y abajo una fila del alto exacto de
+   la tercera tabla (317–437 px de 447 en la imagen, 10 % del ancho), con los
+   textos centrados en ella. Cada <li> se «abre» (display: contents) para que
+   su medallón y su texto caigan en filas distintas de la misma columna. */
+@media (min-width: 768px) {
+  .navidad-steps {
+    container-type: inline-size;
+    display: flex;
+    flex-direction: column;
+  }
+  .navidad-steps__list {
+    flex: 1;
+    grid-template-rows: 1fr 10cqw;
+    grid-auto-flow: column;
+    row-gap: 0;
+  }
+  .navidad-steps__list > li {
+    display: contents;
+  }
+  .navidad-steps__medal {
+    align-self: center;
+    justify-self: center;
+  }
+  .navidad-steps__text {
+    align-self: stretch;
+    justify-content: center;
+  }
+  .navidad-steps__list::before {
+    top: calc((100% - 10cqw) / 2);
+  }
+}
+
+.navidad-steps__medal {
+  color: var(--navidad-terra);
+  background: radial-gradient(circle at 35% 30%, #fff8ec, var(--navidad-cream) 55%, #e3cba8);
+  box-shadow:
+    0 0 0 3px #8a4b1f,
+    0 0 0 4px rgba(226, 178, 94, 0.8),
+    0 8px 14px -6px rgba(60, 25, 5, 0.6);
+}
+
+.navidad-steps__num {
+  background: #a64631;
+  color: #fbeee0;
+  box-shadow: 0 0 0 2px #8a4b1f;
+}
+
+/* La textura se ve detrás del pan y se atenúa debajo del texto. */
+.navidad-card {
+  --card-border: var(--navidad-peach);
+  --card-tile: 256px;
   background:
-    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='300' height='300' viewBox='0 0 300 300'><g fill='%23f6eedd'><path opacity='.55' d='M262 40c1.2 8 3.4 10.2 11.4 11.4-8 1.2-10.2 3.4-11.4 11.4-1.2-8-3.4-10.2-11.4-11.4 8-1.2 10.2-3.4 11.4-11.4z'/><path opacity='.35' d='M30 196c.8 5.4 2.2 6.8 7.6 7.6-5.4.8-6.8 2.2-7.6 7.6-.8-5.4-2.2-6.8-7.6-7.6 5.4-.8 6.8-2.2 7.6-7.6z'/><circle opacity='.4' cx='240' cy='120' r='1.6'/><circle opacity='.3' cx='52' cy='70' r='1.3'/><circle opacity='.3' cx='280' cy='250' r='1.2'/></g></svg>") top right / 300px 300px no-repeat,
-    linear-gradient(165deg, #34614f 0%, #244a3c 42%, #1a372d 100%);
-  border: 1px solid rgba(242, 199, 161, 0.2);
+    linear-gradient(to bottom, rgb(var(--card-tone) / 0.15) 0%, rgb(var(--card-tone) / 0.78) 42%, rgb(var(--card-tone) / 0.94) 100%),
+    var(--card-texture) 0 0 / var(--card-tile) repeat,
+    rgb(var(--card-tone));
+  border: 1px solid color-mix(in srgb, var(--card-border) 40%, transparent);
   box-shadow:
     inset 0 1px 0 rgba(255, 255, 255, 0.08),
     0 28px 50px -28px rgba(0, 0, 0, 0.75);
   transition:
     transform 0.4s cubic-bezier(0.22, 1, 0.36, 1),
     border-color 0.3s ease;
+}
+.navidad-card[data-textura="mantel"] {
+  --card-tone: 58 21 18;
+  --card-texture: url("/pan-de-jamon/texturas/card-mantel.webp");
+}
+.navidad-card[data-textura="terciopelo"] {
+  --card-tone: 59 20 24;
+  --card-texture: url("/pan-de-jamon/texturas/card-terciopelo.webp");
+  --card-border: var(--lb-gold);
+}
+.navidad-card[data-textura="madera"] {
+  --card-tone: 43 26 16;
+  --card-texture: url("/pan-de-jamon/texturas/card-madera.webp");
+}
+.navidad-card[data-textura="lino"] {
+  --card-tone: 22 48 42;
+  --card-texture: url("/pan-de-jamon/texturas/card-lino.webp");
+  /* Más grande: el tejido del lino no calza en los bordes, y así la unión
+     queda fuera de la tarjeta o bajo la parte oscura del degradado. */
+  --card-tile: 400px;
+}
+.navidad-card[data-textura="kraft"] {
+  --card-tone: 46 31 20;
+  --card-texture: url("/pan-de-jamon/texturas/card-kraft.webp");
+  --card-border: var(--lb-gold);
 }
 .navidad-card__glow {
   position: absolute;
@@ -138,6 +425,7 @@ button.navidad-pill--terra:hover {
   background: radial-gradient(70% 42% at 50% 0%, rgba(242, 199, 161, 0.22), transparent 75%);
   pointer-events: none;
 }
+/* La sombra es estática (el hover solo mueve el pan), así que se pinta una vez. */
 .navidad-card__bread {
   filter: drop-shadow(0 22px 18px rgba(6, 18, 13, 0.55));
   transform: rotate(-4deg);
@@ -145,7 +433,7 @@ button.navidad-pill--terra:hover {
 }
 .navidad-card:not(:disabled):hover {
   transform: translateY(-6px);
-  border-color: rgba(242, 199, 161, 0.42);
+  border-color: color-mix(in srgb, var(--card-border) 65%, transparent);
 }
 .navidad-card:not(:disabled):hover .navidad-card__bread {
   transform: translateY(-8px) rotate(-1deg) scale(1.05);
@@ -171,10 +459,14 @@ button.navidad-pill--terra:hover {
 .villa-world {
   --px: 0;
   --py: 0;
+  --villa-shelf-top: calc(440 / 650 * 100%);
+  /* Tabla honda (hasta ~47% de la textura), borde, cordón al 62% y paneles. */
+  --villa-shelf-height: calc(200 / 650 * 100%);
+  container-type: inline-size;
   position: relative;
   left: 50%;
   width: clamp(880px, 100vw, 1560px);
-  aspect-ratio: 1400 / 560;
+  aspect-ratio: 1400 / 650;
   margin-top: -1.5rem;
   translate: -50% 0;
 }
@@ -182,8 +474,8 @@ button.navidad-pill--terra:hover {
 /* En el teléfono se ve la mitad de la villa: el árbol, el kiosko y la panadería. */
 @media (max-width: 760px) {
   .villa-world {
-    translate: -63% 0;
-    margin-top: 0.5rem;
+    translate: -65% 0;
+    margin-top: -1.5rem;
   }
 }
 
@@ -209,9 +501,123 @@ button.navidad-pill--terra:hover {
   filter: saturate(0.8) brightness(0.8);
 }
 
+.villa-body {
+  position: relative;
+  display: block;
+}
+
+/* Los árboles se sacuden: se estiran, se encogen y vuelven, cada uno a su ritmo,
+   con su nieve encima. Va adentro para no pelear con la entrada ni el parallax. */
+.villa-piece--tree .villa-body {
+  transform-origin: 50% 100%;
+  animation: villa-shiver var(--sway, 5s) ease-in-out calc(var(--delay) + 0.9s) infinite;
+}
+
+@keyframes villa-shiver {
+  0%,
+  100% {
+    scale: 1 1;
+    rotate: 0deg;
+  }
+  18% {
+    scale: 0.97 1.045;
+    rotate: -1.2deg;
+  }
+  34% {
+    scale: 1.035 0.965;
+    rotate: 0.9deg;
+  }
+  50% {
+    scale: 0.985 1.02;
+    rotate: -0.5deg;
+  }
+  64% {
+    scale: 1.01 0.99;
+    rotate: 0.2deg;
+  }
+}
+
+/* Nieve acumulada: tres capas que siguen el contorno de la pieza, de fina a
+   gruesa. Son más altas que la imagen (la nieve sobresale por arriba), por eso
+   se anclan abajo. Cada una aparece sobre la anterior y se queda. */
+.villa-snowcap {
+  position: absolute;
+  inset: auto 0 0;
+  pointer-events: none;
+}
+
+.villa-snowcap img {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 100%;
+  animation: villa-pile 7s ease-out both;
+}
+
+.villa-snowcap img:first-child {
+  position: relative;
+}
+
+@keyframes villa-pile {
+  from {
+    opacity: 0;
+    translate: 0 1.5%;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
 .villa-piece--float img {
   filter: drop-shadow(0 10px 12px rgba(5, 16, 12, 0.4));
-  animation: villa-float 5s ease-in-out calc(var(--delay) + 0.8s) infinite alternate;
+}
+
+.villa-piece--float {
+  pointer-events: none;
+}
+
+@media (max-width: 760px) {
+  .villa-piece--float {
+    margin-left: var(--mobile-offset-x, 0px);
+  }
+}
+
+.villa-hang {
+  --string-length: 25rem;
+  position: relative;
+  display: block;
+  /* El hilo ocupa el espacio sobre la imagen sin mover la base del adorno. */
+  margin-top: calc(-1 * var(--string-length));
+  padding-top: var(--string-length);
+  transform-origin: 50% 0;
+  animation: navidad-swing ease-in-out calc(var(--delay) + 0.8s) infinite;
+}
+
+.villa-string {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 1.5px;
+  height: calc(var(--string-length) + 2px);
+  translate: -50% 0;
+  background:
+    linear-gradient(to bottom, rgb(36 65 54 / 55%), transparent 75%),
+    repeating-linear-gradient(145deg, transparent 0 2px, rgb(99 63 21 / 22%) 2px 3px),
+    linear-gradient(to right, #8a6326, #e2b25e 50%, #8a6326);
+}
+
+.villa-string--knot::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 50%;
+  width: 7px;
+  height: 5px;
+  translate: -50% 10%;
+  border-radius: 55% 45% 50% 50%;
+  background: radial-gradient(ellipse at 35% 25%, #d75a47, #b8322a 65%, #7e211c);
+  z-index: 1;
 }
 
 @keyframes villa-pop {
@@ -225,12 +631,20 @@ button.navidad-pill--terra:hover {
   }
 }
 
-@keyframes villa-float {
-  from {
-    transform: translateY(-6px) rotate(-4deg);
+@keyframes navidad-swing {
+  0%,
+  50%,
+  100% {
+    transform: rotate(0);
+    animation-timing-function: ease-out;
   }
-  to {
-    transform: translateY(8px) rotate(4deg);
+  25% {
+    transform: rotate(calc(-1 * var(--swing-angle, 1.6deg)));
+    animation-timing-function: ease-in;
+  }
+  75% {
+    transform: rotate(var(--swing-angle, 1.6deg));
+    animation-timing-function: ease-in;
   }
 }
 
@@ -240,7 +654,7 @@ button.navidad-pill--terra:hover {
   translate: -50% -50%;
   border-radius: 50%;
   background: radial-gradient(closest-side, rgba(255, 190, 100, 0.55), rgba(255, 150, 60, 0.18) 60%, transparent);
-  mix-blend-mode: screen;
+  will-change: opacity;
   pointer-events: none;
   animation: villa-flicker 3.2s ease-in-out infinite alternate;
 }
@@ -281,79 +695,392 @@ button.navidad-pill--terra:hover {
   }
 }
 
-/* La repisa: cara de arriba, frente con borde dorado y ondas colgando.
-   Ocupa todo el ancho de la pantalla y proyecta sombra sobre la pared. */
+/* La base es un mostrador: tabla honda arriba (donde se paran las casas y se
+   acuestan los panes), cordón dorado y frente de paneles con acebo. Ocupa todo
+   el ancho de la pantalla y proyecta sombra sobre la pared. */
 .villa-ledge {
   position: absolute;
   left: 50%;
-  top: calc(440 / 560 * 100%);
+  top: var(--villa-shelf-top);
   z-index: 5;
   width: 300vw;
-  height: calc(80 / 560 * 100%);
+  height: var(--villa-shelf-height);
   translate: -50% 0;
-  background:
-    linear-gradient(#f7ecd9, #efe0c6 36%, #d9a35b 36.5%, #d9a35b 38.5%, #f1e3cb 39%, #e6d3b5);
+  background: url("/pan-de-jamon/villa/repisa.webp") 0 0 / auto 100% repeat-x;
   filter: drop-shadow(0 22px 18px rgba(5, 16, 12, 0.5));
 }
 
-.villa-ledge::after {
-  content: "";
+/* Halos: el cielo tibio detrás de las casas y la luz de los faroles. */
+.villa-halo {
   position: absolute;
-  left: 0;
-  right: 0;
-  top: 100%;
-  height: 26px;
-  background: radial-gradient(circle at 50% 0, #e6d3b5 0 21px, transparent 22px) 0 0 / 44px 26px repeat-x;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  pointer-events: none;
+  translate: calc(-50% + var(--px) * var(--d) * -18px) calc(-50% + var(--py) * var(--d) * -8px);
 }
 
-.villa-crate {
+.villa-halo--sky {
+  --d: 0.5;
+  background: radial-gradient(closest-side, rgba(255, 190, 120, 0.2), rgba(255, 170, 100, 0.07) 55%, transparent);
+}
+
+.villa-halo--lamp {
+  --d: 0.66;
+  z-index: 3;
+  background: radial-gradient(closest-side, rgba(255, 236, 190, 0.55), rgba(255, 190, 100, 0.22) 30%, rgba(255, 160, 70, 0.07) 65%, transparent);
+  will-change: opacity;
+  animation: villa-flicker 2.6s ease-in-out infinite alternate;
+}
+
+/* Luces desenfocadas del fondo, como fotografiadas con poca profundidad de campo. */
+.villa-bokeh {
+  position: absolute;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--rgb), 0.28), rgba(var(--rgb), 0.12) 70%, rgba(var(--rgb), 0.2) 88%, transparent);
+  pointer-events: none;
+  animation: villa-twinkle 4.5s ease-in-out infinite alternate;
+}
+
+/* Humo de la chimenea de la panadería. */
+.villa-smoke {
+  --d: 0.5;
+  position: absolute;
+  z-index: 2;
+  width: calc(40 / 1400 * 100%);
+  aspect-ratio: 1;
+  translate: calc(-50% + var(--px) * var(--d) * -18px) calc(-100% + var(--py) * var(--d) * -8px);
+  pointer-events: none;
+}
+
+.villa-smoke i,
+.villa-stand__steam i {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 100%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  translate: -50% 0;
+  opacity: 0;
+}
+
+.villa-smoke i {
+  background: radial-gradient(closest-side, rgba(232, 228, 220, 0.4), rgba(232, 228, 220, 0.12) 60%, transparent);
+  animation: villa-smoke 6s ease-out infinite;
+}
+
+.villa-smoke i:nth-child(2) {
+  animation-delay: 2s;
+}
+
+.villa-smoke i:nth-child(3) {
+  animation-delay: 4s;
+}
+
+@keyframes villa-smoke {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.5);
+  }
+  20% {
+    opacity: 0.9;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-60%, -320%) scale(2.6);
+  }
+}
+
+/* Nieve que cae despacio por delante de todo. Cada copo es una columna que
+   baja entera; el punto vive en su extremo inferior. */
+.villa-snow {
+  position: absolute;
+  inset: -55% 0 8%;
+  z-index: 7;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* Detrás de las casas: copos chicos, lentos y más tenues, para dar fondo. */
+.villa-snow--back {
+  z-index: 1;
+  opacity: 0.7;
+}
+
+.villa-snow span {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  width: var(--s);
+  will-change: transform;
+  animation: villa-snowfall linear infinite;
+}
+
+/* En el teléfono basta con la mitad de los copos. */
+@media (max-width: 760px) {
+  .villa-snow span:nth-child(2n) {
+    display: none;
+  }
+}
+
+.villa-snow span::after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: var(--s);
+  height: var(--s);
+  border-radius: 50%;
+  background: url("/pan-de-jamon/texturas/nieve-copo.webp") center / contain no-repeat;
+}
+
+.villa-snow .villa-flake--clump::after {
+  background-image: url("/pan-de-jamon/texturas/nieve-grumo.webp");
+}
+
+/* Las estrellas de fieltro giran despacio mientras caen. */
+.villa-snow .villa-flake--star::after {
+  background-image: url("/pan-de-jamon/texturas/nieve-estrella.webp");
+  animation: villa-spin 9s linear infinite;
+}
+
+@keyframes villa-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+/* El copo aparece y se desvanece con opacidad (barato) en vez de una máscara. */
+@keyframes villa-snowfall {
+  from {
+    opacity: 0;
+    transform: translate(0, -100%);
+  }
+  15%,
+  80% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(var(--drift), 0);
+  }
+}
+
+/* ── Mostrador: un mueble de madera con los panes encima y su letrero ── */
+
+/* Los puestos viven en el lienzo de la villa; el CSS elige qué tramo se ve. */
+.villa-shop {
+  display: contents;
+}
+
+.villa-shop--mobile {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .villa-shop--desktop {
+    display: none;
+  }
+
+  /* Los puestos del teléfono van en una capa del tamaño de la villa que se
+     agranda cuando la pantalla deja lugar: el centro es x = 910 (el 65 %,
+     el centro de la pantalla) y abajo, en el frente del mostrador, para que
+     el letrero no se salga de los paneles y el pan quede sobre la tabla. */
+  .villa-shop--mobile {
+    position: absolute;
+    inset: 0;
+    z-index: 7;
+    display: block;
+    pointer-events: none;
+    transform-origin: 65% calc(620 / 650 * 100%);
+  }
+  .villa-shop--mobile .villa-stand {
+    pointer-events: auto;
+  }
+}
+@media (min-width: 440px) and (max-width: 760px) {
+  .villa-shop--mobile {
+    scale: 1.15;
+  }
+}
+@media (min-width: 500px) and (max-width: 760px) {
+  .villa-shop--mobile {
+    scale: 1.3;
+  }
+}
+@media (min-width: 580px) and (max-width: 760px) {
+  .villa-shop--mobile {
+    scale: 1.45;
+  }
+}
+
+/* Cada puesto es un botón: el pan sobre la tapa y su letrero en el frente. */
+.villa-stand {
   cursor: pointer;
   border: 0;
   padding: 0;
   background: none;
-  transition: translate 0.3s ease;
 }
 
-.villa-crate__box {
+.villa-stand__loaf {
+  position: absolute;
+  transform-origin: 50% 100%;
+  transition: transform 0.4s cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+
+.villa-stand__bread {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  /* La luz va en el filtro (se pinta una sola vez): más contraste y calidez
+     que una capa con máscara encima, sin costo por cuadro. */
+  filter: drop-shadow(0 3px 3px rgba(40, 20, 10, 0.35)) saturate(1.08) contrast(1.05);
+}
+
+/* Sombra de contacto del pan sobre la tapa del mostrador. */
+.villa-stand__shadow {
+  position: absolute;
+  left: 50%;
+  bottom: -4%;
+  width: 90%;
+  aspect-ratio: 9;
+  translate: -50% 0;
+  background: radial-gradient(closest-side, rgba(45, 22, 6, 0.55), rgba(45, 22, 6, 0.18) 60%, transparent);
+  transition: scale 0.4s ease, opacity 0.4s ease;
+}
+
+.villa-stand__sign {
   position: absolute;
   left: 50%;
   bottom: 0;
-  z-index: 1;
   translate: -50% 0;
-  filter: drop-shadow(0 6px 6px rgba(40, 20, 10, 0.35));
+  transform-origin: 50% 0;
+  transition: rotate 0.4s cubic-bezier(0.34, 1.5, 0.64, 1);
 }
 
-/* El pan se apoya dentro del cajón: el frente del cajón le tapa la base.
-   (El margen en % se mide con el ancho del botón, no el de la villa.) */
-.villa-crate__bread {
-  position: relative;
-  margin-bottom: 40%;
-  transition: transform 0.35s cubic-bezier(0.34, 1.5, 0.64, 1);
-  filter: drop-shadow(0 6px 8px rgba(40, 20, 10, 0.35));
+/* La plaquita se estira al alto del letrero (en el teléfono es más alta). */
+.villa-stand__sign img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 3px 3px rgba(30, 12, 4, 0.45));
 }
 
-.villa-crate:hover .villa-crate__bread,
-.villa-crate:focus-visible .villa-crate__bread {
-  transform: translateY(-10%) rotate(-3deg) scale(1.06);
+/* El nombre va pintado en blanco sobre la madera, con la misma letra y el
+   mismo filo oscuro que el letrero de «Así de fácil». */
+.villa-stand__name {
+  position: absolute;
+  inset: 22% 11% 20% 13%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  font-family: var(--font-rotulo), cursive;
+  font-size: clamp(10px, 1.2cqw, 20px);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  text-align: center;
+  text-wrap: balance;
+  color: #fffaf1;
+  text-shadow:
+    0 0 1px #4a2008,
+    0 1px 1px #4a2008,
+    0 1.5px 0 #5a2a0c,
+    0 2px 5px rgba(40, 14, 2, 0.5);
 }
 
-.villa-crate:focus-visible {
+.villa-shop--mobile .villa-stand__name {
+  inset: 15% 9% 13% 12%;
+  font-size: 11px;
+}
+
+/* Vapor de pan recién horneado. */
+.villa-stand__steam {
+  position: absolute;
+  left: 50%;
+  bottom: 55%;
+  z-index: 2;
+  width: 18%;
+  aspect-ratio: 1;
+  translate: -50% 0;
+  pointer-events: none;
+}
+
+.villa-stand__steam i {
+  background: radial-gradient(closest-side, rgba(255, 250, 240, 0.32), rgba(255, 250, 240, 0.1) 60%, transparent);
+  animation: villa-steam 4.2s ease-out calc(var(--sd) + 2.4s) infinite;
+}
+
+.villa-stand__steam i:nth-child(2) {
+  left: 30%;
+  animation-delay: calc(var(--sd) + 3.8s);
+}
+
+@keyframes villa-steam {
+  0% {
+    opacity: 0;
+    transform: translate(0, 0) scale(0.4);
+  }
+  25% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(18%, -260%) scale(1.9);
+  }
+}
+
+/* Al pasar el mouse el pan se levanta del mostrador y el letrero se mece. */
+.villa-stand:hover .villa-stand__loaf,
+.villa-stand:focus-visible .villa-stand__loaf {
+  transform: translateY(-14%) rotate(-2deg) scale(1.05);
+}
+
+.villa-stand:hover .villa-stand__shadow,
+.villa-stand:focus-visible .villa-stand__shadow {
+  scale: 0.8;
+  opacity: 0.6;
+}
+
+.villa-stand:hover .villa-stand__sign,
+.villa-stand:focus-visible .villa-stand__sign {
+  rotate: -2deg;
+}
+
+.villa-stand:focus-visible {
   outline: 2px solid var(--navidad-peach);
   outline-offset: 4px;
   border-radius: 16px;
 }
 
-.villa-crate:disabled {
+.villa-stand:disabled {
   cursor: not-allowed;
+}
+
+.villa-stand:disabled .villa-stand__loaf {
   filter: grayscale(0.8) brightness(0.8);
 }
 
 @media (prefers-reduced-motion: reduce) {
   .villa-piece,
-  .villa-piece--float img,
+  .villa-hang,
+  .navidad-sign,
+  .navidad-steps-swing,
   .villa-glow,
-  .villa-sparkle {
+  .villa-sparkle,
+  .villa-halo,
+  .villa-bokeh,
+  .villa-piece--tree .villa-body,
+  .villa-snowcap img {
     animation: none;
+  }
+
+  .villa-snow,
+  .villa-smoke,
+  .villa-stand__steam {
+    display: none;
   }
 
   .navidad-card,

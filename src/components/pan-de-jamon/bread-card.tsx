@@ -4,11 +4,11 @@ import Image from "next/image";
 import { Plus } from "lucide-react";
 import type { Product } from "@/lib/pedidos-api";
 import { formatUsd } from "@/components/pedidos/format";
-import { breadImageUrl } from "./bread-images";
+import { breadImageUrl, breadTexture } from "./bread-images";
 import { splitBreadName, splitPrice, splitSize } from "./bread-copy";
 
 /**
- * Tarjeta de producto del menú navideño: verde con destellos, la foto del pan
+ * Tarjeta de producto del menú navideño: fondo con textura, la foto del pan
  * saliéndose por arriba, el nombre en grande (sin el "Pan de jamón" que todos
  * comparten), el tamaño como etiqueta y el precio bien visible.
  */
@@ -22,6 +22,7 @@ export function BreadCard({ product, inCart, onSelect }: { product: Product; inC
       onClick={onSelect}
       disabled={product.soldOut}
       aria-label={product.soldOut ? `${product.name}, agotado` : undefined}
+      data-textura={breadTexture(product.name)}
       className="navidad-card group relative mt-[120px] flex w-full flex-col rounded-[30px] px-6 pb-6 text-left disabled:cursor-not-allowed"
     >
       <span aria-hidden="true" className="navidad-card__glow" />

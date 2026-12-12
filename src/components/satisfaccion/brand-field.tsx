@@ -5,9 +5,11 @@ import { cn } from "cn";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 
-// Reset shadcn/base-ui styles and hand over to the .pop-input look.
+// Reset shadcn/base-ui styles and hand over to the .pop-input look. El radio
+// va explícito: el tema deja `--radius` en 0 y el `rounded-lg` de shadcn (capa
+// utilities) le gana al radio de `.pop-input` (capa components).
 const inputReset =
-  "pop-input border-0 focus-visible:ring-0 aria-invalid:ring-0 text-cream md:text-[17px]";
+  "pop-input rounded-[16px] border-0 focus-visible:ring-0 aria-invalid:ring-0 text-cream placeholder:text-placeholder md:text-[17px]";
 
 const labelCls =
   "text-[13px] font-medium uppercase tracking-[0.14em] text-label transition-colors group-focus-within:text-coral";
@@ -24,11 +26,13 @@ type BaseProps = {
   /** Error bajo el campo (reemplaza la ayuda mientras exista). */
   error?: string | null;
   maxLength?: number;
+  /** La etiqueta queda solo para lectores de pantalla (el grupo ya la muestra). */
+  labelHidden?: boolean;
 };
 
-function FieldLabel({ id, label, optional }: { id: string; label: string; optional?: boolean }) {
+function FieldLabel({ id, label, optional, hidden }: { id: string; label: string; optional?: boolean; hidden?: boolean }) {
   return (
-    <label htmlFor={id} className={labelCls}>
+    <label htmlFor={id} className={hidden ? "sr-only" : labelCls}>
       {label}
       {optional && <span className="ml-1.5 normal-case tracking-normal text-muted-ink">(opcional)</span>}
     </label>
@@ -68,6 +72,7 @@ export function BrandTextField({
   prefix,
   inputRef,
   onBlur,
+  labelHidden,
 }: BaseProps & {
   autoComplete?: string;
   type?: string;
@@ -82,7 +87,7 @@ export function BrandTextField({
   const hasNote = Boolean(error || hint);
   return (
     <div className="group flex flex-col gap-2">
-      <FieldLabel id={id} label={label} optional={optional} />
+      <FieldLabel id={id} label={label} optional={optional} hidden={labelHidden} />
       <div className="relative">
         {prefix && (
           <span
@@ -107,7 +112,7 @@ export function BrandTextField({
           onBlur={onBlur}
           className={cn(
             inputReset,
-            "h-auto min-h-12 px-4 py-[12px] text-[17px] leading-normal",
+            "h-14 px-4 py-0 text-[17px] leading-normal",
             prefix && "pl-[72px] placeholder:text-body",
             error && "!border-coral",
           )}
@@ -146,7 +151,7 @@ export function BrandTextArea({
         onChange={(e) => onChange(e.target.value)}
         className={cn(
           inputReset,
-          "min-h-0 resize-y px-4 py-3.5 text-[17px] leading-[1.5] [field-sizing:fixed]",
+          "min-h-0 resize-none px-4 py-3.5 text-[17px] leading-[1.5] [field-sizing:fixed]",
           error && "!border-coral",
         )}
       />
