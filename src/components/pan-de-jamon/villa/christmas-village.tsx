@@ -98,8 +98,17 @@ function SnowCap({ piece }: { piece: Piece }) {
   return (
     <span className={`villa-snowcap${piece.flip ? " -scale-x-100" : ""}`}>
       {snowLayers(piece.src).map((src, i) => (
+        // Aparecen 1.6 s o más después de la pieza: pueden cargar sin apuro.
         // eslint-disable-next-line @next/next/no-img-element -- capa decorativa
-        <img key={src} src={src} alt="" draggable={false} style={{ animationDelay: `${piece.delay + 1.6 + i * 8}s` }} />
+        <img
+          key={src}
+          src={src}
+          alt=""
+          draggable={false}
+          loading="lazy"
+          decoding="async"
+          style={{ animationDelay: `${piece.delay + 1.6 + i * 8}s` }}
+        />
       ))}
     </span>
   );
@@ -109,7 +118,7 @@ function Layer({ piece }: { piece: Piece }) {
   const image = (
     <span className="villa-body">
       {/* eslint-disable-next-line @next/next/no-img-element -- capas decorativas ya optimizadas (webp) */}
-      <img src={piece.src} alt="" draggable={false} className={piece.flip ? "-scale-x-100" : undefined} />
+      <img src={piece.src} alt="" draggable={false} decoding="async" className={piece.flip ? "-scale-x-100" : undefined} />
       <SnowCap piece={piece} />
     </span>
   );
@@ -117,7 +126,7 @@ function Layer({ piece }: { piece: Piece }) {
   return (
     <span
       aria-hidden="true"
-      className={`villa-piece${piece.float ? " villa-piece--float" : ""}${piece.dim ? " villa-piece--dim" : ""}${piece.sway ? " villa-piece--tree" : ""}`}
+      className={`villa-piece${piece.float ? " villa-piece--float" : ""}${piece.sway ? " villa-piece--tree" : ""}`}
       style={pieceStyle(piece)}
     >
       {piece.float ? (
@@ -167,7 +176,7 @@ function Shop({ variant, products, onPick }: { variant: keyof typeof STANDS; pro
             >
               <span className="villa-stand__shadow" />
               {/* eslint-disable-next-line @next/next/no-img-element -- capa decorativa */}
-              <img src={breadFrontUrl(product.name)} alt="" draggable={false} className="villa-stand__bread" />
+              <img src={breadFrontUrl(product.name)} alt="" draggable={false} decoding="async" className="villa-stand__bread" />
               <span className="villa-stand__steam" style={{ ["--sd" as string]: `${i * 0.6}s` }}>
                 <i />
                 <i />
@@ -175,8 +184,9 @@ function Shop({ variant, products, onPick }: { variant: keyof typeof STANDS; pro
             </span>
             {/* Su letrero, clavado en el frente del mostrador, justo debajo. */}
             <span className="villa-stand__sign" style={{ width: stand.signWidth, aspectRatio: stand.signRatio }}>
+              {/* Plaquita verde con filo y letras doradas, como los letreros de los locales. */}
               {/* eslint-disable-next-line @next/next/no-img-element -- capa decorativa */}
-              <img src="/pan-de-jamon/villa/letrerito.webp" alt="" draggable={false} />
+              <img src="/pan-de-jamon/villa/letrerito-verde.webp" alt="" draggable={false} decoding="async" />
               <span className="villa-stand__name">{product.soldOut ? "Agotado" : title}</span>
             </span>
           </button>
@@ -230,7 +240,7 @@ export function ChristmasVillage({ products, onPick }: { products: Product[] | n
       {HOUSES.map((house) => (
         <span key={house.src} aria-hidden="true" className="villa-piece" style={pieceStyle(house)}>
           {/* eslint-disable-next-line @next/next/no-img-element -- capa decorativa */}
-          <img src={house.src} alt="" draggable={false} />
+          <img src={house.src} alt="" draggable={false} decoding="async" />
           {house.glows.map(([x, y, w, h], i) => (
             <span
               key={i}

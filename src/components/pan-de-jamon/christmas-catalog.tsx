@@ -5,7 +5,7 @@ import type { Product } from "@/lib/pedidos-api";
 import type { CartItem } from "@/components/pedidos/use-cart";
 import { BreadCard } from "./bread-card";
 import { ChristmasHero } from "./christmas-hero";
-import { PanesTitle } from "./titulo-variantes";
+import { PanesTitle } from "./panes-title";
 
 const STEPS = [
   { title: "Elige tus panes", hint: "Toca un cajón o una tarjeta", image: "paso-elige.webp" },
@@ -86,7 +86,7 @@ export function ChristmasCatalog({
       <header className="relative z-[2] flex items-center justify-center">
         {/* El letrero cuelga de dos cuerdas largas que salen del borde de la página:
             el giro tiene el pivote arriba, en el extremo de las cuerdas, y se mece como péndulo. */}
-        <div className="navidad-sign w-[220px] md:w-[320px]">
+        <div className="navidad-sign w-[280px] md:w-[460px]">
           <span aria-hidden="true" className="navidad-sign__rope navidad-sign__rope--left" />
           <span aria-hidden="true" className="navidad-sign__rope navidad-sign__rope--right" />
           {/* eslint-disable-next-line @next/next/no-img-element -- imagen fija ya optimizada (webp) */}
