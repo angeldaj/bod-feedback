@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { Dialog } from "@base-ui/react/dialog";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -11,17 +12,22 @@ import {
   Coffee,
   Croissant,
   Heart,
+  LogIn,
   MapPin,
+  Menu,
+  MessageSquareHeart,
   Moon,
   Phone,
   Quote,
+  Sparkles,
   Star,
   Sun,
   UtensilsCrossed,
   Wheat,
+  X,
   type LucideIcon,
 } from "lucide-react";
-import { motion, useReducedMotion, type Variants } from "motion/react";
+import { AnimatePresence, motion, useReducedMotion, type Variants } from "motion/react";
 
 type Theme = "day" | "night";
 import { Button } from "@/components/ui/button";
@@ -63,29 +69,37 @@ function Reveal({
 }
 
 /* ----------------------------------------------------------------- Nav ---- */
-const NAV_LINKS = [
+const SECTION_LINKS = [
   { href: "#carta", label: "Carta" },
   { href: "#historia", label: "Historia" },
   { href: "#galeria", label: "Galería" },
   { href: "#visitanos", label: "Visítanos" },
+];
+
+const NAV_LINKS = [
+  ...SECTION_LINKS,
   { href: "/bodega-club", label: "Bodega Club" },
 ];
 
 function Nav({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => void }) {
   const reduce = useReducedMotion();
+  const [menuOpen, setMenuOpen] = useState(false);
+  const closeMenu = () => setMenuOpen(false);
+  const themeClass = theme === "day" ? "day" : "";
+
   return (
     <header className="lp-nav sticky top-0 z-50 w-full border-b border-hair-div backdrop-blur-xl">
-      <nav className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-4 px-5 max-[560px]:px-4">
-        <a href="#top" className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-[#1a120b]">
+      <nav className="mx-auto flex h-[68px] max-w-7xl items-center justify-between gap-3 px-5 max-[560px]:px-4">
+        <a href="#top" className="flex min-w-0 items-center gap-2.5">
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1a120b]">
             {/* eslint-disable-next-line @next/next/no-img-element -- asset local */}
             <img src="/logo-bodega.png" alt="" className="h-7 w-7 object-contain" />
           </span>
-          <span className="flex flex-col leading-none">
-            <span className="text-[18px] font-bold uppercase tracking-[0.06em] text-cream">
+          <span className="flex min-w-0 flex-col leading-none">
+            <span className="truncate text-[18px] font-bold uppercase tracking-[0.06em] text-cream">
               La Bodega
             </span>
-            <span className="text-[9.5px] font-medium uppercase tracking-[0.24em] text-label">
+            <span className="truncate text-[9.5px] font-medium uppercase tracking-[0.24em] text-label">
               Panadería · Restaurante
             </span>
           </span>
@@ -93,23 +107,23 @@ function Nav({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => void
 
         <div className="hidden items-center gap-1 md:flex">
           {NAV_LINKS.map((l) => (
-            <a
+            <Link
               key={l.href}
               href={l.href}
               className="rounded-full px-3.5 py-2 text-[14px] font-medium text-body transition-colors hover:bg-[color-mix(in_oklab,var(--lb-cream)_8%,transparent)] hover:text-cream"
             >
               {l.label}
-            </a>
+            </Link>
           ))}
         </div>
 
-        <div className="flex items-center gap-2.5">
+        <div className="flex shrink-0 items-center gap-2">
           <button
             type="button"
             onClick={onToggleTheme}
             aria-label={theme === "day" ? "Cambiar a modo oscuro" : "Cambiar a modo claro"}
             title={theme === "day" ? "Modo oscuro" : "Modo claro"}
-            className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-hair-div text-body transition-colors hover:border-coral hover:text-cream"
+            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-hair-div text-body transition-colors hover:border-coral hover:text-cream"
           >
             <motion.span
               key={theme}
@@ -126,17 +140,165 @@ function Nav({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => void
             </motion.span>
           </button>
 
+          <Link
+            href="/login"
+            className="hidden h-10 items-center gap-1.5 rounded-full border border-hair-div px-3.5 text-[13.5px] font-semibold uppercase tracking-[0.06em] text-cream transition-colors hover:border-gold hover:text-gold-accent md:inline-flex"
+          >
+            <LogIn size={15} strokeWidth={2} aria-hidden="true" />
+            Iniciar sesión
+          </Link>
+
           <Button
             variant="pop"
             size="popSm"
-            className="gap-1.5"
+            className="hidden gap-1.5 md:inline-flex"
             render={<Link href="/feedback" />}
           >
             Deja tu opinión
             <ArrowRight aria-hidden="true" />
           </Button>
+
+          <button
+            type="button"
+            onClick={() => setMenuOpen(true)}
+            aria-label="Abrir menú de navegación"
+            aria-expanded={menuOpen}
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-hair-div bg-[color-mix(in_oklab,var(--lb-cream)_6%,transparent)] px-3.5 text-[13px] font-semibold uppercase tracking-[0.08em] text-cream transition-colors hover:border-gold active:scale-[0.97] md:hidden"
+          >
+            <Menu size={18} strokeWidth={2.2} aria-hidden="true" />
+            Menú
+          </button>
         </div>
       </nav>
+
+      <Dialog.Root open={menuOpen} onOpenChange={setMenuOpen}>
+        <AnimatePresence>
+          {menuOpen && (
+            <Dialog.Portal keepMounted>
+              <Dialog.Backdrop
+                render={
+                  <motion.div
+                    initial={reduce ? false : { opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    exit={reduce ? undefined : { opacity: 0 }}
+                    transition={{ duration: 0.22, ease: EASE }}
+                  />
+                }
+                className={`${themeClass} fixed inset-0 z-50 bg-[#0b0906]/60 backdrop-blur-xs`}
+              />
+              <Dialog.Popup
+                render={
+                  <motion.div
+                    initial={reduce ? false : { x: "100%" }}
+                    animate={{ x: 0 }}
+                    exit={reduce ? undefined : { x: "100%" }}
+                    transition={{ duration: 0.28, ease: EASE }}
+                  />
+                }
+                className={`${themeClass} fixed inset-y-0 right-0 z-50 flex w-[min(88vw,340px)] flex-col overflow-y-auto border-l border-hair-div bg-ground px-5 pb-[calc(24px+env(safe-area-inset-bottom,0px))] pt-4 text-cream shadow-[-18px_0_48px_-20px_rgba(0,0,0,0.55)] outline-none`}
+              >
+                <div className="flex items-center justify-between gap-3 border-b border-hair-div pb-4">
+                  <div className="flex items-center gap-2.5">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-[#1a120b]">
+                      {/* eslint-disable-next-line @next/next/no-img-element -- asset local */}
+                      <img src="/logo-bodega.png" alt="" className="h-7 w-7 object-contain" />
+                    </span>
+                    <div className="leading-none">
+                      <Dialog.Title className="text-[18px] font-bold uppercase tracking-[0.06em] text-cream">
+                        La Bodega
+                      </Dialog.Title>
+                      <Dialog.Description className="mt-1 text-[10px] font-medium uppercase tracking-[0.2em] text-label">
+                        Menú principal
+                      </Dialog.Description>
+                    </div>
+                  </div>
+                  <Dialog.Close
+                    aria-label="Cerrar menú"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full border border-hair-div text-body transition-colors hover:border-coral hover:text-cream"
+                  >
+                    <X size={20} strokeWidth={2} aria-hidden="true" />
+                  </Dialog.Close>
+                </div>
+
+                {/* Bloque destacado: Bodega Club e Iniciar sesión */}
+                <div className="mt-5 rounded-[20px] border border-hair-div bg-[linear-gradient(150deg,color-mix(in_oklab,var(--lb-gold)_16%,transparent),color-mix(in_oklab,var(--lb-cream)_4%,transparent))] p-4">
+                  <span className="inline-flex items-center gap-1.5 text-[11.5px] font-semibold uppercase tracking-[0.14em] text-gold-accent">
+                    <Sparkles size={14} strokeWidth={2} aria-hidden="true" />
+                    Bodega Club
+                  </span>
+                  <p className="mt-1.5 text-[15px] leading-[1.4] text-body">
+                    Acumula puntos, gira la ruleta y canjea premios en tu próxima visita.
+                  </p>
+                  <div className="mt-4 grid gap-2.5">
+                    <Button
+                      variant="pop"
+                      size="popMd"
+                      className="w-full gap-2"
+                      render={<Link href="/bodega-club" onClick={closeMenu} />}
+                    >
+                      Ir a Bodega Club
+                      <ArrowRight aria-hidden="true" />
+                    </Button>
+                    <Button
+                      variant="popGhost"
+                      size="popMd"
+                      className="w-full gap-2"
+                      render={<Link href="/login" onClick={closeMenu} />}
+                    >
+                      <LogIn size={16} strokeWidth={2} aria-hidden="true" />
+                      Iniciar sesión
+                    </Button>
+                  </div>
+                </div>
+
+                {/* Navegación de secciones */}
+                <div className="mt-5 grid gap-1" role="navigation" aria-label="Secciones de La Bodega">
+                  <span className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-label">
+                    Explorar
+                  </span>
+                  {SECTION_LINKS.map((l) => (
+                    <a
+                      key={l.href}
+                      href={l.href}
+                      onClick={closeMenu}
+                      className="flex min-h-[48px] items-center justify-between rounded-[14px] px-3 text-[17px] font-semibold uppercase tracking-[0.03em] text-cream transition-colors hover:bg-[color-mix(in_oklab,var(--lb-cream)_8%,transparent)]"
+                    >
+                      {l.label}
+                      <ArrowRight size={16} className="text-label" aria-hidden="true" />
+                    </a>
+                  ))}
+                  <Link
+                    href="/feedback"
+                    onClick={closeMenu}
+                    className="flex min-h-[48px] items-center justify-between rounded-[14px] px-3 text-[17px] font-semibold uppercase tracking-[0.03em] text-cream transition-colors hover:bg-[color-mix(in_oklab,var(--lb-cream)_8%,transparent)]"
+                  >
+                    <span className="inline-flex items-center gap-2">
+                      <MessageSquareHeart size={17} className="text-coral" aria-hidden="true" />
+                      Deja tu opinión
+                    </span>
+                    <ArrowRight size={16} className="text-label" aria-hidden="true" />
+                  </Link>
+                </div>
+
+                <div className="mt-auto pt-6">
+                  <button
+                    type="button"
+                    onClick={onToggleTheme}
+                    className="flex min-h-[46px] w-full items-center justify-between rounded-[14px] border border-hair-div px-3.5 text-[14px] font-semibold uppercase tracking-[0.08em] text-body transition-colors hover:border-gold hover:text-cream"
+                  >
+                    <span>{theme === "day" ? "Cambiar a modo oscuro" : "Cambiar a modo claro"}</span>
+                    {theme === "day" ? (
+                      <Moon size={16} strokeWidth={2} aria-hidden="true" />
+                    ) : (
+                      <Sun size={16} strokeWidth={2} aria-hidden="true" />
+                    )}
+                  </button>
+                </div>
+              </Dialog.Popup>
+            </Dialog.Portal>
+          )}
+        </AnimatePresence>
+      </Dialog.Root>
     </header>
   );
 }
