@@ -749,7 +749,7 @@ function TicketResult({ activation, onAnother }: { activation: TicketActivation;
   );
 }
 
-// Ruleta de la segunda oportunidad: 3 de 5 casillas ganan, las mismas probabilidades que decide el servidor (60 %).
+// Los gajos animan el resultado ya decidido por el servidor; el porcentaje se informa aparte.
 const CHANCE_SEGMENTS: SpinSegment[] = Array.from({ length: 5 }, (_, i) => {
   const win = i % 2 === 0;
   return { id: `bc-${i}`, label: win ? "Ticket BC" : "Casi", prizeType: "voucher", color: win ? "tomate" : "crema", icon: win ? "ticket" : "ticket-x", order: i };
@@ -760,6 +760,7 @@ const EASE_OUT = [0.23, 1, 0.32, 1] as const;
 
 function SecondChance({ chance, entries, onDone }: { chance: TicketSecondChance; entries: number; onDone: () => void }) {
   const { flyToWallet, notify, reload } = useClub();
+  const probability = chance.winProbabilityPct ?? 60;
   const reduce = useReducedMotion();
   const rootRef = useRef<HTMLElement>(null);
   const rotorRef = useRef<HTMLDivElement>(null);
@@ -826,9 +827,9 @@ function SecondChance({ chance, entries, onDone }: { chance: TicketSecondChance;
     >
       <div className="rasp-head">
         <h2 id="rasp-chance-h">Segunda oportunidad</h2>
-        <span className="rasp-label tab-nums">60 %</span>
+        <span className="rasp-label tab-nums">{probability} %</span>
       </div>
-      <p className="muted-sm">6 de cada 10 tickets sin premio ganan un ticket virtual BC con un premio del club.</p>
+      <p className="muted-sm">Cada ticket sin premio tiene {probability} % de probabilidad de ganar un ticket virtual BC con un premio del club.</p>
       <div className="rasp-chance-wheel">
         <Wheel segments={CHANCE_SEGMENTS} winnerId={landedId} rotorRef={rotorRef} pointerRef={pointerRef} />
       </div>

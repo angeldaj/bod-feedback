@@ -1,0 +1,12 @@
+@page quejas {
+  size: A5 portrait;
+  margin: 0;
+}
+
+@media print {
+  .sheet {
+    page: quejas;
+    display: block;
+    overflow: visible;
+  }
+}

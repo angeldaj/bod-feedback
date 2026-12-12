@@ -1,4 +1,5 @@
 "use client";
+import { LaunchMemberCard } from "./launch-member-card";
 
 import React, { useRef, useEffect, useState } from "react";
 import { motion, useReducedMotion } from "motion/react";
@@ -89,6 +90,7 @@ export function EssentialHome() {
           Mostrar en caja
         </button>
       </motion.div>
+      <LaunchMemberCard compact />
       <PanDeJamonLaunch />
       <div className="ham-account-heading">
         <h2>Tu tarjeta y tus premios</h2>

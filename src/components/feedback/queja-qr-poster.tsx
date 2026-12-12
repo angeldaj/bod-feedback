@@ -1,5 +1,6 @@
 "use client";
 
+import styles from "./queja-qr-poster.module.css";
 import { SurveyQR } from "@/components/satisfaccion/survey-qr";
 import { BrandLogo } from "@/components/satisfaccion/brand-logo";
 import { Button } from "@/components/ui/button";
@@ -9,9 +10,8 @@ const QUEJA_URL =
   "https://labodega-ve.com/feedback?tab=urgente&utm_source=flyer-quejas&utm_medium=qr";
 const PRETTY_URL = "labodega-ve.com/feedback";
 
-// Esfera de reloj: 60 marcas y el primer cuarto (los 15 minutos) encendido en coral.
+const RESPONSE_MINUTES = 10;
 const R = 88;
-const QUARTER = (2 * Math.PI * R) / 4;
 
 function Dial() {
   return (
@@ -19,7 +19,7 @@ function Dial() {
       <svg viewBox="0 0 200 200" className="absolute inset-0 size-full" aria-hidden="true">
         {Array.from({ length: 60 }, (_, i) => {
           const major = i % 5 === 0;
-          const lit = i <= 15;
+          const lit = i <= RESPONSE_MINUTES;
           return (
             <line
               key={i}
@@ -42,19 +42,21 @@ function Dial() {
           stroke="var(--lb-coral)"
           strokeWidth="5"
           strokeLinecap="round"
-          strokeDasharray={`${QUARTER} ${QUARTER * 4}`}
+          pathLength={60}
+          strokeDasharray={`${RESPONSE_MINUTES} 60`}
           transform="rotate(-90 100 100)"
         />
-        {/* Aguja detenida en el minuto 15 */}
-        <circle cx={100 + R} cy="100" r="6" fill="var(--lb-coral)" />
-        <circle cx={100 + R} cy="100" r="2.4" fill="var(--lb-ink-on-gold)" />
+        <g transform={`rotate(${RESPONSE_MINUTES * 6} 100 100)`}>
+          <circle cx="100" cy={100 - R} r="6" fill="var(--lb-coral)" />
+          <circle cx="100" cy={100 - R} r="2.4" fill="var(--lb-ink-on-gold)" />
+        </g>
       </svg>
       <div className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="text-[11px] font-semibold uppercase tracking-[0.42em] pl-[0.42em] text-muted-ink">
           Máximo
         </span>
         <span className="text-[100px] font-semibold leading-[0.82] tracking-[-0.04em] text-cream">
-          15
+          {RESPONSE_MINUTES}
         </span>
         <span className="mt-1 text-[13px] font-semibold uppercase tracking-[0.42em] pl-[0.42em] text-coral">
           minutos
@@ -99,25 +101,20 @@ function Flyer() {
 
       <div className="relative mt-auto">
         <span aria-hidden="true" className="block h-[3px] w-[16mm] bg-coral" />
-        <h1 className="m-0 mt-[3mm] text-[44px] font-semibold uppercase leading-[0.9] tracking-[0.005em] [text-shadow:0_2px_18px_rgba(0,0,0,0.6)]">
-          ¿Algo no salió
+        <h1 className="m-0 mt-[3mm] text-[52px] font-semibold uppercase leading-[0.9] tracking-[0.005em] [text-shadow:0_2px_18px_rgba(0,0,0,0.6)]">
+          Satisfacción
           <br />
-          <span className="text-coral">como esperabas?</span>
+          <span className="text-coral">100% garantizada</span>
         </h1>
-        <p className="m-0 mt-[3mm] text-[16px] font-medium leading-[1.3] text-cream">
-          Escanea y cuéntanos. Te atendemos en 15 minutos o menos.{" "}
-          <span className="font-semibold uppercase tracking-[0.12em] text-coral">
-            Garantizado.
-          </span>
-        </p>
       </div>
 
       <div className="relative mt-[5mm] flex items-center gap-[5mm]">
-        <SurveyQR
-          value={QUEJA_URL}
-          size={236}
-          className="shrink-0 border-[1.5px] border-coral"
-        />
+        <figure className="m-0 flex shrink-0 flex-col gap-[1.8mm]">
+          <figcaption className="text-center text-[10px] font-semibold uppercase leading-none tracking-[0.12em] text-cream">
+            Escanea para ser atendido
+          </figcaption>
+          <SurveyQR value={QUEJA_URL} size={220} className="border-[1.5px] border-coral" />
+        </figure>
         <div className="flex min-w-0 flex-col gap-[4.5mm]">
           <ol className="m-0 flex list-none flex-col gap-[3mm] p-0">
             {["Escanea el código", "Cuéntanos qué pasó", "Te atendemos"].map((step, i) => (
@@ -150,7 +147,7 @@ function Flyer() {
 
 export function QuejaQrPoster() {
   return (
-    <main className="lb-club-qr relative z-[1] flex min-h-dvh w-full flex-col items-center gap-6 overflow-x-auto px-4 py-12">
+    <main className={`${styles.sheet} lb-club-qr relative z-[1] flex min-h-dvh w-full flex-col items-center gap-6 overflow-x-auto px-4 py-12`}>
       <Flyer />
       <Button
         className="lb-no-print"
