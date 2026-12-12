@@ -1174,3 +1174,266 @@ button.navidad-pill--terra:hover {
     margin-top: 3.5rem;
   }
 }
+
+/* ── Letrero «Ver poema» que cuelga en la villa ─────────────────────── */
+.villa-poem .villa-hang {
+  /* Cuerdas cortas: las largas cruzarían el letrero de La Bodega. */
+  --string-length: 7rem;
+  --swing-angle: 2.4deg;
+  animation-duration: 6.2s;
+}
+
+.villa-poem__string {
+  position: absolute;
+  top: 0;
+  width: 2px;
+  height: calc(var(--string-length) + 6px);
+  translate: -50% 0;
+  background:
+    repeating-linear-gradient(145deg, transparent 0 2px, rgb(99 63 21 / 22%) 2px 3px),
+    linear-gradient(to right, #8a6326, #e2b25e 50%, #8a6326);
+  mask-image: linear-gradient(to bottom, transparent, #000 55%);
+}
+.villa-poem__string--left {
+  left: 12%;
+}
+.villa-poem__string--right {
+  left: 88%;
+}
+
+.villa-poem__sign {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: scale 0.35s cubic-bezier(0.34, 1.5, 0.64, 1);
+}
+.villa-poem__sign:hover {
+  scale: 1.06;
+}
+.villa-poem__sign:focus-visible {
+  outline: 3px solid var(--lb-gold);
+  outline-offset: 4px;
+  border-radius: 14px;
+}
+
+/* Resplandor dorado que respira detrás de la tabla: invita a tocarla. */
+.villa-poem__sign::before {
+  content: "";
+  position: absolute;
+  inset: -18% -8%;
+  z-index: -1;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(255, 205, 120, 0.55), transparent);
+  animation: villa-poem-glow 2.8s ease-in-out infinite alternate;
+}
+
+@keyframes villa-poem-glow {
+  from {
+    opacity: 0.25;
+  }
+  to {
+    opacity: 0.85;
+  }
+}
+
+/* Pintado en la madera: marrón oscuro con un filo claro. */
+.villa-poem__label {
+  position: absolute;
+  inset: 16% 9% 12% 15%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-rotulo), cursive;
+  font-size: clamp(14px, 1.75cqw, 27px);
+  line-height: 1;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+  color: #5b2c0e;
+  text-shadow:
+    0 1px 0 rgba(255, 236, 205, 0.7),
+    0 -1px 0 rgba(60, 24, 6, 0.25);
+}
+
+/* ── El poema en primer plano ───────────────────────────────────────── */
+.poema-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: grid;
+  place-items: center;
+}
+
+.poema-backdrop {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(80% 70% at 50% 45%, rgba(20, 44, 34, 0.7), rgba(4, 10, 8, 0.88));
+  backdrop-filter: blur(6px);
+}
+
+/* El ancho lo ajusta `fitCard` (christmas-poem.tsx): el más angosto con el
+   que el poema entra entero, hasta el 95 % de la pantalla. */
+.poema-card {
+  position: relative;
+  display: flex;
+  width: 95vw;
+  max-height: calc(100dvh - 32px);
+  padding: 10px;
+  border-radius: 26px;
+  background: url("/pan-de-jamon/texturas/wood.webp") center / cover, #8a4f22;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 220, 160, 0.35),
+    0 30px 80px -20px rgba(0, 0, 0, 0.75),
+    0 0 60px rgba(255, 190, 100, 0.18);
+  will-change: transform;
+}
+
+.poema-card__inner {
+  position: relative;
+  display: flex;
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+  border-radius: 18px;
+  background:
+    radial-gradient(120% 80% at 50% 0%, #fffaf0 0%, transparent 60%),
+    linear-gradient(180deg, #fbf3e2, #f1e1c1);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(176, 128, 52, 0.55),
+    inset 0 0 0 6px #fbf3e2,
+    inset 0 0 0 7px rgba(176, 128, 52, 0.35),
+    inset 0 0 48px rgba(150, 100, 40, 0.22);
+}
+
+.poema-card__holly {
+  position: absolute;
+  top: -18px;
+  left: -14px;
+  z-index: 2;
+  width: 96px;
+  height: auto;
+  rotate: -12deg;
+  pointer-events: none;
+  filter: drop-shadow(0 6px 6px rgba(30, 12, 4, 0.35));
+}
+
+.poema-card__close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  z-index: 2;
+  display: inline-flex;
+  width: 42px;
+  height: 42px;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 999px;
+  background: rgba(58, 36, 19, 0.08);
+  color: #3a2413;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+.poema-card__close:hover {
+  background: rgba(58, 36, 19, 0.16);
+}
+.poema-card__close:focus-visible,
+.poema-card__scroll:focus-visible {
+  outline: 3px solid #b8322a;
+  outline-offset: 2px;
+}
+
+.poema-card__scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 3em 1.4em 2em;
+  border-radius: 18px;
+  font-family: var(--font-sans);
+  font-size: var(--poema-font, 17px);
+  line-height: 1.65;
+  color: #3a2413;
+  text-align: center;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(138, 79, 34, 0.5) transparent;
+}
+@media (min-width: 640px) {
+  .poema-card__scroll {
+    padding: 3em 3em 2.2em;
+  }
+}
+
+.poema-card__eyebrow {
+  margin: 0;
+  font-size: 0.66em;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: #a8742a;
+}
+
+.poema-card__title {
+  margin: 6px 0 0;
+  font-family: var(--font-rotulo), cursive;
+  font-size: 2.3em;
+  font-weight: 400;
+  line-height: 1.05;
+  color: #8a2a18;
+  text-shadow: 0 1px 0 rgba(255, 250, 240, 0.8);
+}
+
+/* Filete dorado con una estrellita al medio. */
+.poema-card__rule {
+  position: relative;
+  display: block;
+  width: 140px;
+  height: 1px;
+  margin: 0.9em auto 1.1em;
+  background: linear-gradient(to right, transparent, #c08a3a, transparent);
+}
+.poema-card__rule::after {
+  content: "✦";
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -55%;
+  padding: 0 8px;
+  font-size: 13px;
+  line-height: 1;
+  color: #c08a3a;
+  background: #faf0dc;
+}
+
+.poema-card__stanza {
+  margin: 0 0 0.9em;
+  text-wrap: pretty;
+}
+
+.poema-card__closing {
+  margin: 1.2em 0 0;
+  font-style: italic;
+  color: #5b3a1e;
+}
+.poema-card__closing strong {
+  display: inline-block;
+  margin-top: 6px;
+  font-family: var(--font-rotulo), cursive;
+  font-size: 1.6em;
+  font-style: normal;
+  font-weight: 400;
+  color: #b8322a;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .villa-poem__sign::before {
+    animation: none;
+  }
+  .villa-poem__sign {
+    transition: none;
+  }
+}
