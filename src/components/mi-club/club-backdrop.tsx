@@ -3,9 +3,8 @@
 import {
   motion,
   useReducedMotion,
-  useScroll,
-  useTransform,
 } from "motion/react";
+import { useClubMotionPaused } from "../club-motion";
 
 export function ClubBackdrop({
   paused,
@@ -15,9 +14,8 @@ export function ClubBackdrop({
   seasonal?: boolean;
 }) {
   const reduce = useReducedMotion();
-  const moving = !paused && !reduce;
-  const { scrollY } = useScroll();
-  const drift = useTransform(scrollY, [0, 2400], [0, -150], { clamp: true });
+  const lightweight = useClubMotionPaused();
+  const moving = !paused && !reduce && !lightweight;
   return (
     <div className="club-backdrop" aria-hidden="true" data-paused={!moving}>
       {[0, 1, 2].map((i) => (
@@ -47,7 +45,7 @@ export function ClubBackdrop({
           <div className="ham-backdrop-ribbon" />
           <motion.div
             className="ham-backdrop-engraving"
-            style={{ y: moving ? drift : 0 }}
+            style={{ y: 0 }}
           >
             <svg
               className="ham-wheat ham-wheat-left"

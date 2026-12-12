@@ -4,12 +4,12 @@ import {
   useEffect,
   useRef,
   useState,
-  useSyncExternalStore,
   type ReactNode,
   type PointerEvent,
   type RefObject,
 } from "react";
 import Image from "next/image";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import {
   ArrowDown,
@@ -25,7 +25,6 @@ import {
   MotionConfig,
   motion,
   useMotionValue,
-  useReducedMotion,
   useScroll,
   useSpring,
   useTransform,
@@ -36,7 +35,8 @@ import {
   AccordionItem,
   AccordionTrigger,
 } from "@/components/ui/accordion";
-import { RegistrationDialog } from "./registration-dialog";
+import { ResponsiveClubPhoto, useClubMotionPaused } from "../club-motion";
+const RegistrationDialog = dynamic(() => import("./registration-dialog").then(module => module.RegistrationDialog));
 import { BENEFITS, FAQS, REWARDS } from "./club-data";
 import heroImage from "../../../public/bodega-club/desayuno-editorial.webp";
 import rewardsImage from "../../../public/bodega-club/recompensas-bodega-club.webp";
@@ -51,19 +51,9 @@ const EASE = [0.22, 1, 0.36, 1] as const;
 const LOGIN = "/login?returnTo=%2Fmi-club";
 type Theme = "day" | "night";
 
-const subscribeToHydration = () => () => {};
-const clientSnapshot = () => true;
-const serverSnapshot = () => false;
-
 /** Match server markup during hydration before applying the device preference. */
 function useClubReducedMotion() {
-  const reduce = useReducedMotion();
-  const hydrated = useSyncExternalStore(
-    subscribeToHydration,
-    clientSnapshot,
-    serverSnapshot,
-  );
-  return hydrated && Boolean(reduce);
+  return useClubMotionPaused();
 }
 
 /** Server HTML stays visible. Viewport entrances enhance an already readable page. */
@@ -216,19 +206,11 @@ function ParallaxBackdrop({
   portrait: typeof heroImage;
   priority?: boolean;
 }) {
-  const reduce = useClubReducedMotion();
-  const { scrollYProgress } = useScroll({
-    target,
-    offset: ["start end", "end start"],
-  });
-  const travel = useTransform(scrollYProgress, [0, 1], [-110, 110]);
-  const y = useSpring(travel, { stiffness: 100, damping: 35, restDelta: 0.1 });
-  const scale = useTransform(scrollYProgress, [0, 1], [1.1, 1.02]);
   return (
     <div className="bc-scene-background" aria-hidden="true">
-      <motion.div
+      <ResponsiveClubPhoto
         className="bc-scene-image"
-        style={{ y: reduce ? 0 : y, scale: reduce ? 1 : scale }}
+        target={target}
       >
         <picture>
           <source
@@ -246,7 +228,7 @@ function ParallaxBackdrop({
             fetchPriority={priority ? "high" : "auto"}
           />
         </picture>
-      </motion.div>
+      </ResponsiveClubPhoto>
       <div className="bc-scene-wash" />
     </div>
   );
@@ -734,12 +716,12 @@ export function BodegaClubPage() {
           <Closing onJoin={join} />
         </main>
         <Footer />
-        <RegistrationDialog
+        {registrationOpen && <RegistrationDialog
           open={registrationOpen}
           onOpenChange={setRegistrationOpen}
           theme={theme}
           referralCode={referralCode}
-        />
+        />}
       </div>
     </MotionConfig>
   );

@@ -1,5 +1,9 @@
 /* Club pop: brand light, photographic surfaces, and Motion entrances.
    Layer order: fixed backdrop -1, content auto, existing dock/dialog layers. */
+@media (hover: none), (pointer: coarse) {
+  .essential-root .club-light { filter: none; }
+  .essential-root .club-light-lines { display: none; }
+}
 .essential-root .club-backdrop {
   position: fixed;
   inset: 0;
