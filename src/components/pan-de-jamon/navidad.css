@@ -318,6 +318,38 @@ button.navidad-pill--terra:hover {
   position: relative;
 }
 
+/* El primer paso lleva a los panes: el medallón se levanta un poco al pasar
+   el cursor y muestra un anillo dorado con el teclado. */
+.navidad-steps__link {
+  cursor: pointer;
+  outline: none;
+}
+.navidad-steps__link .navidad-steps__medal {
+  transition: transform 180ms ease;
+}
+.navidad-steps__link:hover .navidad-steps__medal {
+  transform: translateY(-3px) scale(1.05);
+}
+.navidad-steps__link:focus-visible .navidad-steps__medal {
+  box-shadow:
+    0 0 0 3px #8a4b1f,
+    0 0 0 6px #f2c14e,
+    0 8px 14px -6px rgba(60, 25, 5, 0.6);
+}
+.navidad-steps__link:hover .navidad-steps__title,
+.navidad-steps__link:focus-visible .navidad-steps__title {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .navidad-steps__link .navidad-steps__medal {
+    transition: none;
+  }
+  .navidad-steps__link:hover .navidad-steps__medal {
+    transform: none;
+  }
+}
+
 /* La línea va de centro a centro de los medallones de los extremos. */
 .navidad-steps__list::before {
   content: "";
@@ -346,7 +378,8 @@ button.navidad-pill--terra:hover {
     grid-auto-flow: column;
     row-gap: 0;
   }
-  .navidad-steps__list > li {
+  .navidad-steps__list > li,
+  .navidad-steps__cell {
     display: contents;
   }
   .navidad-steps__medal {
