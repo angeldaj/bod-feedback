@@ -245,9 +245,9 @@ export type TicketStock = { key: string; label: string; total: number; left: num
 export type TicketPromo = {
   /** Último momento para activar tickets y cobrar sus premios. */
   endsAt: string;
-  /** Sorteo en vivo entre los tickets sin premio. */
+  /** Sorteo final de cinco increíbles premios. */
   drawAt: string;
-  /** Cada `required` tickets activados, un pan de jamón de regalo. */
+  /** Avance hacia una participación por cada `required` tickets activados. */
   collection: { current: number; required: number };
   drawEntries: number;
   /** Códigos inexistentes que puede probar antes de la pausa. */
@@ -269,10 +269,11 @@ export type TicketActivation = {
   /** Premio guardado en la Wallet (producto o efectivo). */
   voucher: Voucher | null;
   claimed: { date: string; branch: string } | null;
-  /** Sin premio: segunda oportunidad (ruleta del ticket virtual) y una participación en el sorteo. */
+  /** Sin premio: segunda oportunidad, independiente de la colección para el sorteo. */
   secondChance: TicketSecondChance | null;
-  /** Regalo por completar la colección con este ticket. */
+  /** Voucher histórico de la regla anterior, conservado en reintentos. */
   collectionVoucher: Voucher | null;
+  drawEntryEarned?: boolean;
   promo: TicketPromo;
 };
 
@@ -469,7 +470,7 @@ const MOCK_WHEEL: MockSegment[] = [
 // Raspadito: existencias de ejemplo sobre el pedido real (15.000 tickets, 3 lotes).
 const TICKET_PROMO_END = "2027-01-06T23:59:00-04:00";
 const TICKET_DRAW_AT = "2027-01-06T20:00:00-04:00";
-const TICKETS_PER_GIFT = 5;
+const TICKETS_PER_DRAW = 5;
 const TICKET_MAX_ATTEMPTS = 5;
 const TICKET_LOCK_MS = 15 * 60_000;
 const TICKET_STOCK: TicketStock[] = [
@@ -595,7 +596,7 @@ function seedStore(member: Member | null): MockStore {
     ],
     // Bienvenida + tirada de lanzamiento, y una compra hacia la próxima.
     spins: { available: 2, pending: 1, recent: [], byKey: new Map() },
-    tickets: { collection: 3, entries: 1, used: new Set(), attemptsLeft: TICKET_MAX_ATTEMPTS, lockedUntil: 0, stock: TICKET_STOCK.map((x) => ({ ...x })) },
+    tickets: { collection: 3, entries: 0, used: new Set(), attemptsLeft: TICKET_MAX_ATTEMPTS, lockedUntil: 0, stock: TICKET_STOCK.map((x) => ({ ...x })) },
     social: [
       {
         id: "sc-demo-tiktok", title: "Comenta en TikTok",
@@ -763,7 +764,7 @@ function buildTicketPromo(s: MockStore): TicketPromo {
   return {
     endsAt: TICKET_PROMO_END,
     drawAt: TICKET_DRAW_AT,
-    collection: { current: t.collection, required: TICKETS_PER_GIFT },
+    collection: { current: t.collection, required: TICKETS_PER_DRAW },
     drawEntries: t.entries,
     attemptsLeft: t.attemptsLeft,
     lockedUntil: t.lockedUntil > Date.now() ? new Date(t.lockedUntil).toISOString() : null,
@@ -816,16 +817,15 @@ function activateDemoTicket(s: MockStore, raw: string): TicketActivation {
     if (stock) stock.left = Math.max(0, stock.left - 1);
     s.activity.unshift({ id: `a-tk-${code}`, type: "grant", occurredAt: at, title: `Ganaste en el raspadito: ${voucher.title.toLowerCase()}`, detail: "Guardado en tu Wallet", points: 0, category });
   } else if (ticket.outcome === "none") {
-    t.entries += 1;
-    s.activity.unshift({ id: `a-tk-${code}`, type: "grant", occurredAt: at, title: "Activaste un ticket del raspadito", detail: "Sumaste una participación en el sorteo", points: 0, category: null });
+    s.activity.unshift({ id: `a-tk-${code}`, type: "grant", occurredAt: at, title: "Activaste un ticket del raspadito", detail: "Tu ticket suma a la meta del sorteo", points: 0, category: null });
   }
   const secondChance = ticket.outcome === "none" ? drawSecondChance(s, code, at, ticket.chance) : null;
   t.collection += 1;
-  let collectionVoucher: Voucher | null = null;
-  if (t.collection >= TICKETS_PER_GIFT) {
+  const drawEntryEarned = t.collection >= TICKETS_PER_DRAW;
+  if (drawEntryEarned) {
     t.collection = 0;
-    collectionVoucher = ticketVoucher(s, "Pan de jamón", "Panadería", "Gratis", `Regalo por ${TICKETS_PER_GIFT} tickets del raspadito`);
-    s.activity.unshift({ id: `a-tkc-${code}`, type: "grant", occurredAt: at, title: "Completaste tu colección del raspadito", detail: "Te regalamos un pan de jamón", points: 0, category: "Panadería" });
+    t.entries += 1;
+    s.activity.unshift({ id: `a-tkc-${code}`, type: "grant", occurredAt: at, title: "Participación en el sorteo final", detail: "Participas por 5 increíbles premios", points: 0, category: null });
   }
   return {
     code,
@@ -835,7 +835,8 @@ function activateDemoTicket(s: MockStore, raw: string): TicketActivation {
     voucher,
     claimed: ticket.outcome === "claimed" ? ticket.claimed : null,
     secondChance,
-    collectionVoucher,
+    collectionVoucher: null,
+    drawEntryEarned,
     promo: buildTicketPromo(s),
   };
 }

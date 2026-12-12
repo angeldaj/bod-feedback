@@ -19,7 +19,6 @@ const DAY = 86_400_000;
 
 const daysLeft = (endsAt: string, now = Date.now()) => Math.max(0, Math.ceil((new Date(endsAt).getTime() - now) / DAY));
 const daysLabel = (n: number) => (n === 1 ? "Queda 1 día" : `Quedan ${n} días`);
-const ticketsLabel = (n: number) => (n === 1 ? "1 ticket" : `${n} tickets`);
 const isOver = (promo: TicketPromo) => Date.now() > new Date(promo.endsAt).getTime();
 const longDate = (iso: string) => new Date(iso).toLocaleDateString("es-VE", { day: "numeric", month: "long" });
 
@@ -39,7 +38,7 @@ function Stamps({ current, required, fresh = false }: { current: number; require
             animate={{ scale: 1, rotate: 0, opacity: 1 }}
             transition={{ type: "spring", bounce: 0.45, duration: 0.55, delay: pop ? 0.5 : 0 }}
           >
-            <Art kind="pan" />
+            <Ticket aria-hidden="true" />
           </motion.span>
         );
       })}
@@ -95,7 +94,7 @@ export function RaspaditoTile() {
       <Stamps current={current} required={required} />
       <div className="rasp-tile-foot">
         <small>
-          {current === 0 ? `Cada ${required} tickets, un pan de jamón de regalo.` : `Te ${missing === 1 ? "falta 1 ticket" : `faltan ${missing} tickets`} para tu pan de jamón.`}
+          {current === 0 ? `Activa ${required} tickets y participa por 5 increíbles premios.` : `Te ${missing === 1 ? "falta 1 ticket" : `faltan ${missing} tickets`} para sumar una participación en el sorteo.`}
         </small>
         <Link href={href("raspadito")} className="btn btn-sm rasp-cta">
           <Ticket aria-hidden="true" />
@@ -482,7 +481,7 @@ function TicketPrize({ activation }: { activation: TicketActivation }) {
       )}
       <span className="rasp-sub">
         {outcome === "none"
-          ? "Gira la ruleta y gana un ticket virtual BC. Ya entras al sorteo del 6 de enero."
+          ? "Gira la ruleta y gana un ticket virtual BC. Este ticket también suma a la meta del sorteo."
           : outcome === "cash"
             ? "en efectivo. Se cobra en caja con tu cédula."
             : outcome === "claimed"
@@ -669,10 +668,9 @@ function VoucherTicket({ voucher, chip, sub, innerRef }: { voucher: Voucher; chi
 function TicketResult({ activation, onAnother }: { activation: TicketActivation; onAnother: () => void }) {
   const { flyToWallet, notify, reload, href } = useClub();
   const voucherRef = useRef<HTMLDivElement>(null);
-  const giftRef = useRef<HTMLDivElement>(null);
   const ran = useRef(false);
   const [chanceDone, setChanceDone] = useState(false);
-  const { outcome, voucher, collectionVoucher, promo } = activation;
+  const { outcome, voucher, collectionVoucher, promo, drawEntryEarned } = activation;
 
   // Una sola vez por ticket (StrictMode monta dos veces en desarrollo).
   useEffect(() => {
@@ -690,11 +688,11 @@ function TicketResult({ activation, onAnother }: { activation: TicketActivation;
       // Con segunda oportunidad se recarga al terminarla: los puntos no se adelantan.
       void reload();
     }
-    if (collectionVoucher) {
+    if (drawEntryEarned) {
       timers.push(
         window.setTimeout(() => {
-          notify(Gift, "Colección completa", `Te regalamos un pan de jamón por ${promo.collection.required} tickets.`);
-          flyToWallet(collectionVoucher, giftRef.current, () => void reload());
+          notify(Radio, "¡Ya participas!", "Completaste tus activaciones para el sorteo de 5 increíbles premios.");
+          void reload();
         }, voucher ? 2600 : 1400),
       );
     }
@@ -721,17 +719,19 @@ function TicketResult({ activation, onAnother }: { activation: TicketActivation;
           <p>Este premio ya se entregó en caja, así que no se entrega otra vez. El ticket igual suma a tu colección.</p>
         </div>
       ) : null}
-      {collectionVoucher ? (
+      {drawEntryEarned ? (
         <div className="tile rasp-complete">
-          <span className="rasp-label">Colección completa</span>
+          <span className="rasp-label">Participación confirmada</span>
           <h3>
-            Cinco tickets, <em>un pan de jamón</em>
+            {promo.collection.required} tickets, <em>5 increíbles premios</em>
           </h3>
           <Stamps current={promo.collection.required} required={promo.collection.required} />
-          <VoucherTicket innerRef={giftRef} voucher={collectionVoucher} chip="Regalo de colección" sub="Producto gratis en cualquier sede" />
+          <p>¡Ya participas en el sorteo final! En vivo por Instagram el {longDate(promo.drawAt)}.</p>
         </div>
       ) : null}
       {activation.secondChance && !chanceDone ? null : (
+        <>
+        {collectionVoucher ? <VoucherTicket voucher={collectionVoucher} chip="Premio registrado anteriormente" sub="Consulta su disponibilidad en tu Wallet" /> : null}
         <div className="rasp-actions">
           {outcome !== "none" || activation.secondChance?.voucher ? (
             <Link href={href("wallet")} className="btn btn-soft">
@@ -744,6 +744,7 @@ function TicketResult({ activation, onAnother }: { activation: TicketActivation;
             Otro ticket
           </button>
         </div>
+        </>
       )}
     </motion.div>
   );
@@ -848,7 +849,7 @@ function SecondChance({ chance, entries, onDone }: { chance: TicketSecondChance;
           <motion.div key="lose" className="rasp-chance-msg" initial={reduce ? false : { opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE_OUT }}>
             <Radio aria-hidden="true" />
             <p>
-              Esta vez no salió el ticket. Igual es tu participación <b>{entries}</b> en el sorteo del 6 de enero.
+              Esta vez no salió el ticket virtual. Tu activación suma a la meta del sorteo de 5 increíbles premios.{entries > 0 ? ` Ya tienes ${entries} ${entries === 1 ? "participación" : "participaciones"}.` : ""}
             </p>
           </motion.div>
         ) : null}
@@ -903,14 +904,14 @@ function PromoSide({ promo, fresh }: { promo: TicketPromo; fresh: boolean }) {
     <div className="rasp-side">
       <section className="tile" aria-labelledby="rasp-coll">
         <div className="rasp-head">
-          <h2 id="rasp-coll">Tu colección</h2>
+          <h2 id="rasp-coll">Tu avance para el sorteo</h2>
           <span className="rasp-label tab-nums">
             {current} de {required}
           </span>
         </div>
         <Stamps current={current} required={required} fresh={fresh} />
         <p className="muted-sm">
-          {current === 0 ? `Cada ${required} tickets activados, un pan de jamón de regalo.` : `Te ${missing === 1 ? "falta 1 ticket" : `faltan ${missing} tickets`} para tu pan de jamón de regalo.`}
+          {current === 0 ? `Activa ${required} tickets y participa en el sorteo de 5 increíbles premios.` : `Te ${missing === 1 ? "falta 1 ticket" : `faltan ${missing} tickets`} para sumar una participación en el sorteo de 5 increíbles premios.`}
         </p>
       </section>
 
@@ -946,11 +947,11 @@ function PromoSide({ promo, fresh }: { promo: TicketPromo; fresh: boolean }) {
           <Radio aria-hidden="true" />
         </span>
         <div>
-          <b>Sorteo del {longDate(promo.drawAt)}</b>
+          <b>5 increíbles premios · {longDate(promo.drawAt)}</b>
           <span>
             {promo.drawEntries
-              ? `Participas con ${ticketsLabel(promo.drawEntries)} sin premio. En vivo por Instagram.`
-              : "Cada ticket sin premio que actives es una participación. En vivo por Instagram."}
+              ? `Tienes ${promo.drawEntries} ${promo.drawEntries === 1 ? "participación" : "participaciones"}. Cada ${required} tickets activados sumas una más. En vivo por Instagram.`
+              : `Activa ${required} tickets para participar, tengan premio o no. En vivo por Instagram.`}
           </span>
         </div>
       </section>
