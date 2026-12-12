@@ -7,12 +7,10 @@ import { ArrowUpRight, Gift, MessageCircle, Ticket } from "lucide-react";
 import {
   motion,
   useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
 } from "motion/react";
 import { fetchStores } from "@/lib/pedidos-api";
 import { useClub } from "./club-provider";
+import { ResponsiveClubPhoto } from "../club-motion";
 import heroImage from "../../../public/club/pan-de-jamon/hero.webp";
 import mobileHeroImage from "../../../public/club/pan-de-jamon/hero-mobile.webp";
 import ticketImage from "../../../public/club/pan-de-jamon/raspadito.webp";
@@ -56,13 +54,6 @@ export function PanDeJamonLaunch() {
   const [now, setNow] = useState(Date.now);
   const reduce = useReducedMotion();
   const hero = useRef<HTMLElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: hero,
-    offset: ["start start", "end start"],
-  });
-  const travel = useTransform(scrollYProgress, [0, 1], [0, 42]);
-  const y = useSpring(travel, { stiffness: 100, damping: 30 });
-  const scale = useTransform(scrollYProgress, [0, 1], [1.01, 1.08]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);
@@ -119,9 +110,10 @@ export function PanDeJamonLaunch() {
         aria-labelledby="ham-launch-title"
       >
         <div className="ham-hero-media">
-          <motion.div
+          <ResponsiveClubPhoto
             className="ham-hero-image"
-            style={{ y: reduce ? 0 : y, scale: reduce ? 1 : scale }}
+            target={hero}
+            startAtTop
           >
             <picture>
               <source
@@ -140,7 +132,7 @@ export function PanDeJamonLaunch() {
                 sizes="(max-width: 767px) 100vw, 1080px"
               />
             </picture>
-          </motion.div>
+          </ResponsiveClubPhoto>
         </div>
         <div className="ham-hero-shade" aria-hidden="true" />
         <div className="ham-hero-copy">
@@ -205,7 +197,7 @@ export function PanDeJamonLaunch() {
           {state === "loading" && (
             <div className="ham-ticket-loading" role="status">
               <span />
-              Consultando tu colección de tickets…
+              Consultando tus activaciones…
             </div>
           )}
           {collection && (
@@ -213,7 +205,7 @@ export function PanDeJamonLaunch() {
               <div className="ham-collection-heading">
                 <span>
                   <Ticket size={16} aria-hidden="true" />
-                  Tu colección
+                  Tu avance para el sorteo
                 </span>
                 <strong>
                   {current} <span>de {collection.required} tickets</span>
@@ -222,7 +214,7 @@ export function PanDeJamonLaunch() {
               <progress
                 value={Math.min(current, collection.required)}
                 max={collection.required}
-                aria-label="Colección de tickets de pan de jamón"
+                aria-label="Tickets activados para participar en el sorteo final"
               />
               <p>
                 <Gift size={16} aria-hidden="true" />
@@ -230,7 +222,7 @@ export function PanDeJamonLaunch() {
                 {collection.required === 1
                   ? "ticket activado"
                   : "tickets activados"}
-                , un pan de jamón de regalo.
+                , participas en el sorteo final de 5 increíbles premios.
               </p>
             </div>
           )}

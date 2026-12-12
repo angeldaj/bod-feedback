@@ -86,6 +86,8 @@ async function accountPage(scenario = "active") {
       };
     if (path.endsWith("/loyalty/me/spins"))
       body = { available: 0, wheel: null, history: [] };
+    if (path.endsWith("/loyalty/me/launch-campaign"))
+      body = { title: "Lanzamiento", entry: null, prizes: [], voucher: null, winningTemplateId: null };
     if (path.endsWith("/storefront/stores"))
       body = [
         {
@@ -158,7 +160,7 @@ try {
       "8",
     );
     await page
-      .getByText("Con 8 tickets activados, un pan de jamón de regalo.", {
+      .getByText("Con 8 tickets activados, participas en el sorteo final de 5 increíbles premios.", {
         exact: true,
       })
       .waitFor();
@@ -219,7 +221,7 @@ try {
       if (scenario === "loading") {
         await page
           .getByRole("status")
-          .filter({ hasText: "Consultando tu colección" })
+          .filter({ hasText: "Consultando tus activaciones" })
           .waitFor();
         release();
         await page.locator(".ham-collection progress").waitFor();
