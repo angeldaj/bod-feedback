@@ -2,18 +2,25 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from "motion/react";
-import { CheckCircle2 } from "lucide-react";
+import { CheckCircle2, Link2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   fetchDeliveryZones,
   fetchPaymentInfo,
   PedidosApiError,
-  type CreatedOrder,
   type DeliveryZone,
   type PaymentInfo,
   type Product,
 } from "@/lib/pedidos-api";
-import { createHamBreadOrder, fetchHamBreadHome, fetchHamBreadProducts, type HamBreadHome } from "@/lib/pan-de-jamon-api";
+import {
+  createHamBreadOrder,
+  fetchHamBreadHome,
+  fetchHamBreadOrder,
+  fetchHamBreadProducts,
+  type HamBreadCreatedOrder,
+  type HamBreadHome,
+  type PublicHamBreadOrder,
+} from "@/lib/pan-de-jamon-api";
 import { useCart, type CartItem } from "@/components/pedidos/use-cart";
 import { buildWhatsappMessage, whatsappUrl, type OrderSummary } from "@/components/pedidos/format";
 import { ProductDialog, type DialogTarget } from "@/components/pedidos/product-dialog";
@@ -32,9 +39,15 @@ import {
 } from "./ham-bread-fields";
 import { BreadDialogMedia, BreadThumb } from "./bread-media";
 import { ChristmasCatalog } from "./christmas-catalog";
+import { PaymentSearch, type PaymentSearchResult } from "./payment-search";
+import { PickupPass } from "./pickup-pass";
 import "./navidad.css";
 
-type Step = "catalogo" | "carrito" | "datos" | "pago" | "enviado";
+/**
+ * `buscando`: espera del pago (spec 193); `validado`: el sistema lo encontró;
+ * `enviado`: no apareció a tiempo o lo revisará una persona → WhatsApp.
+ */
+type Step = "catalogo" | "carrito" | "datos" | "pago" | "buscando" | "validado" | "enviado";
 
 type StoreData = { products: Product[]; zones: DeliveryZone[]; payment: PaymentInfo | null };
 
@@ -75,7 +88,9 @@ export function PanDeJamonExperience() {
   const [customerIdProblem, setCustomerIdProblem] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [created, setCreated] = useState<CreatedOrder | null>(null);
+  const [created, setCreated] = useState<HamBreadCreatedOrder | null>(null);
+  const [verifiedOrder, setVerifiedOrder] = useState<PublicHamBreadOrder | null>(null);
+  const [searchOutcome, setSearchOutcome] = useState<"review" | "timeout" | null>(null);
   const [sentItems, setSentItems] = useState<CartItem[]>([]);
   const [dialog, setDialog] = useState<{ target: DialogTarget; product?: Product; line?: CartItem } | null>(null);
 
@@ -206,7 +221,16 @@ export function PanDeJamonExperience() {
       setSentItems(cart.items);
       setCreated(result);
       cart.clear();
-      go("enviado");
+      // Spec 193: si el aviso del banco ya había llegado, quedó validado al crear.
+      if (result.paymentVerified) {
+        const verified = await fetchHamBreadOrder(result.token).catch(() => null);
+        if (verified) {
+          setVerifiedOrder(verified);
+          go("validado");
+          return;
+        }
+      }
+      go("buscando");
     } catch (error) {
       if (error instanceof PedidosApiError && error.status === 409) {
         // Se agotó algo o se cerró la fecha mientras pagabas: se refresca todo.
@@ -232,9 +256,21 @@ export function PanDeJamonExperience() {
     }
   };
 
+  const finishSearch = (result: PaymentSearchResult) => {
+    if (result.kind === "verified") {
+      setVerifiedOrder(result.order);
+      go("validado");
+    } else {
+      setSearchOutcome(result.kind);
+      go("enviado");
+    }
+  };
+
   const startOver = () => {
     setReference("");
     setCreated(null);
+    setVerifiedOrder(null);
+    setSearchOutcome(null);
     setSentItems([]);
     setSubmitError(null);
     go("catalogo");
@@ -245,7 +281,8 @@ export function PanDeJamonExperience() {
     : "#";
 
   // Cerrada la temporada, el pedido ya enviado se sigue mostrando.
-  const closed = home !== null && step !== "enviado" && (!home.open || home.stores.length === 0);
+  const placed = step === "buscando" || step === "validado" || step === "enviado";
+  const closed = home !== null && !placed && (!home.open || home.stores.length === 0);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -364,6 +401,49 @@ export function PanDeJamonExperience() {
                   <PayerFields bank={payerBank} onBank={setPayerBank} phone={payerPhone} onPhone={setPayerPhone} />
                 </PaymentView>
               )}
+              {step === "buscando" && created && <PaymentSearch token={created.token} onDone={finishSearch} />}
+              {step === "validado" && created && verifiedOrder && (
+                <div className="flex flex-col items-center gap-5 pt-16 text-center">
+                  <motion.span
+                    className="text-gold"
+                    initial={{ scale: 0.6, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ type: "spring", stiffness: 260, damping: 16 }}
+                  >
+                    <CheckCircle2 size={64} strokeWidth={1.5} />
+                  </motion.span>
+                  <span className={cls.eyebrow}>Pedido {created.code}</span>
+                  <h1 className={cls.title}>¡Tu pago fue validado en el sistema!</h1>
+                  {verifiedOrder.qr ? (
+                    <>
+                      <p className="max-w-[36ch] text-[17px] leading-relaxed text-body">
+                        Muestra este QR en caja para retirar tu pan de jamón. Guarda el enlace: ahí lo tendrás siempre.
+                      </p>
+                      <PickupPass order={verifiedOrder} />
+                    </>
+                  ) : (
+                    <p className="max-w-[36ch] text-[17px] leading-relaxed text-body">
+                      {verifiedOrder.mode === "delivery"
+                        ? `Tu pan de jamón llega el ${order.deliveryDate}${verifiedOrder.zoneName ? ` a ${verifiedOrder.zoneName}` : ""}.`
+                        : `Tu pedido está confirmado para el ${order.deliveryDate}.`}
+                    </p>
+                  )}
+                  <div className="flex w-full flex-col gap-3 pt-2">
+                    {created.orderUrl && <SaveOrderLink url={created.orderUrl} />}
+                    <a
+                      href={whatsappHref}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex w-full items-center justify-center gap-3 rounded-full border border-[#1f9d55] px-9 py-[14px] text-[16px] font-semibold text-[#5fd08f] transition hover:bg-[rgba(31,157,85,0.12)]"
+                    >
+                      Enviar pedido por WhatsApp (opcional)
+                    </a>
+                    <Button variant="popGhost" size="popLg" className="w-full" onClick={startOver}>
+                      Hacer otro pedido
+                    </Button>
+                  </div>
+                </div>
+              )}
               {step === "enviado" && created && (
                 <div className="flex flex-col items-center gap-5 pt-24 text-center">
                   <span className="text-gold">
@@ -372,9 +452,15 @@ export function PanDeJamonExperience() {
                   <span className={cls.eyebrow}>Pedido {created.code}</span>
                   <h1 className={cls.title}>¡Listo, {order.name.split(" ")[0]}!</h1>
                   <p className="max-w-[36ch] text-[17px] leading-relaxed text-body">
-                    Registramos tu pedido para el {order.deliveryDate}. Envíalo por WhatsApp con el capture del pago; te
-                    confirmamos cuando lo verifiquemos.
+                    {searchOutcome === "review"
+                      ? `Recibimos tu pago; una persona lo revisará. Registramos tu pedido para el ${order.deliveryDate}: envíalo por WhatsApp con el capture del pago.`
+                      : `Registramos tu pedido para el ${order.deliveryDate}. Envíalo por WhatsApp con el capture del pago; te confirmamos cuando lo verifiquemos.`}
                   </p>
+                  {created.orderUrl && checkout.mode !== "delivery" && (
+                    <p className="max-w-[36ch] text-[15px] leading-relaxed text-label">
+                      Guarda el enlace de tu pedido: ahí verás tu QR de retiro cuando validemos el pago.
+                    </p>
+                  )}
                   <div className="flex w-full flex-col gap-3 pt-2">
                     <a
                       href={whatsappHref}
@@ -384,6 +470,7 @@ export function PanDeJamonExperience() {
                     >
                       Enviar pedido por WhatsApp
                     </a>
+                    {created.orderUrl && <SaveOrderLink url={created.orderUrl} />}
                     <Button variant="pop" size="popLg" className="w-full" onClick={startOver}>
                       Hacer otro pedido
                     </Button>
@@ -405,5 +492,38 @@ export function PanDeJamonExperience() {
         hideNote
       />
     </MotionConfig>
+  );
+}
+
+/** Abre el enlace del pedido (para guardarlo o tenerlo a mano) y lo copia. */
+function SaveOrderLink({ url }: { url: string }) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // Sin portapapeles: queda el enlace para abrirlo.
+    }
+  };
+  return (
+    <div className="flex w-full flex-col gap-2 sm:flex-row">
+      <a
+        href={url}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="inline-flex flex-1 items-center justify-center gap-2 rounded-full border border-hair-div px-6 py-[14px] text-[16px] font-semibold text-cream transition hover:border-gold hover:text-gold"
+      >
+        <Link2 size={18} aria-hidden="true" /> Abrir enlace del pedido
+      </a>
+      <button
+        type="button"
+        onClick={() => void copy()}
+        className="inline-flex flex-1 items-center justify-center rounded-full border border-hair-div px-6 py-[14px] text-[16px] font-semibold text-cream transition hover:border-gold hover:text-gold"
+      >
+        {copied ? "¡Enlace copiado!" : "Copiar enlace"}
+      </button>
+    </div>
   );
 }

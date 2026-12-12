@@ -79,12 +79,12 @@ export const FAQS = [
   {
     question: "¿Cómo identifico mis compras?",
     answer:
-      "Indica el WhatsApp asociado a tu cuenta al pagar. Más adelante también podrás usar tu código personal.",
+      "Muestra tu código QR personal desde Mi Club o indica tu cédula al pagar en caja.",
   },
   {
     question: "¿Cómo canjeo una recompensa?",
     answer:
-      "Elige una recompensa disponible y solicítala antes de pagar. Los puntos se descuentan después de confirmar el canje.",
+      "Elige una recompensa disponible en Mi Club para guardarla en tu Bodega Wallet y muéstrala en caja. Si el voucher vence o se cancela sin usarse, tus puntos vuelven a tu saldo.",
   },
   {
     question: "¿Cómo funciona mi regalo de cumpleaños?",
