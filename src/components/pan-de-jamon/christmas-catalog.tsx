@@ -1,17 +1,29 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, type MouseEvent } from "react";
 import type { Product } from "@/lib/pedidos-api";
 import type { CartItem } from "@/components/pedidos/use-cart";
 import { BreadCard } from "./bread-card";
 import { ChristmasHero } from "./christmas-hero";
-import { PanesTitle } from "./titulo-variantes";
+import { PanesTitle } from "./panes-title";
 
 const STEPS = [
   { title: "Elige tus panes", hint: "Toca un cajón o una tarjeta", image: "paso-elige.webp" },
   { title: "Escoge el día", hint: "Te lo llevamos ese día", image: "paso-dia.webp" },
   { title: "Paga con pago móvil", hint: "Y listo, a esperar", image: "paso-pago.webp" },
 ];
+
+const PANES_SECTION_ID = "panes";
+
+/** Baja suave hasta los panes (o de golpe si el sistema pide menos movimiento). */
+function goToPanes(event: MouseEvent<HTMLAnchorElement>) {
+  const target = document.getElementById(PANES_SECTION_ID);
+  if (!target) return;
+  event.preventDefault();
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  history.replaceState(null, "", `#${PANES_SECTION_ID}`);
+}
 
 /**
  * Cómo pedir: un letrero de tablas que cuelga de la repisa por dos cuerdas
@@ -34,21 +46,40 @@ function OrderSteps() {
             Así de fácil
           </h2>
           <ol className="navidad-steps__list m-0 mt-1 grid list-none grid-cols-3 gap-2 p-0 md:mt-2 md:gap-6">
-            {STEPS.map(({ title, hint, image }, i) => (
-              <li key={title} className="flex flex-col items-center gap-2 text-center">
-                <span className="navidad-steps__medal relative inline-flex size-16 items-center justify-center rounded-full md:size-24">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- WebP local ya optimizado */}
-                  <img src={`/pan-de-jamon/iconos/${image}`} alt="" width={256} height={256} className="size-[90%] object-contain" />
-                  <span className="navidad-steps__num absolute -right-1 -top-1 inline-flex size-6 items-center justify-center rounded-full text-[12px] font-bold">
-                    {i + 1}
+            {STEPS.map(({ title, hint, image }, i) => {
+              const content = (
+                <>
+                  <span className="navidad-steps__medal relative inline-flex size-16 items-center justify-center rounded-full md:size-24">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- WebP local ya optimizado */}
+                    <img src={`/pan-de-jamon/iconos/${image}`} alt="" width={256} height={256} className="size-[90%] object-contain" />
+                    <span className="navidad-steps__num absolute -right-1 -top-1 inline-flex size-6 items-center justify-center rounded-full text-[12px] font-bold">
+                      {i + 1}
+                    </span>
                   </span>
-                </span>
-                <span className="navidad-steps__text flex flex-col items-center gap-2 md:gap-1">
-                  <span className="navidad-steps__title text-[16px] leading-tight md:text-[23px]">{title}</span>
-                  <span className="navidad-steps__hint hidden text-[15px] leading-snug sm:block md:text-[18px]">{hint}</span>
-                </span>
-              </li>
-            ))}
+                  <span className="navidad-steps__text flex flex-col items-center gap-2 md:gap-1">
+                    <span className="navidad-steps__title text-[16px] leading-tight md:text-[23px]">{title}</span>
+                    <span className="navidad-steps__hint hidden text-[15px] leading-snug sm:block md:text-[18px]">{hint}</span>
+                  </span>
+                </>
+              );
+              return (
+                <li key={title} className="flex flex-col items-center text-center">
+                  {i === 0 ? (
+                    // El primer paso lleva a los panes: quien abre la página puede no saber por dónde seguir.
+                    <a
+                      href={`#${PANES_SECTION_ID}`}
+                      onClick={goToPanes}
+                      aria-label={`${title}: ir a los panes de jamón`}
+                      className="navidad-steps__cell navidad-steps__link flex flex-col items-center gap-2 text-inherit no-underline"
+                    >
+                      {content}
+                    </a>
+                  ) : (
+                    <div className="navidad-steps__cell flex flex-col items-center gap-2">{content}</div>
+                  )}
+                </li>
+              );
+            })}
           </ol>
         </div>
       </div>
@@ -86,7 +117,7 @@ export function ChristmasCatalog({
       <header className="relative z-[2] flex items-center justify-center">
         {/* El letrero cuelga de dos cuerdas largas que salen del borde de la página:
             el giro tiene el pivote arriba, en el extremo de las cuerdas, y se mece como péndulo. */}
-        <div className="navidad-sign w-[220px] md:w-[320px]">
+        <div className="navidad-sign w-[280px] md:w-[460px]">
           <span aria-hidden="true" className="navidad-sign__rope navidad-sign__rope--left" />
           <span aria-hidden="true" className="navidad-sign__rope navidad-sign__rope--right" />
           {/* eslint-disable-next-line @next/next/no-img-element -- imagen fija ya optimizada (webp) */}
@@ -115,7 +146,11 @@ export function ChristmasCatalog({
 
       <OrderSteps />
 
-      <section aria-labelledby="navidad-panes" className="relative z-[1] flex flex-col items-center gap-3 pt-10 md:pt-14">
+      <section
+        id={PANES_SECTION_ID}
+        aria-labelledby="navidad-panes"
+        className="relative z-[1] flex scroll-mt-4 flex-col items-center gap-3 pt-10 md:pt-14"
+      >
         <PanesTitle />
         <div className="mt-4 grid w-full grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-8">
           {loading ? (

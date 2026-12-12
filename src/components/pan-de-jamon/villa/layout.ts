@@ -18,8 +18,6 @@ export type Piece = {
   /** Al frente de lo que tenga un número menor. */
   z: number;
   flip?: boolean;
-  /** Más tenue: es el fondo. */
-  dim?: boolean;
   /** Árbol que se sacude estirándose y encogiéndose: segundos por vaivén. */
   sway?: number;
   /** Junta nieve encima (capas de `public/pan-de-jamon/villa/nieve/`). */
@@ -42,9 +40,12 @@ export type House = Piece & { glows: Glow[] };
 
 const V = "/pan-de-jamon/villa/";
 
+// El bosque del fondo ya viene atenuado y con los bordes desvanecidos en la
+// imagen (`scripts/generate-pinos-fondo-dim.py`): así no cuesta filtros ni
+// máscara en cada repintado.
 export const BACKDROP: Piece[] = [
-  { src: `${V}pinos-fondo.webp`, x: 360, y: 446, w: 780, depth: 0.12, delay: 0, z: 0, dim: true },
-  { src: `${V}pinos-fondo.webp`, x: 1050, y: 446, w: 780, depth: 0.12, delay: 0.05, z: 0, dim: true, flip: true },
+  { src: `${V}pinos-fondo-dim.webp`, x: 360, y: 446, w: 780, depth: 0.12, delay: 0, z: 0 },
+  { src: `${V}pinos-fondo-dim.webp`, x: 1050, y: 446, w: 780, depth: 0.12, delay: 0.05, z: 0, flip: true },
   { src: `${V}pino-1.webp`, x: 115, y: 446, w: 96, depth: 0.3, delay: 0.15, z: 1, sway: 4.6, snowy: true },
   { src: `${V}pino-4.webp`, x: 205, y: 448, w: 118, depth: 0.32, delay: 0.25, z: 1, sway: 5.3, snowy: true },
   { src: `${V}pino-2.webp`, x: 520, y: 446, w: 88, depth: 0.3, delay: 0.2, z: 1, sway: 4.2, snowy: true },

@@ -318,6 +318,38 @@ button.navidad-pill--terra:hover {
   position: relative;
 }
 
+/* El primer paso lleva a los panes: el medallón se levanta un poco al pasar
+   el cursor y muestra un anillo dorado con el teclado. */
+.navidad-steps__link {
+  cursor: pointer;
+  outline: none;
+}
+.navidad-steps__link .navidad-steps__medal {
+  transition: transform 180ms ease;
+}
+.navidad-steps__link:hover .navidad-steps__medal {
+  transform: translateY(-3px) scale(1.05);
+}
+.navidad-steps__link:focus-visible .navidad-steps__medal {
+  box-shadow:
+    0 0 0 3px #8a4b1f,
+    0 0 0 6px #f2c14e,
+    0 8px 14px -6px rgba(60, 25, 5, 0.6);
+}
+.navidad-steps__link:hover .navidad-steps__title,
+.navidad-steps__link:focus-visible .navidad-steps__title {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .navidad-steps__link .navidad-steps__medal {
+    transition: none;
+  }
+  .navidad-steps__link:hover .navidad-steps__medal {
+    transform: none;
+  }
+}
+
 /* La línea va de centro a centro de los medallones de los extremos. */
 .navidad-steps__list::before {
   content: "";
@@ -346,7 +378,8 @@ button.navidad-pill--terra:hover {
     grid-auto-flow: column;
     row-gap: 0;
   }
-  .navidad-steps__list > li {
+  .navidad-steps__list > li,
+  .navidad-steps__cell {
     display: contents;
   }
   .navidad-steps__medal {
@@ -494,11 +527,26 @@ button.navidad-pill--terra:hover {
   user-select: none;
 }
 
-.villa-piece--dim img {
-  opacity: 0.55;
-  /* Bordes desvanecidos: las dos mitades del bosque se funden sin costura. */
-  mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
-  filter: saturate(0.8) brightness(0.8);
+/* Lo que se desplaza con el parallax va en su propia capa: el navegador solo
+   la mueve, sin volver a pintar la villa en cada cuadro. Los puestos del
+   mostrador no se mueven. */
+@media (prefers-reduced-motion: no-preference) {
+  .villa-piece:not(.villa-stand),
+  .villa-halo,
+  .villa-smoke {
+    will-change: translate;
+  }
+  .villa-halo--lamp {
+    will-change: translate, opacity;
+  }
+}
+
+/* Fuera de pantalla la villa se congela (lo pone use-parallax) y sigue donde
+   iba al volver. */
+.villa-world--paused,
+.villa-world--paused *,
+.villa-world--paused *::after {
+  animation-play-state: paused;
 }
 
 .villa-body {
@@ -506,34 +554,31 @@ button.navidad-pill--terra:hover {
   display: block;
 }
 
-/* Los árboles se sacuden: se estiran, se encogen y vuelven, cada uno a su ritmo,
-   con su nieve encima. Va adentro para no pelear con la entrada ni el parallax. */
+/* Los árboles se mecen de lado a lado con calma, como si los moviera el
+   viento, cada uno a su ritmo y con su nieve encima. El pivote está en la
+   base. Va adentro para no pelear con la entrada ni el parallax. */
 .villa-piece--tree .villa-body {
   transform-origin: 50% 100%;
-  animation: villa-shiver var(--sway, 5s) ease-in-out calc(var(--delay) + 0.9s) infinite;
+  animation: villa-shiver calc(var(--sway, 5s) * 2.2) ease-in-out calc(var(--delay) + 0.9s) infinite;
 }
 
 @keyframes villa-shiver {
   0%,
   100% {
-    scale: 1 1;
     rotate: 0deg;
+    scale: 1 1;
   }
-  18% {
-    scale: 0.97 1.045;
-    rotate: -1.2deg;
-  }
-  34% {
-    scale: 1.035 0.965;
-    rotate: 0.9deg;
+  25% {
+    rotate: -2.2deg;
+    scale: 1.01 0.99;
   }
   50% {
-    scale: 0.985 1.02;
-    rotate: -0.5deg;
+    rotate: 0deg;
+    scale: 1 1;
   }
-  64% {
+  75% {
+    rotate: 2.2deg;
     scale: 1.01 0.99;
-    rotate: 0.2deg;
   }
 }
 
@@ -728,7 +773,6 @@ button.navidad-pill--terra:hover {
   --d: 0.66;
   z-index: 3;
   background: radial-gradient(closest-side, rgba(255, 236, 190, 0.55), rgba(255, 190, 100, 0.22) 30%, rgba(255, 160, 70, 0.07) 65%, transparent);
-  will-change: opacity;
   animation: villa-flicker 2.6s ease-in-out infinite alternate;
 }
 
@@ -959,7 +1003,8 @@ button.navidad-pill--terra:hover {
   transition: rotate 0.4s cubic-bezier(0.34, 1.5, 0.64, 1);
 }
 
-/* La plaquita se estira al alto del letrero (en el teléfono es más alta). */
+/* La plaquita (verde pino con filo dorado, como los letreros de los locales)
+   se estira al alto del letrero: en el teléfono es más alta. */
 .villa-stand__sign img {
   display: block;
   width: 100%;
@@ -967,8 +1012,7 @@ button.navidad-pill--terra:hover {
   filter: drop-shadow(0 3px 3px rgba(30, 12, 4, 0.45));
 }
 
-/* El nombre va pintado en blanco sobre la madera, con la misma letra y el
-   mismo filo oscuro que el letrero de «Así de fácil». */
+/* El nombre va en dorado, con un filo oscuro para que se lea sobre el verde. */
 .villa-stand__name {
   position: absolute;
   inset: 22% 11% 20% 13%;
@@ -980,15 +1024,14 @@ button.navidad-pill--terra:hover {
   font-size: clamp(10px, 1.2cqw, 20px);
   font-weight: 400;
   line-height: 1.05;
-  letter-spacing: 0.01em;
+  letter-spacing: 0.02em;
   text-align: center;
   text-wrap: balance;
-  color: #fffaf1;
+  color: #f0cd86;
   text-shadow:
-    0 0 1px #4a2008,
-    0 1px 1px #4a2008,
-    0 1.5px 0 #5a2a0c,
-    0 2px 5px rgba(40, 14, 2, 0.5);
+    0 0 1px #3a2606,
+    0 1px 0 #7a5216,
+    0 2px 3px rgba(0, 0, 0, 0.55);
 }
 
 .villa-shop--mobile .villa-stand__name {
@@ -1087,5 +1130,47 @@ button.navidad-pill--terra:hover {
   .navidad-card__bread,
   .navidad-pill {
     transition: none;
+  }
+}
+
+/* ── Título de la sección de panes: guirnalda de pino en curva encima ── */
+.navidad-garland {
+  position: relative;
+  display: flex;
+  width: 100%;
+  flex-direction: column;
+  align-items: center;
+}
+
+.navidad-garland__img {
+  width: min(118%, 1040px);
+  max-width: none;
+  height: auto;
+  margin-bottom: -3.2rem;
+  filter: drop-shadow(0 10px 12px rgba(5, 16, 12, 0.5));
+}
+
+/* Blanco pintado con filo marrón, como el letrero de «Así de fácil». */
+.navidad-garland__title {
+  position: relative;
+  margin-top: 2.5rem;
+  font-family: var(--font-rotulo), cursive;
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: 0.01em;
+  color: #fffaf1;
+  text-shadow:
+    0 0 1px #4a2008,
+    0 1px 1px #4a2008,
+    0 3px 0 #5a2a0c,
+    0 6px 16px rgba(10, 24, 19, 0.6);
+}
+
+@media (min-width: 768px) {
+  .navidad-garland__img {
+    margin-bottom: -5.5rem;
+  }
+  .navidad-garland__title {
+    margin-top: 3.5rem;
   }
 }
