@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
-import { Baloo_2, Chewy, Lora, Playfair_Display } from "next/font/google";
+import { Chewy, Lora, Playfair_Display } from "next/font/google";
+import localFont from "next/font/local";
 import { PanDeJamonExperience } from "@/components/pan-de-jamon/pan-de-jamon-experience";
 
 // Tipografía de la temporada, solo en esta página: títulos clásicos de alto
@@ -9,7 +10,14 @@ const lora = Lora({ subsets: ["latin"], weight: ["400", "500", "600", "700"], di
 // El letrero de «Así de fácil»: rótulo grueso y juguetón (Chewy) y texto
 // redondo (Baloo 2), en blanco pintado sobre la madera.
 const chewy = Chewy({ subsets: ["latin"], weight: "400", display: "swap" });
-const baloo = Baloo_2({ subsets: ["latin"], weight: ["500", "600"], display: "swap" });
+// Baloo 2 va autoalojada: con next/font/google el build de Turbopack en el VPS
+// falla («next/font/google queries have exactly one entry»); probablemente porque Google
+// sirve el mismo archivo variable para los dos pesos.
+const baloo = localFont({
+  src: "./fonts/baloo-2-latin.woff2",
+  weight: "400 800",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   title: "Pide tu pan de jamón",
