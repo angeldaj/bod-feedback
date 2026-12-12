@@ -22,8 +22,15 @@ import { CartView } from "@/components/pedidos/cart-view";
 import { CheckoutForm, initialCheckout, type CheckoutData } from "@/components/pedidos/checkout-form";
 import { PaymentView } from "@/components/pedidos/payment-view";
 import { cls } from "@/components/pedidos/shared";
-import { DeliveryDateField, formatDeliveryDate, PayerFields } from "./ham-bread-fields";
-import { BreadDialogMedia } from "./bread-media";
+import {
+  CustomerIdField,
+  customerIdDigits,
+  customerIdError,
+  DeliveryDateField,
+  formatDeliveryDate,
+  PayerFields,
+} from "./ham-bread-fields";
+import { BreadDialogMedia, BreadThumb } from "./bread-media";
 import { ChristmasCatalog } from "./christmas-catalog";
 import "./navidad.css";
 
@@ -63,6 +70,9 @@ export function PanDeJamonExperience() {
   const [reference, setReference] = useState("");
   const [payerBank, setPayerBank] = useState("");
   const [payerPhone, setPayerPhone] = useState("");
+  const [customerIdType, setCustomerIdType] = useState<"V" | "E">("V");
+  const [customerIdNumber, setCustomerIdNumber] = useState("");
+  const [customerIdProblem, setCustomerIdProblem] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [created, setCreated] = useState<CreatedOrder | null>(null);
@@ -189,6 +199,8 @@ export function PanDeJamonExperience() {
         paymentReference: digits,
         payerBank,
         payerPhone: payerPhone.trim() || undefined,
+        customerIdType,
+        customerIdNumber: customerIdDigits(customerIdNumber),
         items: cart.items.map((i) => ({ productId: i.productId, quantity: i.quantity, note: i.note || undefined })),
       });
       setSentItems(cart.items);
@@ -291,6 +303,7 @@ export function PanDeJamonExperience() {
                   onQuantity={(item, q) => cart.update(item.lineId, q, item.note)}
                   onRemove={(item) => cart.remove(item.lineId)}
                   onContinue={() => go("datos")}
+                  thumbnail={(item) => <BreadThumb name={item.name} />}
                 />
               )}
               {step === "datos" && home && (
@@ -308,9 +321,21 @@ export function PanDeJamonExperience() {
                   onContinue={() => go("pago")}
                   validateExtra={() => {
                     setDateError(date ? null : "Elige la fecha de entrega.");
-                    return !!date;
+                    const idProblem = customerIdError(customerIdNumber);
+                    setCustomerIdProblem(idProblem);
+                    return !!date && !idProblem;
                   }}
                 >
+                  <CustomerIdField
+                    type={customerIdType}
+                    onType={setCustomerIdType}
+                    number={customerIdNumber}
+                    onNumber={(value) => {
+                      setCustomerIdNumber(value);
+                      setCustomerIdProblem(null);
+                    }}
+                    error={customerIdProblem}
+                  />
                   <DeliveryDateField
                     dates={home.dates}
                     value={date}
@@ -377,6 +402,7 @@ export function PanDeJamonExperience() {
         onClose={() => setDialog(null)}
         onConfirm={confirmDialog}
         renderMedia={(target) => <BreadDialogMedia target={target} />}
+        hideNote
       />
     </MotionConfig>
   );

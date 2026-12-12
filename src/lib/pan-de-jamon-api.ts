@@ -16,6 +16,9 @@ export type HamBreadOrderInput = OrderInput & {
   paymentReference: string;
   payerBank: string;
   payerPhone?: string;
+  /** Cédula del cliente (la-bodega-api spec 191). */
+  customerIdType: "V" | "E";
+  customerIdNumber: string;
 };
 
 export function fetchHamBreadHome(): Promise<HamBreadHome> {

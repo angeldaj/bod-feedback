@@ -34,6 +34,7 @@ export function ProductDialog({
   flow = "pedido",
   maxQty = MAX_QTY,
   renderMedia,
+  hideNote = false,
 }: {
   target: DialogTarget | null;
   onClose: () => void;
@@ -42,6 +43,8 @@ export function ProductDialog({
   maxQty?: number;
   /** Reemplaza la foto de la cabecera. */
   renderMedia?: (target: DialogTarget) => ReactNode;
+  /** Oculta el campo de indicaciones (p. ej. pan de jamón). */
+  hideNote?: boolean;
 }) {
   return (
     <Dialog open={target !== null} onOpenChange={(open) => !open && onClose()}>
@@ -59,6 +62,7 @@ export function ProductDialog({
             flow={flow}
             maxQty={maxQty}
             media={renderMedia?.(target)}
+            hideNote={hideNote}
           />
         )}
       </DialogContent>
@@ -72,12 +76,14 @@ function DialogBody({
   flow,
   maxQty,
   media,
+  hideNote,
 }: {
   target: DialogTarget;
   onConfirm: (quantity: number, note: string) => void;
   flow: Flow;
   maxQty: number;
   media?: ReactNode;
+  hideNote: boolean;
 }) {
   const encargo = flow === "encargo";
   const [quantity, setQuantity] = useState(target.quantity);
@@ -113,13 +119,15 @@ function DialogBody({
           <QtyStepper value={quantity} onChange={setQuantity} max={maxQty} />
         </div>
 
-        <BrandTextArea
-          label={encargo ? "Cambios o detalles (opcional)" : "Indicaciones (opcional)"}
-          value={note}
-          onChange={setNote}
-          placeholder={encargo ? "Ej.: rebanado, sin azúcar, con el nombre “Ana”…" : "Ej.: sin cebolla, bien tostado…"}
-          rows={2}
-        />
+        {!hideNote && (
+          <BrandTextArea
+            label={encargo ? "Cambios o detalles (opcional)" : "Indicaciones (opcional)"}
+            value={note}
+            onChange={setNote}
+            placeholder={encargo ? "Ej.: rebanado, sin azúcar, con el nombre “Ana”…" : "Ej.: sin cebolla, bien tostado…"}
+            rows={2}
+          />
+        )}
 
         <Button variant="pop" size="popLg" className="w-full" onClick={() => onConfirm(quantity, note)}>
           {target.editing ? "Guardar cambios" : encargo ? "Agregar al encargo" : "Agregar"} · {formatUsd(target.price * quantity)}

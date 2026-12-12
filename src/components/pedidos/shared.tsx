@@ -16,6 +16,20 @@ export const cls = {
   error: "text-[14px] text-coral",
 };
 
+/** Selects con la misma medida que los `BrandTextField`: 56 px de alto y
+ *  radio de 16 px. El `data-[size=default]:h-14` hace falta porque el trigger
+ *  base trae `data-[size=default]:h-8`, que le gana a un `h-*` sin variante. */
+export const selectCls = {
+  trigger:
+    "pop-input h-14 data-[size=default]:h-14 w-full rounded-[16px] border-0 py-0 pr-4 pl-4 text-[17px] text-cream data-placeholder:text-placeholder dark:bg-transparent [&_svg]:size-5 [&_svg]:text-label",
+  content:
+    "pedidos-scroll max-h-[min(var(--available-height),320px)] rounded-[16px] border border-hair-div bg-[#16110c] p-1.5 text-cream shadow-[0_18px_40px_rgba(0,0,0,0.45)] ring-0",
+  item: "min-h-11 rounded-[12px] py-2.5 pr-9 pl-3 text-[16px] focus:bg-[rgba(217,169,74,0.16)] focus:text-cream data-selected:text-gold-accent",
+};
+
+/** El popup se abre debajo del campo, sin tapar la etiqueta. */
+export const selectContentProps = { alignItemWithTrigger: false, sideOffset: 8 } as const;
+
 /** Encabezado de los pasos posteriores al catálogo: volver + título. */
 export function StepHeader({
   eyebrow,

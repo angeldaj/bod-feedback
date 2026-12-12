@@ -33,6 +33,16 @@ export function BreadDialogMedia({ target }: { target: DialogTarget }) {
   );
 }
 
+/** Miniatura del carrito: la ilustración del pan sobre el fondo navideño. */
+export function BreadThumb({ name }: { name: string }) {
+  return (
+    <>
+      <span aria-hidden="true" className="navidad-thumb absolute inset-0" />
+      <Image src={breadImageUrl(name)} alt={name} width={200} height={200} sizes="76px" className="absolute inset-0 size-full object-contain p-1" />
+    </>
+  );
+}
+
 function MediaToggle({ label, onClick }: { label: string; onClick: () => void }) {
   return (
     <button
