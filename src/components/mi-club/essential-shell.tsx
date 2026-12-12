@@ -18,6 +18,7 @@ import {
 } from "lucide-react";
 import { ClubProvider, useClub, type ClubMode } from "./club-provider";
 import { ClubOverlays } from "./overlays";
+import { LaunchCampaign } from "./launch-member-card";
 import { BakingLoaf } from "./bakery-scene";
 import { EssentialPreferences } from "./essential";
 import { essentialFont } from "./essential-font";
@@ -164,14 +165,16 @@ function EssentialFrame({ children }: { children: React.ReactNode }) {
             <button onClick={() => void club.reload()}>Reintentar</button>
           </div>
         )}
-        <motion.div
-          key={pathname}
-          initial={reduce ? false : { opacity: 0, y: 6 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-        >
-          {children}
-        </motion.div>
+        <LaunchCampaign key={club.member.id}>
+          <motion.div
+            key={pathname}
+            initial={reduce ? false : { opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+          >
+            {children}
+          </motion.div>
+        </LaunchCampaign>
       </main>
       <footer className="studio-footer">
         <span>Bodega Club</span>

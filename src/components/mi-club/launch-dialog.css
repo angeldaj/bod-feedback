@@ -1,0 +1,435 @@
+/*
+ * Diálogo y tarjeta de campaña "Los 100 Primeros" (Mi Club).
+ * Usa los tokens de .mc2 (día por defecto y noche) definidos en mi-club.css.
+ */
+
+.mc2.mc2-backdrop.launch-backdrop {
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .mc2.mc2-backdrop.launch-backdrop {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+.mc2.mc2-sheet.launch-sheet {
+  position: fixed;
+  overflow-x: clip;
+  overflow-y: auto;
+  border-radius: 26px 26px 0 0;
+  padding: 10px 20px calc(22px + env(safe-area-inset-bottom, 0px));
+  gap: 16px;
+  background:
+    radial-gradient(120% 42% at 50% 0%, rgba(240, 194, 116, 0.2), transparent 72%),
+    var(--surface);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    0 -24px 56px -20px rgba(0, 0, 0, 0.48);
+
+  &.day {
+    background:
+      radial-gradient(120% 42% at 50% 0%, rgba(240, 194, 116, 0.24), transparent 72%),
+      var(--surface);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.92),
+      0 -24px 52px -22px rgba(74, 43, 22, 0.34);
+  }
+
+  @media (min-width: 768px) {
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    top: 50%;
+    width: min(490px, calc(100vw - 32px));
+    translate: -50% -50%;
+    border-radius: 26px;
+    padding: 18px 24px 20px;
+    gap: 13px;
+    max-height: min(92dvh, 760px);
+
+    .grab {
+      display: none;
+    }
+  }
+}
+
+.mc2 .launch-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.mc2 .launch-rank-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 13px;
+  border-radius: 999px;
+  background: rgba(224, 180, 92, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(224, 180, 92, 0.34);
+  color: #f4d38b;
+  font-size: 0.9rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  font-variant-numeric: tabular-nums;
+}
+
+.mc2 .launch-rank-pill svg {
+  width: 15px;
+  height: 15px;
+  color: var(--gold-hi);
+}
+
+.mc2.day .launch-rank-pill {
+  background: rgba(217, 169, 74, 0.18);
+  box-shadow: inset 0 0 0 1px rgba(169, 118, 26, 0.24);
+  color: #5c3a06;
+}
+
+.mc2.day .launch-rank-pill svg {
+  color: #a9761a;
+}
+
+.mc2 .launch-close {
+  width: 44px;
+  height: 44px;
+}
+
+.mc2 .launch-head {
+  display: grid;
+  gap: 6px;
+}
+
+.mc2 .launch-title {
+  font-size: clamp(1.95rem, 6vw, 2.4rem);
+  font-weight: 600;
+  text-transform: uppercase;
+  line-height: 0.94;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.mc2 .launch-desc {
+  color: var(--body);
+  font-size: 1.02rem;
+  line-height: 1.4;
+  max-width: 44ch;
+}
+
+.mc2 .launch-desc-won {
+  color: var(--gold-text);
+  font-weight: 600;
+}
+
+/* ---------- etapa de la ruleta ---------- */
+
+.mc2 .launch-stage {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+}
+
+.mc2 .launch-wheel-frame {
+  position: relative;
+  width: min(100%, 290px);
+  padding-top: 10px;
+  display: grid;
+  place-items: center;
+
+  @media (min-width: 768px) {
+    width: clamp(236px, 34dvh, 288px);
+  }
+}
+
+.mc2 .launch-wheel-halo {
+  position: absolute;
+  inset: 6% 4% 0;
+  border-radius: 50%;
+  background: radial-gradient(
+    closest-side,
+    rgba(240, 194, 116, 0.28),
+    rgba(255, 138, 95, 0.08) 58%,
+    transparent 76%
+  );
+  pointer-events: none;
+  transition: opacity 0.3s var(--ease), transform 0.35s var(--ease);
+}
+
+.mc2 .launch-wheel-frame[data-spinning="true"] .launch-wheel-halo {
+  opacity: 1;
+  transform: scale(1.06);
+}
+
+.mc2 .launch-wheel-frame .wheel {
+  width: 100%;
+  position: relative;
+  z-index: 1;
+}
+
+.mc2 .launch-prizes {
+  width: 100%;
+  display: grid;
+  gap: 8px;
+}
+
+.mc2 .launch-prizes-label {
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  text-align: center;
+}
+
+.mc2 .launch-prize-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+
+.mc2 .launch-prize-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 11px 0 8px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  box-shadow: inset 0 0 0 1px var(--div);
+  color: var(--ink);
+  font-size: 0.88rem;
+  font-weight: 600;
+  line-height: 1.1;
+}
+
+.mc2 .launch-prize-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--seg);
+  box-shadow: inset 0 0 0 1px rgba(42, 22, 8, 0.22);
+  flex: none;
+}
+
+/* ---------- estado ganador (ticket) ---------- */
+
+.mc2 .launch-won {
+  position: relative;
+  display: grid;
+  gap: 16px;
+}
+
+.mc2 .launch-confetti {
+  position: absolute;
+  left: 50%;
+  top: 28%;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 2;
+}
+
+.mc2 .launch-confetti span {
+  position: absolute;
+  width: 8px;
+  height: 12px;
+  border-radius: 2px;
+  margin: -6px 0 0 -4px;
+}
+
+.mc2 .launch-ticket {
+  --v-bg: linear-gradient(135deg, #fbe0a4 0%, #f1c46d 56%, #e7aa4c 100%);
+  --v-ink: #2a1608;
+  --notch: var(--surface);
+  position: relative;
+  z-index: 1;
+}
+
+.mc2 .launch-ticket .t-chip {
+  background: rgba(42, 22, 8, 0.12);
+  color: #2a1608;
+}
+
+.mc2 .launch-ticket-title {
+  font-size: clamp(1.85rem, 6vw, 2.25rem);
+  font-weight: 600;
+  text-transform: uppercase;
+  line-height: 0.96;
+  letter-spacing: -0.01em;
+  color: var(--v-ink);
+}
+
+.mc2 .launch-ticket-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 2px;
+  font-size: 0.94rem;
+  font-weight: 600;
+  color: #4a280d;
+}
+
+.mc2 .launch-ticket-meta span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.mc2 .launch-ticket-meta svg {
+  width: 15px;
+  height: 15px;
+}
+
+.mc2 .launch-ticket-code {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.56);
+  color: #2a1608;
+  font-family: var(--serif);
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+
+.mc2 .launch-ticket-stub {
+  padding: 14px 18px 16px;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  color: #3a200b;
+  font-size: 0.96rem;
+  line-height: 1.38;
+}
+
+.mc2 .launch-ticket-stub svg {
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  flex: none;
+  color: #5c310e;
+}
+
+/* ---------- error y acciones ---------- */
+
+.mc2 .launch-error {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--coral-soft);
+  color: var(--ink);
+  font-size: 0.96rem;
+  line-height: 1.35;
+}
+
+.mc2 .launch-error svg {
+  width: 18px;
+  height: 18px;
+  color: var(--coral);
+  flex: none;
+  margin-top: 2px;
+}
+
+.mc2 .launch-actions {
+  display: grid;
+  gap: 10px;
+  width: 100%;
+}
+
+.mc2 .launch-spin-btn {
+  min-height: 54px;
+  font-size: 1.06rem;
+}
+
+.mc2 .launch-spin-btn[data-busy="true"] {
+  opacity: 0.9;
+  cursor: progress;
+}
+
+.mc2 .launch-spin-icon {
+  transition: transform 0.25s var(--ease);
+}
+
+.mc2 .launch-spin-btn[data-busy="true"] .launch-spin-icon {
+  animation: launch-spin 0.95s linear infinite;
+}
+
+.mc2 .launch-later-btn {
+  min-height: 46px;
+}
+
+@keyframes launch-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* ---------- tarjeta en Inicio y Ruleta ---------- */
+
+.mc2 .launch-card {
+  display: grid;
+  gap: 14px;
+  padding: 18px 20px;
+  margin-block: 14px;
+  background:
+    radial-gradient(90% 100% at 100% 0%, rgba(240, 194, 116, 0.16), transparent 65%),
+    var(--surface);
+  box-shadow:
+    inset 0 0 0 1px rgba(224, 180, 92, 0.24),
+    var(--lift);
+}
+
+.mc2 .launch-card.compact {
+  padding: 16px 18px;
+  gap: 12px;
+}
+
+.mc2 .launch-card-head {
+  display: grid;
+  gap: 6px;
+}
+
+.mc2 .launch-card-head h2 {
+  font-size: clamp(1.55rem, 4.5vw, 1.95rem);
+  font-weight: 600;
+  text-transform: uppercase;
+  line-height: 0.96;
+  letter-spacing: -0.01em;
+  margin-top: 4px;
+}
+
+.mc2 .launch-card-head p {
+  color: var(--body);
+  font-size: 0.98rem;
+  line-height: 1.4;
+}
+
+.mc2 .launch-card-cta {
+  justify-self: start;
+}
+
+@media (max-width: 520px) {
+  .mc2 .launch-card-cta {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mc2 .launch-spin-btn[data-busy="true"] .launch-spin-icon {
+    animation: none;
+  }
+}
