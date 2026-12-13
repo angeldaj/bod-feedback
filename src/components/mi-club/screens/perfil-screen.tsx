@@ -330,10 +330,15 @@ export function PerfilScreen() {
 
           <section className="tile" aria-labelledby="pf-referral">
             <h2 id="pf-referral">Invita y gana</h2>
-            <p className="muted-sm">Comparte tu enlace. Recibes {referral?.signupPoints ?? 100} puntos cuando alguien se registra y {referral?.redemptionPercent ?? 5}% de los puntos que canjee.</p>
+            <p className="muted-sm">Comparte tu enlace. Recibes {referral?.signupPoints ?? 30} puntos cuando alguien se registra (hasta {referral?.maxReferrals ?? 3} amigos) y {referral?.redemptionPercent ?? 5}% de los puntos que canjee.</p>
             <div className="referral-code" aria-label="Tu código de referido">{referral?.code ?? member.referralCode}</div>
             <button type="button" className="btn btn-ghost" onClick={shareReferralCode}><Check aria-hidden="true" />{shareStatus || "Copiar enlace de invitación"}</button>
-            {referral ? <p className="muted-sm" style={{ marginTop: 10 }}>Invitaciones: {referral.referredMembersCount} · Puntos ganados: {referral.totalPointsEarned}</p> : null}
+            {referral ? (
+              <p className="muted-sm" style={{ marginTop: 10 }}>
+                Invitaciones: {referral.referredMembersCount}/{referral.maxReferrals ?? 3}
+                {referral.referredMembersCount >= (referral.maxReferrals ?? 3) ? " (límite alcanzado)" : ""} · Puntos ganados: {referral.totalPointsEarned}
+              </p>
+            ) : null}
           </section>
 
           <section className="tile" aria-labelledby="pf-notif">
