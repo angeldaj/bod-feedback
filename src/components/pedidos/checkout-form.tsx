@@ -67,6 +67,7 @@ export function CheckoutForm({
   submitting = false,
   error = null,
   validateExtra,
+  intro,
   children,
 }: {
   data: CheckoutData;
@@ -91,6 +92,8 @@ export function CheckoutForm({
   error?: string | null;
   /** Valida los campos de `children`; false frena el envío. */
   validateExtra?: () => boolean;
+  /** Bloque bajo el título, antes de los campos (p. ej. Bodega Club en pan de jamón). */
+  intro?: ReactNode;
   /** Campos propios del flujo (fecha y nota del encargo). */
   children?: ReactNode;
 }) {
@@ -115,6 +118,7 @@ export function CheckoutForm({
   return (
     <div className="flex flex-col gap-6 pt-6">
       <StepHeader eyebrow={eyebrow} title="Tus datos" onBack={onBack} />
+      {intro}
 
       <div className="flex flex-col gap-5">
         <div className="grid gap-5 md:grid-cols-2">
