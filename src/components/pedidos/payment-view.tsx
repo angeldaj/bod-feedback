@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, type ReactNode } from "react";
-import { Check, Copy, LoaderCircle } from "lucide-react";
+import { AlertTriangle, Check, Copy, LoaderCircle } from "lucide-react";
 import { BrandTextField } from "@/components/satisfaccion/brand-field";
 import type { PaymentInfo } from "@/lib/pedidos-api";
 import { formatBs, formatUsd, type OrderSummary } from "./format";
@@ -19,6 +19,7 @@ export function PaymentView({
   referenceLabel = "Referencia del pago (opcional)",
   referencePlaceholder = "Últimos dígitos de la referencia",
   requiresAccount = false,
+  exactAmountNotice = false,
   children,
 }: {
   order: Omit<OrderSummary, "reference">;
@@ -34,6 +35,11 @@ export function PaymentView({
   referencePlaceholder?: string;
   /** Sin cuenta de pago móvil no se puede confirmar (pan de jamón se paga al pedir). */
   requiresAccount?: boolean;
+  /**
+   * El pago se valida solo contra el banco (pan de jamón, la-bodega-api spec
+   * 193): se insiste en transferir el monto exacto.
+   */
+  exactAmountNotice?: boolean;
   /** Campos propios del flujo, bajo la referencia. */
   children?: ReactNode;
 }) {
@@ -96,6 +102,15 @@ export function PaymentView({
                   <CopyRow label="Titular" value={account.holder} />
                   <CopyRow label="Monto" value={totalBs.toFixed(2).replace(".", ",")} display={formatBs(totalBs)} />
                 </dl>
+                {exactAmountNotice && (
+                  <div role="note" className="flex items-start gap-3 rounded-[16px] border border-gold bg-[rgba(217,169,74,0.12)] px-4 py-3">
+                    <AlertTriangle size={20} className="mt-0.5 shrink-0 text-gold" aria-hidden="true" />
+                    <p className="m-0 text-[15px] leading-snug text-body">
+                      <strong className="text-cream">Transfiere el monto exacto: {formatBs(totalBs)}.</strong> Validamos tu pago automáticamente con el
+                      banco; si pagas otro monto, aunque sea por céntimos, no se valida solo y pasa a revisión manual.
+                    </p>
+                  </div>
+                )}
               </>
             ) : (
               <p className="text-[15px] leading-snug text-body">
