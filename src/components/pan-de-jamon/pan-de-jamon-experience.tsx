@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import { AnimatePresence, motion, MotionConfig, useReducedMotion } from "motion/react";
 import { CheckCircle2, Link2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -13,6 +14,7 @@ import {
   type Product,
 } from "@/lib/pedidos-api";
 import {
+  claimHamBreadOrder,
   createHamBreadOrder,
   fetchHamBreadHome,
   fetchHamBreadOrder,
@@ -41,6 +43,12 @@ import { BreadDialogMedia, BreadThumb } from "./bread-media";
 import { ChristmasCatalog } from "./christmas-catalog";
 import { PaymentSearch, type PaymentSearchResult } from "./payment-search";
 import { PickupPass } from "./pickup-pass";
+import { ClubAuthSheet, type ClubPrefill } from "./club-auth-sheet";
+import { ClubChoice } from "./club-choice";
+import { SaveToClub } from "./save-to-club";
+import { useMember } from "@/lib/member-session";
+import type { Member } from "@/lib/loyalty-api";
+import { nationalDigits } from "@/lib/phone-ve";
 import "./navidad.css";
 
 /**
@@ -93,6 +101,43 @@ export function PanDeJamonExperience() {
   const [searchOutcome, setSearchOutcome] = useState<"review" | "timeout" | null>(null);
   const [sentItems, setSentItems] = useState<CartItem[]>([]);
   const [dialog, setDialog] = useState<{ target: DialogTarget; product?: Product; line?: CartItem } | null>(null);
+  // Spec 194: comprar con la cuenta de Bodega Club.
+  const session = useMember();
+  const member = session.member;
+  const [guestChosen, setGuestChosen] = useState(false);
+  const [clubOpen, setClubOpen] = useState(false);
+  const prefilledFor = useRef<string | null>(null);
+
+  /** Llena nombre, teléfono y cédula con el perfil; quedan editables para este pedido. */
+  const prefillFrom = (who: Member) => {
+    if (prefilledFor.current === who.id) return;
+    prefilledFor.current = who.id;
+    setCheckout((current) => ({ ...current, name: who.fullName || current.name, phone: nationalDigits(who.whatsapp) || current.phone }));
+    setCustomerIdType(who.nationality);
+    setCustomerIdNumber(who.ciDigits);
+    setCustomerIdProblem(null);
+  };
+
+  // Sesión que ya estaba en el navegador o que se acaba de abrir.
+  useEffect(() => {
+    if (member) prefillFrom(member);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [member?.id]);
+
+  const signOut = () => {
+    prefilledFor.current = null;
+    void session.logout();
+    setGuestChosen(false);
+    setCheckout((current) => ({ ...current, name: "", phone: "" }));
+    setCustomerIdNumber("");
+  };
+
+  const clubPrefill: ClubPrefill = {
+    name: checkout.name.trim(),
+    nationality: customerIdType,
+    cedula: customerIdDigits(customerIdNumber),
+    phone: checkout.phone,
+  };
 
   useEffect(() => {
     let alive = true;
@@ -203,7 +248,7 @@ export function PanDeJamonExperience() {
     setSubmitting(true);
     setSubmitError(null);
     try {
-      const result = await createHamBreadOrder({
+      let result = await createHamBreadOrder({
         storeId: store.id,
         mode: checkout.mode === "delivery" ? "delivery" : "pickup",
         customerName: checkout.name.trim(),
@@ -217,7 +262,16 @@ export function PanDeJamonExperience() {
         customerIdType,
         customerIdNumber: customerIdDigits(customerIdNumber),
         items: cart.items.map((i) => ({ productId: i.productId, quantity: i.quantity, note: i.note || undefined })),
-      });
+      }, member ? session.accessToken : null);
+      // El token pudo vencer: se creó como invitado y se reclama con la sesión renovada.
+      if (member && !result.ownedByMember) {
+        const token = result.token;
+        const claimed = await session
+          .authedRequest((accessToken) => claimHamBreadOrder(token, accessToken))
+          .then(() => true)
+          .catch(() => false);
+        if (claimed) result = { ...result, ownedByMember: true };
+      }
       setSentItems(cart.items);
       setCreated(result);
       cart.clear();
@@ -356,6 +410,16 @@ export function PanDeJamonExperience() {
                   unavailableCount={cart.items.filter((i) => unavailable.has(i.productId)).length}
                   onBack={() => go("carrito")}
                   onContinue={() => go("pago")}
+                  intro={
+                    <ClubChoice
+                      member={member}
+                      loading={session.loading}
+                      guest={guestChosen}
+                      onClub={() => setClubOpen(true)}
+                      onGuest={() => setGuestChosen(true)}
+                      onSignOut={signOut}
+                    />
+                  }
                   validateExtra={() => {
                     setDateError(date ? null : "Elige la fecha de entrega.");
                     const idProblem = customerIdError(customerIdNumber);
@@ -393,6 +457,7 @@ export function PanDeJamonExperience() {
                   referenceLabel="Referencia del pago"
                   referencePlaceholder="Al menos los últimos 6 dígitos"
                   requiresAccount
+                  exactAmountNotice
                   onBack={() => go("datos")}
                   onConfirm={() => void confirmOrder()}
                   submitting={submitting}
@@ -414,7 +479,13 @@ export function PanDeJamonExperience() {
                   </motion.span>
                   <span className={cls.eyebrow}>Pedido {created.code}</span>
                   <h1 className={cls.title}>¡Tu pago fue validado en el sistema!</h1>
-                  {verifiedOrder.qr ? (
+                  {created.ownedByMember ? (
+                    <p className="max-w-[36ch] text-[17px] leading-relaxed text-body">
+                      {verifiedOrder.mode === "delivery"
+                        ? `Tu pan de jamón llega el ${order.deliveryDate}${verifiedOrder.zoneName ? ` a ${verifiedOrder.zoneName}` : ""}. Sigue tu pedido desde Bodega Club.`
+                        : `Tu pase de retiro ya está en tu Wallet de Bodega Club. Muéstralo en caja el ${order.deliveryDate}.`}
+                    </p>
+                  ) : verifiedOrder.qr ? (
                     <>
                       <p className="max-w-[36ch] text-[17px] leading-relaxed text-body">
                         Muestra este QR en caja para retirar tu pan de jamón. Guarda el enlace: ahí lo tendrás siempre.
@@ -429,7 +500,19 @@ export function PanDeJamonExperience() {
                     </p>
                   )}
                   <div className="flex w-full flex-col gap-3 pt-2">
-                    {created.orderUrl && <SaveOrderLink url={created.orderUrl} />}
+                    {created.ownedByMember ? (
+                      <Link
+                        href={verifiedOrder.mode === "pickup" ? "/mi-club/wallet" : "/mi-club/pedidos"}
+                        className="lb-shine inline-flex w-full items-center justify-center rounded-full bg-gold px-9 py-[16px] text-[17px] font-semibold text-[#120e0a] transition hover:brightness-110"
+                      >
+                        {verifiedOrder.mode === "pickup" ? "Ver en mi Wallet" : "Ver mis pedidos"}
+                      </Link>
+                    ) : (
+                      <>
+                        {created.orderUrl && <SaveOrderLink url={created.orderUrl} />}
+                        <SaveToClub token={created.token} mode={verifiedOrder.mode} prefill={clubPrefill} />
+                      </>
+                    )}
                     <a
                       href={whatsappHref}
                       target="_blank"
@@ -450,7 +533,30 @@ export function PanDeJamonExperience() {
                     <CheckCircle2 size={64} strokeWidth={1.5} />
                   </span>
                   <span className={cls.eyebrow}>Pedido {created.code}</span>
-                  <h1 className={cls.title}>¡Listo, {order.name.split(" ")[0]}!</h1>
+                  <h1 className={cls.title}>{created.ownedByMember ? "Tu pago está en revisión" : `¡Listo, ${order.name.split(" ")[0]}!`}</h1>
+                  {created.ownedByMember ? (
+                    <>
+                      <p className="max-w-[36ch] text-[17px] leading-relaxed text-body">
+                        Registramos tu pedido para el {order.deliveryDate}. Te avisamos en Bodega Club cuando verifiquemos tu pago
+                        {checkout.mode !== "delivery" ? " y tu pase de retiro aparecerá en tu Wallet." : "."}
+                      </p>
+                      <div className="flex w-full flex-col gap-3 pt-2">
+                        <Link
+                          href="/mi-club/pedidos"
+                          className="lb-shine inline-flex w-full items-center justify-center rounded-full bg-gold px-9 py-[16px] text-[17px] font-semibold text-[#120e0a] transition hover:brightness-110"
+                        >
+                          Ver mis pedidos
+                        </Link>
+                        <a href={whatsappHref} target="_blank" rel="noopener noreferrer" className="text-[15px] font-semibold text-[#5fd08f] underline underline-offset-4">
+                          ¿Prefieres enviarlo por WhatsApp con el capture?
+                        </a>
+                        <Button variant="popGhost" size="popLg" className="w-full" onClick={startOver}>
+                          Hacer otro pedido
+                        </Button>
+                      </div>
+                    </>
+                  ) : (
+                  <>
                   <p className="max-w-[36ch] text-[17px] leading-relaxed text-body">
                     {searchOutcome === "review"
                       ? `Recibimos tu pago; una persona lo revisará. Registramos tu pedido para el ${order.deliveryDate}: envíalo por WhatsApp con el capture del pago.`
@@ -471,10 +577,13 @@ export function PanDeJamonExperience() {
                       Enviar pedido por WhatsApp
                     </a>
                     {created.orderUrl && <SaveOrderLink url={created.orderUrl} />}
+                    <SaveToClub token={created.token} mode={checkout.mode === "delivery" ? "delivery" : "pickup"} prefill={clubPrefill} />
                     <Button variant="pop" size="popLg" className="w-full" onClick={startOver}>
                       Hacer otro pedido
                     </Button>
                   </div>
+                  </>
+                  )}
                 </div>
               )}
             </motion.div>
@@ -483,6 +592,17 @@ export function PanDeJamonExperience() {
       </main>
 
       {step === "catalogo" && !closed && <CartBar count={cart.count} subtotal={cart.subtotal} onOpen={() => go("carrito")} />}
+
+      <ClubAuthSheet
+        open={clubOpen}
+        onClose={() => setClubOpen(false)}
+        prefill={clubPrefill}
+        onAuthenticated={(who) => {
+          setClubOpen(false);
+          setGuestChosen(false);
+          prefillFrom(who);
+        }}
+      />
 
       <ProductDialog
         target={dialog?.target ?? null}

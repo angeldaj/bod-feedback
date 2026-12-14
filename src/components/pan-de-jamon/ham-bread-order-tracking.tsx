@@ -10,6 +10,7 @@ import { fetchHamBreadOrder, type PublicHamBreadOrder } from "@/lib/pan-de-jamon
 import { cls } from "@/components/pedidos/shared";
 import { formatDeliveryDate } from "./ham-bread-fields";
 import { PickupPass } from "./pickup-pass";
+import { SaveToClub } from "./save-to-club";
 import "./navidad.css";
 
 /** Mientras se espera el pago se refresca seguido; luego, con calma. */
@@ -93,13 +94,13 @@ export function HamBreadOrderTracking({ token }: { token: string }) {
             </Button>
           </Message>
         )}
-        {state.kind === "ready" && <OrderView order={state.order} />}
+        {state.kind === "ready" && <OrderView order={state.order} token={token} />}
       </main>
     </MotionConfig>
   );
 }
 
-function OrderView({ order }: { order: PublicHamBreadOrder }) {
+function OrderView({ order, token }: { order: PublicHamBreadOrder; token: string }) {
   const date = order.scheduledDate ? formatDeliveryDate(order.scheduledDate) : null;
   return (
     <section className="flex flex-col items-center gap-4 text-center">
@@ -130,6 +131,10 @@ function OrderView({ order }: { order: PublicHamBreadOrder }) {
         <StatusCard icon={<XCircle size={48} strokeWidth={1.5} />} title="Pedido cancelado">
           Si tienes dudas, escríbenos por WhatsApp.
         </StatusCard>
+      )}
+      {/* Spec 194: el invitado guarda este pedido en su cuenta de Bodega Club. */}
+      {!order.ownedByMember && (order.status === "ready" || order.status === "awaiting_payment") && (
+        <SaveToClub token={token} mode={order.mode} />
       )}
     </section>
   );
