@@ -159,6 +159,8 @@ export type MemberProfileUpdate = { member: Member; pointsAwarded: number };
 export type MemberReferralSummary = {
   code: string;
   referredMembersCount: number;
+  maxReferrals?: number;
+  remainingReferrals?: number;
   signupPointsEarned: number;
   redemptionPointsEarned: number;
   totalPointsEarned: number;
