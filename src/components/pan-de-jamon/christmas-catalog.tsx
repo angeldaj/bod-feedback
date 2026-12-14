@@ -9,7 +9,7 @@ import { PanesTitle } from "./panes-title";
 
 const STEPS = [
   { title: "Elige tus panes", hint: "Toca un cajón o una tarjeta", image: "paso-elige.webp" },
-  { title: "Escoge el día", hint: "Te lo llevamos ese día", image: "paso-dia.webp" },
+  { title: "Escoge el día", hint: "Te lo llevamos o pasas a retirarlo", image: "paso-dia.webp" },
   { title: "Paga con pago móvil", hint: "Y listo, a esperar", image: "paso-pago.webp" },
 ];
 

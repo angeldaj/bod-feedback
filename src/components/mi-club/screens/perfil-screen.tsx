@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
@@ -320,6 +321,12 @@ export function PerfilScreen() {
                       </b>
                       <small>{n.body}</small>
                     </button>
+                    {/* Spec 194: el pago del pan de jamón se verificó. */}
+                    {n.kind === "ham_bread_order" && (
+                      <Link href={/Wallet/.test(n.body) ? "/mi-club/wallet" : "/mi-club/pedidos"} className="muted-sm" style={{ textDecoration: "underline" }}>
+                        {/Wallet/.test(n.body) ? "Ver mi pase en la Wallet" : "Ver mis pedidos"}
+                      </Link>
+                    )}
                   </li>
                 ))}
               </ul>
