@@ -11,8 +11,10 @@ const nextConfig: NextConfig = {
   // coincide con estas reglas y se sigue sirviendo.
   async redirects() {
     return [
-      { source: "/socials", destination: "/bodemundo", permanent: false },
-      { source: "/socials/qr", destination: "/bodemundo/qr", permanent: false },
+      { source: "/socials", destination: "/bodega-online", permanent: false },
+      { source: "/socials/qr", destination: "/bodega-online/qr", permanent: false },
+      { source: "/bodemundo", destination: "/bodega-online", permanent: false },
+      { source: "/bodemundo/qr", destination: "/bodega-online/qr", permanent: false },
       { source: "/satisfaccion", destination: "/feedback?tab=encuesta", permanent: false },
       { source: "/reportar", destination: "/feedback?tab=urgente", permanent: false },
     ];
