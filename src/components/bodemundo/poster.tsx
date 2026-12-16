@@ -49,7 +49,7 @@ export function BodemundoPoster() {
       <div className={`${styles.printTools} lb-no-print`}>
         <Link href="/bodemundo"><ArrowLeft size={17} /> Volver a Bodemundo</Link>
         <h1>Un código. Todo nuestro mundo.</h1>
-        <p>Pieza de mesa · 180 × 90 mm · Un solo QR con el logo de La Bodega.</p>
+        <p>Pegatina de mesa · 120 × 60 mm · Un solo QR con el logo de La Bodega.</p>
       </div>
       <div className={styles.posterViewport}>
         <section className={`${styles.poster} lb-qr-poster`} aria-label="Cartel imprimible de Bodemundo">
