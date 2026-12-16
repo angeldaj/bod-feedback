@@ -7,3 +7,5 @@ Quejas incorpora Volver al inicio, que permite la ruta del QR de quejas a la pri
 Verificación: lint y build completos; tres pruebas de navegador de registro, confirmación, referido y acceso móvil desde quejas. API: 19 pruebas de registro/DTO, build y lint. La migración de API permite NULL en members.email conservando el índice único.
 
 Publicación coordinada: API PR 331 primero; landing después. Los archivos de video se mantienen en video/bodega-club-capacitacion en el checkout de trabajo.
+
+Verificación adicional: el perfil omite email cuando está vacío, para que un socio sin correo pueda guardar sus otros datos. Las cuatro pruebas de onboarding pasan, incluida la del perfil sin correo. El fixture se actualiza con el estado real de campaña de lanzamiento y nivel de tarjeta.
