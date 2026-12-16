@@ -2,23 +2,23 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowDown, ArrowUpRight, Globe2, MessageCircle, Sparkles } from "lucide-react";
 import { BrandLogo } from "@/components/satisfaccion/brand-logo";
-import { BodemundoSocials } from "@/components/bodemundo/socials";
-import styles from "@/components/bodemundo/bodemundo.module.css";
+import { BodegaOnlineSocials } from "@/components/bodega-online/socials";
+import styles from "@/components/bodega-online/bodega-online.module.css";
 
 export const metadata: Metadata = {
-  title: "Bodemundo · Todo lo bueno de La Bodega",
+  title: "Bodega Online · Todo lo bueno de La Bodega",
   description: "Tu entrada al mundo de La Bodega. Únete a Bodega Club, cuéntanos cómo te fue y síguenos en nuestras redes sociales.",
-  alternates: { canonical: "/bodemundo" },
+  alternates: { canonical: "/bodega-online" },
   openGraph: {
-    title: "Bodemundo · Todo lo bueno, en un solo lugar",
+    title: "Bodega Online · Todo lo bueno, en un solo lugar",
     description: "Bodega Club, atención y redes. Siempre hay algo bueno por descubrir.",
-    url: "/bodemundo",
+    url: "/bodega-online",
     locale: "es_VE",
     type: "website",
   },
 };
 
-export default function BodemundoPage() {
+export default function BodegaOnlinePage() {
   return (
     <main className={styles.world}>
       <div className={styles.container}>
@@ -28,9 +28,9 @@ export default function BodemundoPage() {
         </header>
 
         <div className={styles.layout}>
-          <section className={styles.hero} aria-labelledby="bodemundo-title">
-            <p className={styles.eyebrow}><span /> Bienvenido a nuestro mundo</p>
-            <h1 id="bodemundo-title" className={styles.title}><span>BODE</span><span>MUNDO<span className={styles.titleDot}>.</span></span></h1>
+          <section className={styles.hero} aria-labelledby="bodega-online-title">
+            <p className={styles.eyebrow}><span /> Bienvenido a tu Bodega Online</p>
+            <h1 id="bodega-online-title" aria-label="Bodega Online" className={styles.title}><span>BODEGA</span><span>ONLINE<span className={styles.titleDot}>.</span></span></h1>
             <p className={styles.intro}>Lo bueno de La Bodega.<br /><em>Mucho más cerca de ti.</em></p>
             <div className={styles.worldArt} aria-hidden="true">
               <div className={styles.orbit}><Globe2 strokeWidth={0.65} /><span className={styles.orbitStar}>✳</span></div>
@@ -54,7 +54,7 @@ export default function BodemundoPage() {
               <ArrowUpRight className={styles.feedbackArrow} aria-hidden="true" />
             </Link>
             <div className={styles.socialHeading}><span>Sigue lo que se está cocinando</span><span aria-hidden="true">↘</span></div>
-            <BodemundoSocials />
+            <BodegaOnlineSocials />
           </section>
         </div>
 
