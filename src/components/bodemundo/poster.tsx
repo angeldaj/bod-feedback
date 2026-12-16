@@ -56,7 +56,7 @@ export function BodemundoPoster() {
           <header className={styles.posterHeader}><BrandLogo width={62} /><span>Tu conexión con La Bodega <ArrowUpRight size={18} /></span></header>
           <div className={styles.posterBody}>
             <div ref={qr} className={styles.posterQr}><BodemundoQR /><span>ESCANEA Y DESCUBRE ↗</span></div>
-            <div className={styles.posterCopy}><span>Bienvenido a</span><h2>BODE<br />MUNDO<span>.</span></h2><p>Todo lo bueno.<br /><em>En un solo lugar.</em></p></div>
+            <div className={styles.posterCopy}><span>Bienvenido a</span><h2>BODEMUNDO<span>.</span></h2><p>Todo lo bueno.<br /><em>En un solo lugar.</em></p></div>
           </div>
           <footer className={styles.posterFooter}><span>Club · Atención · Redes sociales</span><span>labodega-ve.com/bodemundo</span></footer>
         </section>
