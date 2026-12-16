@@ -118,7 +118,7 @@ export function PerfilScreen() {
       return;
     }
     try {
-      const result = await session.updateProfile({ name: name.trim(), username: username.trim() || undefined, whatsapp: normalizedPhone, email: email.trim(), birthday, homeBranchId, preferences: foodPreferences, acceptsMarketing });
+      const result = await session.updateProfile({ name: name.trim(), username: username.trim() || undefined, whatsapp: normalizedPhone, email: email.trim() || undefined, birthday, homeBranchId, preferences: foodPreferences, acceptsMarketing });
       setStatus("saved");
       if (result.pointsAwarded > 0) notify(Check, "Perfil completado", `Sumaste ${result.pointsAwarded} puntos.`);
       await session.refreshMember();

@@ -162,7 +162,7 @@ test("el perfil mantiene +58 fijo y guarda el móvil en formato internacional", 
     ci: 12345678,
     name: "Ana Pérez",
     whatsapp: "+584141234567",
-    email: "ana@example.com",
+    email: null,
     username: "ana.perez",
     birthday: null,
     homeBranchId: null,
@@ -198,7 +198,7 @@ test("el perfil mantiene +58 fijo y guarda el móvil en formato internacional", 
         lifetime: 50,
         visits: 0,
         memberSince: member.createdAt,
-        tier: null,
+        tier: { rank: 0, name: "Cobre", skin: "cobre", minLifetimePoints: 0, perk: null },
         nextTier: null,
         designId: "clasica",
       };
@@ -212,6 +212,8 @@ test("el perfil mantiene +58 fijo y guarda el móvil en formato internacional", 
         purchases: [],
         events: [],
       };
+    if (path.endsWith("/loyalty/me/launch-campaign"))
+      body = { title: "Lanzamiento", entry: null, prizes: [], voucher: null, winningTemplateId: null };
     if (path.endsWith("/loyalty/me/spins"))
       body = { available: 0, wheel: null, history: [] };
     await route.fulfill({
@@ -243,6 +245,7 @@ test("el perfil mantiene +58 fijo y guarda el móvil en formato internacional", 
     .click();
   await page.getByRole("button", { name: "Guardado", exact: true }).waitFor();
   assert.equal(savedProfile.whatsapp, "+584241234567");
+  assert.equal(Object.hasOwn(savedProfile, "email"), false);
   assert.equal(
     await page.evaluate(
       () => document.documentElement.scrollWidth > innerWidth,
