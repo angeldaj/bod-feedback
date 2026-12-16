@@ -35,7 +35,7 @@ import {
 
 type FieldErrors = Partial<
   Record<
-    "name" | "cedula" | "email" | "username" | "password" | "confirmPassword",
+    "name" | "cedula" | "username" | "password" | "confirmPassword",
     string
   >
 >;
@@ -44,7 +44,6 @@ const EMPTY_FORM: FormState = {
   name: "",
   nationality: "V",
   cedula: "",
-  email: "",
   username: "",
   password: "",
   confirmPassword: "",
@@ -60,20 +59,15 @@ function validateCedula(nationality: "V" | "E", cedula: string) {
     ? ""
     : "Escribe tu cédula: solo números, 6 a 9 dígitos.";
 }
-function validateEmail(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim())
-    ? ""
-    : "Escribe un correo válido.";
-}
 function validatePassword(value: string) {
-  return value.length >= 8
+  return value.length >= 8 && new TextEncoder().encode(value).length <= 72
     ? ""
-    : "Tu contraseña necesita al menos 8 caracteres.";
+    : "Usa al menos 8 caracteres y un máximo de 72 bytes.";
 }
 function validateUsername(value: string) {
-  return /^[a-zA-Z0-9._-]{3,}$/.test(value.trim())
+  return /^[a-zA-Z0-9._-]{3,40}$/.test(value.trim())
     ? ""
-    : "Usa al menos 3 letras, números, puntos o guiones, sin espacios.";
+    : "Usa de 3 a 40 letras, números, puntos o guiones, sin espacios.";
 }
 
 function FieldError({ id, children }: { id: string; children?: string }) {
@@ -136,7 +130,6 @@ export function RegistrationDialog({
     const values: [keyof FieldErrors, string][] = [
       ["name", validateName(form.name)],
       ["cedula", validateCedula(form.nationality, form.cedula)],
-      ["email", validateEmail(form.email)],
       ["username", validateUsername(form.username)],
       ["password", validatePassword(form.password)],
       [
@@ -169,7 +162,6 @@ export function RegistrationDialog({
         name: form.name.trim(),
         nationality: form.nationality,
         cedula: form.cedula.trim(),
-        email: form.email.trim(),
         username: form.username.trim(),
         password: form.password,
         referralCode,
@@ -253,7 +245,7 @@ export function RegistrationDialog({
                 Únete gratis.
               </DialogTitle>
               <DialogDescription className="max-w-[44ch] text-base leading-relaxed text-body">
-                Regístrate con tu nombre, correo, usuario y cédula. Los demás
+                Regístrate con tu nombre, cédula, usuario y contraseña. Los demás
                 datos puedes completarlos después en tu perfil.
               </DialogDescription>
             </DialogHeader>
@@ -361,39 +353,13 @@ export function RegistrationDialog({
                 </div>
               </div>
               <div className="grid gap-2">
-                <label htmlFor="club-email" className="club-field-label">
-                  Correo
-                </label>
-                <Input
-                  id="club-email"
-                  name="email"
-                  type="email"
-                  autoComplete="email"
-                  value={form.email}
-                  onChange={(event) => updateField("email", event.target.value)}
-                  onBlur={() =>
-                    setErrors((current) => ({
-                      ...current,
-                      email: validateEmail(form.email) || undefined,
-                    }))
-                  }
-                  aria-invalid={Boolean(errors.email)}
-                  aria-describedby={
-                    errors.email ? "club-email-error" : undefined
-                  }
-                  className="club-form-control rounded-[12px] placeholder:text-body"
-                  placeholder="tú@correo.com"
-                  disabled={status === "submitting"}
-                />
-                <FieldError id="club-email-error">{errors.email}</FieldError>
-              </div>
-              <div className="grid gap-2">
                 <label htmlFor="club-username" className="club-field-label">
                   Usuario
                 </label>
                 <Input
                   id="club-username"
                   name="username"
+                  maxLength={40}
                   autoComplete="username"
                   value={form.username}
                   onChange={(event) =>

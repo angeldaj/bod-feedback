@@ -99,7 +99,7 @@ test("registro reducido valida contraseña y envía el código de referido autom
   assert.equal(await page.getByLabel("Apellido", { exact: true }).count(), 0);
   assert.equal(await page.getByLabel("WhatsApp", { exact: true }).count(), 0);
   assert.equal(await page.getByLabel("Cumpleaños, opcional").count(), 0);
-  assert.equal(await page.getByLabel("Correo").count(), 1);
+  assert.equal(await page.getByLabel("Correo").count(), 0);
   assert.equal(await page.getByLabel("Usuario").count(), 1);
   assert.equal(await page.getByLabel("Confirmar contraseña").count(), 1);
 
@@ -107,7 +107,6 @@ test("registro reducido valida contraseña y envía el código de referido autom
     .getByLabel("Nombre y apellido", { exact: true })
     .fill("  Ana Pérez  ");
   await page.getByLabel("Cédula").fill("12345678");
-  await page.getByLabel("Correo").fill("ana@example.com");
   await page.getByLabel("Usuario").fill("ana.prueba");
   await page.getByLabel("Contraseña", { exact: true }).fill("secreto123");
   await page.getByLabel("Confirmar contraseña").fill("otra-clave");
@@ -122,7 +121,6 @@ test("registro reducido valida contraseña y envía el código de referido autom
     name: "Ana Pérez",
     nationality: "V",
     ci: 12345678,
-    email: "ana@example.com",
     password: "secreto123",
     username: "ana.prueba",
     referralCode: "ABCDEF123456",
@@ -251,5 +249,20 @@ test("el perfil mantiene +58 fijo y guarda el móvil en formato internacional", 
     ),
     false,
   );
+  await page.close();
+});
+
+
+test("el QR de quejas permite volver al inicio y abrir el Club", async () => {
+  const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
+  await page.goto(`${origin}/feedback?tab=urgente`);
+  await page.getByRole("link", { name: "Volver al inicio" }).click();
+  await page.waitForURL(`${origin}/`);
+  await page.getByRole("button", { name: "Abrir menú de navegación" }).click();
+  await page.getByRole("button", { name: "Ir a Bodega Club", exact: true }).click();
+  await page.waitForURL(`${origin}/bodega-club`);
+  await page.getByRole("button", { name: "Únete al club", exact: true }).first().click();
+  await page.getByRole("dialog").waitFor();
+  assert.equal(await page.getByLabel("Correo", { exact: true }).count(), 0);
   await page.close();
 });
