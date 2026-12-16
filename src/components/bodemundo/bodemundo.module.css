@@ -131,21 +131,22 @@
 .printTools h1 { margin: 22px 0 8px; font-size: clamp(30px, 5vw, 44px); font-weight: 600; }
 .printTools p { margin: 0; font-size: 17px; }
 .posterViewport { overflow-x: auto; padding: 8px 0 20px; }
-.poster { position: relative; display: flex; flex-direction: column; width: 180mm; height: 90mm; margin: auto; padding: 6mm 8mm 5mm; background: #171510; color: #fff3e4; }
+.poster { position: relative; display: flex; flex-direction: column; width: 120mm; height: 60mm; margin: auto; padding: 4mm 5mm 3mm; background: #171510; color: #fff3e4; }
 .posterHeader { display: flex; justify-content: space-between; align-items: center; }
-.posterHeader img { width: 14mm !important; }
-.posterHeader > span { display: flex; align-items: center; gap: 3mm; font-size: 10px; text-transform: uppercase; letter-spacing: .17em; color: #ef6a54; }
-.posterBody { display: flex; align-items: center; gap: 9mm; margin-top: 2mm; flex: 1; }
-.posterQr { display: flex; flex-direction: column; align-items: center; gap: 2.5mm; }
-.posterQr > svg { display: block; width: 49mm; height: 49mm; }
-.posterQr > span { font-size: 10px; font-weight: 600; letter-spacing: .15em; color: #ef6a54; }
+.posterHeader img { width: 9mm !important; }
+.posterHeader > span { display: flex; align-items: center; gap: 2mm; font-size: 8px; text-transform: uppercase; letter-spacing: .12em; color: #ef6a54; }
+.posterHeader > span svg { width: 12px; height: 12px; }
+.posterBody { display: flex; align-items: center; gap: 5mm; margin-top: 1mm; flex: 1; }
+.posterQr { display: flex; flex-direction: column; align-items: center; gap: 1.5mm; }
+.posterQr > svg { display: block; width: 32mm; height: 32mm; }
+.posterQr > span { font-size: 8px; font-weight: 600; letter-spacing: .1em; color: #ef6a54; }
 .posterCopy { position: relative; flex: 1; }
-.posterCopy > span { font-size: 17px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; }
-.posterCopy h2 { font-size: 82px; font-weight: 700; letter-spacing: -.035em; line-height: .9; margin: 3mm 0 4mm; white-space: nowrap; }
+.posterCopy > span { font-size: 12px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; }
+.posterCopy h2 { font-size: 54px; font-weight: 700; letter-spacing: -.035em; line-height: .9; margin: 2mm 0; white-space: nowrap; }
 .posterCopy h2 > span { color: #ef6a54; }
-.posterCopy p { font-size: 24px; margin: 0; line-height: 1.05; }
-.posterCopy p em { font-family: var(--font-cormorant), serif; font-size: 30px; }
-.posterFooter { display: flex; justify-content: space-between; border-top: 1px solid #fff3e432; padding-top: 3mm; margin-top: 3mm; font-size: 9px; text-transform: uppercase; letter-spacing: .12em; }
+.posterCopy p { font-size: 16px; margin: 0; line-height: 1.05; }
+.posterCopy p em { font-family: var(--font-cormorant), serif; font-size: 20px; }
+.posterFooter { display: flex; justify-content: space-between; border-top: 1px solid #fff3e432; padding-top: 2mm; margin-top: 2mm; font-size: 8px; text-transform: uppercase; letter-spacing: .06em; }
 .posterFooter > span:last-child { text-transform: none; }
 .printActions { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 13px; margin-top: 20px; text-align: center; }
 .printActions button { display: flex; gap: 9px; align-items: center; justify-content: center; min-height: 48px; padding: 10px 23px; border: 1px solid #231e18; border-radius: 6px; cursor: pointer; font: inherit; font-size: 17px; }
@@ -155,20 +156,20 @@
 .printActions p[role="status"]:empty { display: none; }
 .printActions > a { display: flex; align-items: center; gap: 7px; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; }
 @media screen and (max-width: 740px) {
-  .posterViewport { container-type: inline-size; padding: 0; overflow: visible; }
+  .posterViewport { container-type: inline-size; width: min(100%, 120mm); margin: auto; padding: 0; overflow: visible; }
   .poster { width: 100%; height: auto; aspect-ratio: 2; padding: 3.33cqw 4.44cqw 2.77cqw; }
   .posterHeader img { width: 7.78cqw !important; }
-  .posterHeader > span { gap: 1.66cqw; font-size: 1.47cqw; }
+  .posterHeader > span { gap: 1.66cqw; font-size: 1.76cqw; }
   .posterHeader > span svg { width: 2.65cqw; height: 2.65cqw; }
   .posterBody { gap: 5cqw; margin-top: 1.11cqw; }
   .posterQr { gap: 1.39cqw; }
   .posterQr > svg { width: 27.22cqw; height: 27.22cqw; }
-  .posterQr > span { font-size: 1.47cqw; }
-  .posterCopy > span { font-size: 2.5cqw; }
+  .posterQr > span { font-size: 1.76cqw; }
+  .posterCopy > span { font-size: 2.65cqw; }
   .posterCopy h2 { font-size: 12.05cqw; margin: 1.67cqw 0 2.22cqw; }
   .posterCopy p { font-size: 3.53cqw; }
   .posterCopy p em { font-size: 4.41cqw; }
-  .posterFooter { padding-top: 1.67cqw; margin-top: 1.67cqw; font-size: 1.32cqw; }
+  .posterFooter { padding-top: 1.67cqw; margin-top: 1.67cqw; font-size: 1.76cqw; }
 }
 @media (prefers-reduced-motion: reduce) {
   .world *, .world *::before, .world *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
