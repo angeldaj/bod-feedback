@@ -21,6 +21,8 @@ export function CartView({
   onContinue,
   flow = "pedido",
   maxQty = MAX_QTY,
+  limits,
+  notice,
   thumbnail,
 }: {
   items: CartItem[];
@@ -34,13 +36,20 @@ export function CartView({
   onContinue: () => void;
   flow?: Flow;
   maxQty?: number;
+  /** Cuántos quedan de cada producto (`productId`); lo que no esté usa `maxQty`. */
+  limits?: ReadonlyMap<string, number>;
+  /** Aviso sobre la lista (por qué se volvió al carrito, para cuándo es). */
+  notice?: ReactNode;
   /** Miniatura propia de cada línea; por defecto, la foto del producto. */
   thumbnail?: (item: CartItem) => ReactNode;
 }) {
   const encargo = flow === "encargo";
+  const limitOf = (item: CartItem) => limits?.get(item.productId) ?? maxQty;
+  const exceeds = (item: CartItem) => !unavailable.has(item.productId) && item.quantity > limitOf(item);
   return (
     <div className="flex flex-col gap-6 pt-6">
       <StepHeader eyebrow={encargo ? "Paso 1 de 2" : "Paso 1 de 3"} title={encargo ? "Tu encargo" : "Tu pedido"} onBack={onBack} />
+      {notice}
 
       {items.length === 0 ? (
         <div className={`${cls.panel} flex flex-col items-center gap-4 px-6 py-12 text-center`}>
@@ -91,8 +100,20 @@ export function CartView({
                         Se agotó. Quítalo para continuar.
                       </p>
                     )}
+                    {exceeds(item) && (
+                      <p role="alert" className={cls.error}>
+                        {limitOf(item) === 1 ? "Queda 1 para hoy." : `Quedan ${limitOf(item)} para hoy.`}{" "}
+                        <button
+                          type="button"
+                          onClick={() => onQuantity(item, limitOf(item))}
+                          className="min-h-11 font-semibold underline underline-offset-4"
+                        >
+                          Dejar {limitOf(item)}
+                        </button>
+                      </p>
+                    )}
                     <div className="mt-1 flex items-center justify-between gap-2">
-                      <QtyStepper size="sm" value={item.quantity} max={maxQty} onChange={(q) => onQuantity(item, q)} />
+                      <QtyStepper size="sm" value={item.quantity} max={limitOf(item)} onChange={(q) => onQuantity(item, q)} />
                       <div className="flex gap-1">
                         <button
                           type="button"
@@ -133,7 +154,7 @@ export function CartView({
             size="popLg"
             className="w-full md:ml-auto md:w-[360px]"
             onClick={onContinue}
-            disabled={items.some((item) => unavailable.has(item.productId))}
+            disabled={items.some((item) => unavailable.has(item.productId) || exceeds(item))}
           >
             Continuar
           </Button>

@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, type MouseEvent } from "react";
+import { useMemo, type MouseEvent, type ReactNode } from "react";
 import type { Product } from "@/lib/pedidos-api";
 import type { CartItem } from "@/components/pedidos/use-cart";
 import { BreadCard } from "./bread-card";
@@ -8,8 +8,8 @@ import { ChristmasHero } from "./christmas-hero";
 import { PanesTitle } from "./panes-title";
 
 const STEPS = [
-  { title: "Elige tus panes", hint: "Toca un cajón o una tarjeta", image: "paso-elige.webp" },
   { title: "Escoge el día", hint: "Te lo llevamos o pasas a retirarlo", image: "paso-dia.webp" },
+  { title: "Elige tus panes", hint: "Toca un cajón o una tarjeta", image: "paso-elige.webp" },
   { title: "Paga con pago móvil", hint: "Y listo, a esperar", image: "paso-pago.webp" },
 ];
 
@@ -64,8 +64,8 @@ function OrderSteps() {
               );
               return (
                 <li key={title} className="flex flex-col items-center text-center">
-                  {i === 0 ? (
-                    // El primer paso lleva a los panes: quien abre la página puede no saber por dónde seguir.
+                  {i === 1 ? (
+                    // El día ya se eligió: el paso que sigue lleva a los panes.
                     <a
                       href={`#${PANES_SECTION_ID}`}
                       onClick={goToPanes}
@@ -96,6 +96,8 @@ export function ChristmasCatalog({
   cart,
   cartCount,
   loading,
+  forToday,
+  summary,
   onSelect,
   onOpenCart,
 }: {
@@ -103,6 +105,9 @@ export function ChristmasCatalog({
   cart: CartItem[];
   cartCount: number;
   loading: boolean;
+  forToday: boolean;
+  /** Para cuándo es el pedido, con el botón de cambiarlo. */
+  summary: ReactNode;
   onSelect: (product: Product) => void;
   onOpenCart: () => void;
 }) {
@@ -152,6 +157,7 @@ export function ChristmasCatalog({
         className="relative z-[1] flex scroll-mt-4 flex-col items-center gap-3 pt-10 md:pt-14"
       >
         <PanesTitle />
+        <div className="mt-2 w-full max-w-[560px]">{summary}</div>
         <div className="mt-4 grid w-full grid-cols-1 gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 lg:gap-x-8">
           {loading ? (
             Array.from({ length: 3 }, (_, i) => (
@@ -165,6 +171,7 @@ export function ChristmasCatalog({
                 key={product.id}
                 product={product}
                 inCart={qtyByProduct.get(product.id) ?? 0}
+                forToday={forToday}
                 onSelect={() => onSelect(product)}
               />
             ))

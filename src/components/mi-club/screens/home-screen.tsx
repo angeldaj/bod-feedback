@@ -15,7 +15,6 @@ import { HelloCrew, introPending, markIntroSeen } from "../crew";
 import { SpinProgress, Wheel, sortedSegments } from "../wheel";
 import { SocialCampaignsSection } from "../social-campaigns";
 import { InstagramFeedSection } from "../instagram-feed";
-import { SHOW_PEDIDOS } from "../data";
 import { RaspaditoTile } from "./raspadito-screen";
 import { BodingoTile } from "./bodingo-screen";
 import { PalabraTile } from "./palabra-screen";
@@ -164,21 +163,19 @@ export function HomeScreen() {
       </div>
 
       <div className="home-side">
+        <Link href={href("pedidos")} className="tile ped-teaser px-live">
+          <Pixel sprite="moto" scale={3} fps={0.2} />
+          <span className="pt-body">
+            <b>Mis pedidos</b>
+            <small>Revisa el estado de tu pago y de la entrega.</small>
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </Link>
         <TierProgress card={card} />
         <SpinTile />
         <BodingoTile />
         <PalabraTile />
         <RaspaditoTile />
-        {SHOW_PEDIDOS && (
-          <Link href={href("pedidos")} className="tile ped-teaser px-live">
-            <Pixel sprite="moto" scale={3} fps={0.2} />
-            <span className="pt-body">
-              <b>Pedidos con el club</b>
-              <small>Síguelo en vivo, háblale al chef y suma puntos.</small>
-            </span>
-            <span className="pill coral">Muy pronto</span>
-          </Link>
-        )}
         <div className="sec-head">
           <h2>Tu Wallet</h2>
           <Link href={href("wallet")} className="link">

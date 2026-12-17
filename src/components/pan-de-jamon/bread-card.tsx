@@ -12,7 +12,19 @@ import { splitBreadName, splitPrice, splitSize } from "./bread-copy";
  * saliéndose por arriba, el nombre en grande (sin el "Pan de jamón" que todos
  * comparten), el tamaño como etiqueta y el precio bien visible.
  */
-export function BreadCard({ product, inCart, onSelect }: { product: Product; inCart: number; onSelect: () => void }) {
+export function BreadCard({
+  product,
+  inCart,
+  forToday,
+  onSelect,
+}: {
+  product: Product;
+  inCart: number;
+  /** El pedido es para hoy: se dice cuántos quedan. */
+  forToday: boolean;
+  onSelect: () => void;
+}) {
+  const left = forToday && !product.soldOut ? product.availableToday : undefined;
   const { kicker, title } = splitBreadName(product.name);
   const { text, size } = splitSize(product.description ?? "");
   const price = splitPrice(formatUsd(product.price));
@@ -53,6 +65,12 @@ export function BreadCard({ product, inCart, onSelect }: { product: Product; inC
       )}
       {text && <span className="relative mt-3 line-clamp-2 text-[15px] leading-snug text-body">{text}</span>}
 
+      {left !== undefined && (
+        <span className="relative mt-3 text-[15px] font-semibold text-[var(--navidad-peach)]">
+          {left === 1 ? "Queda 1 para hoy" : `Quedan ${left} para hoy`}
+        </span>
+      )}
+
       <span className="relative mt-auto flex items-end justify-between gap-3 pt-5">
         <span className="font-serif font-semibold leading-none text-gold-accent">
           <span className="align-top text-[22px]">{price.symbol}</span>
@@ -60,7 +78,7 @@ export function BreadCard({ product, inCart, onSelect }: { product: Product; inC
           <span className="align-top text-[22px]">{price.cents}</span>
         </span>
         {product.soldOut ? (
-          <span className="rounded-full border border-hair-div px-5 py-3 text-[15px] font-semibold text-muted-ink">Agotado</span>
+          <span className="rounded-full border border-hair-div px-5 py-3 text-[15px] font-semibold text-muted-ink">{forToday ? "Agotado por hoy" : "Agotado"}</span>
         ) : (
           <span className="navidad-pill navidad-pill--terra inline-flex items-center gap-2 px-5 py-3 text-[16px] font-bold">
             <Plus size={18} strokeWidth={2.8} />

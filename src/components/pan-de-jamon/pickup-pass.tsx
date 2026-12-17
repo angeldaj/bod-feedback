@@ -5,7 +5,7 @@ import QRCode from "react-qr-code";
 import { Check, Copy, MapPin, Sun } from "lucide-react";
 import type { PublicHamBreadOrder } from "@/lib/pan-de-jamon-api";
 import { cls } from "@/components/pedidos/shared";
-import { formatDeliveryDate } from "./ham-bread-fields";
+import { formatDeliverySlot } from "./when";
 
 /**
  * Pase de retiro (spec 193): el QR que se escanea en caja y, debajo, el código
@@ -32,7 +32,7 @@ export function PickupPass({ order }: { order: PublicHamBreadOrder }) {
           </span>
         </div>
         {order.scheduledDate && (
-          <p className="m-0 pl-[26px] text-[15px] text-body">Desde el {formatDeliveryDate(order.scheduledDate)}</p>
+          <p className="m-0 pl-[26px] text-[15px] text-body">{order.scheduledHour === null ? "Desde el" : "Para el"} {formatDeliverySlot(order.scheduledDate, order.scheduledHour)}</p>
         )}
         <ul className="m-0 mt-2 list-none pl-[26px] text-[15px] text-body">
           {order.items.map((item) => (

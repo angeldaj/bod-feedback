@@ -940,3 +940,10 @@
     top: 18px;
   }
 }
+
+/* Siete pestañas en teléfonos muy angostos: sin esto «Minijuegos» toca a «Actividad». */
+@media (max-width: 350px) {
+  .minimal-club .dock-item {
+    font-size: 8px;
+  }
+}
