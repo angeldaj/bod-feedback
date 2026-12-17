@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Bike, CheckCircle2, ChefHat, Clock, QrCode, ShoppingBag, Store, XCircle, type LucideIcon } from "lucide-react";
 import { fetchMyHamBreadOrders, type MemberHamBreadOrder, type MemberHamBreadStatus } from "@/lib/pan-de-jamon-api";
-import { formatDeliveryDate } from "@/components/pan-de-jamon/ham-bread-fields";
+import { formatDeliverySlot } from "@/components/pan-de-jamon/when";
 import { Skeleton } from "../pieces";
 import { useHamBreadClub } from "../use-ham-bread-club";
 
@@ -14,6 +14,7 @@ import { useHamBreadClub } from "../use-ham-bread-club";
  */
 
 const STATUS: Record<MemberHamBreadStatus, { label: string; icon: LucideIcon; tone?: "coral" }> = {
+  awaiting_payment: { label: "Por pagar", icon: Clock, tone: "coral" },
   payment_review: { label: "Pago en revisión", icon: Clock, tone: "coral" },
   payment_verified: { label: "Pago verificado", icon: CheckCircle2 },
   preparing: { label: "En preparación", icon: ChefHat },
@@ -22,6 +23,7 @@ const STATUS: Record<MemberHamBreadStatus, { label: string; icon: LucideIcon; to
   cancelled: { label: "Cancelado", icon: XCircle, tone: "coral" },
 };
 
+const clock = new Intl.DateTimeFormat("es-VE", { timeZone: "America/Caracas", hour: "numeric", minute: "2-digit" });
 const usd = new Intl.NumberFormat("es-VE", { style: "currency", currency: "USD" });
 
 const EMPTY: MemberHamBreadOrder[] = [];
@@ -82,7 +84,7 @@ function OrderTile({ order }: { order: MemberHamBreadOrder }) {
         <div style={{ minWidth: 0 }}>
           <small className="muted">{order.code}</small>
           <h2 style={{ margin: "4px 0 6px" }}>
-            {order.scheduledDate ? formatDeliveryDate(order.scheduledDate) : "Pan de jamón"}
+            {order.scheduledDate ? formatDeliverySlot(order.scheduledDate, order.scheduledHour) : "Pan de jamón"}
           </h2>
           <p className="muted-sm" style={{ display: "flex", alignItems: "center", gap: 6, margin: 0 }}>
             {order.mode === "pickup" ? <Store size={15} aria-hidden="true" /> : <Bike size={15} aria-hidden="true" />}
@@ -111,6 +113,13 @@ function OrderTile({ order }: { order: MemberHamBreadOrder }) {
             <QrCode aria-hidden="true" />
             Ver pase
           </Link>
+        ) : order.status === "awaiting_payment" && order.payUrl ? (
+          <span style={{ display: "flex", alignItems: "center", gap: 12, flexWrap: "wrap" }}>
+            {order.paymentExpiresAt && <small className="muted">Tienes hasta las {clock.format(new Date(order.paymentExpiresAt))}</small>}
+            <a href={order.payUrl} className="btn btn-pop btn-sm">
+              Terminar de pagar
+            </a>
+          </span>
         ) : order.ownership === "cedula" ? (
           <small className="muted">Hecho sin cuenta con tu cédula</small>
         ) : order.status === "payment_review" ? (

@@ -129,7 +129,6 @@ export type RegisterPayload = {
   name: string;
   nationality: "V" | "E";
   cedula: string; // solo dígitos
-  email: string;
   password: string;
   username: string;
   referralCode?: string;
@@ -226,7 +225,7 @@ type MemberDto = {
   ci: number | string;
   name: string | null;
   whatsapp: string | null;
-  email: string;
+  email: string | null;
   username: string | null;
   birthday: string | null;
   homeBranchId: string | null;
@@ -362,7 +361,7 @@ function mapMember(dto: MemberDto): Member {
     cedula: formatCedula(dto.nationality, ciDigits),
     memberNo: dto.memberNo,
     whatsapp: dto.whatsapp ?? "",
-    email: dto.email,
+    email: dto.email ?? "",
     birthday: dto.birthday,
     homeBranchId: dto.homeBranchId,
     preferences: dto.preferences ?? [],
@@ -511,7 +510,6 @@ export async function register(payload: RegisterPayload): Promise<RegisterResult
     // The API validates `ci` as an integer. Keep it as text in the form so
     // input editing is safe, then normalize it at the request boundary.
     ci: Number(payload.cedula),
-    email: payload.email,
     password: payload.password,
     username: payload.username,
     referralCode: payload.referralCode || undefined,

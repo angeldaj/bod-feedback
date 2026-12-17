@@ -241,7 +241,7 @@ function LoginForm({
 }
 
 type RegisterErrors = Partial<
-  Record<"name" | "cedula" | "email" | "username" | "password", string>
+  Record<"name" | "cedula" | "username" | "password" | "confirmPassword", string>
 >;
 
 function RegisterForm({
@@ -260,9 +260,9 @@ function RegisterForm({
     prefill.nationality,
   );
   const [cedula, setCedula] = useState(prefill.cedula);
-  const [email, setEmail] = useState("");
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
   const [errors, setErrors] = useState<RegisterErrors>({});
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -272,13 +272,13 @@ function RegisterForm({
     if (name.trim().length < 2) next.name = "Escribe tu nombre y apellido.";
     if (!isCedula(`${nationality}${cedula}`))
       next.cedula = "Escribe tu cédula: solo números, 6 a 9 dígitos.";
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim()))
-      next.email = "Escribe un correo válido.";
-    if (!/^[a-zA-Z0-9._-]{3,}$/.test(username.trim()))
+    if (!/^[a-zA-Z0-9._-]{3,40}$/.test(username.trim()))
       next.username =
         "Usa al menos 3 letras, números, puntos o guiones, sin espacios.";
     if (password.length < 8)
       next.password = "Tu contraseña necesita al menos 8 caracteres.";
+    if (confirmPassword !== password)
+      next.confirmPassword = "Las contraseñas no coinciden.";
     return next;
   };
 
@@ -293,7 +293,6 @@ function RegisterForm({
         name: name.trim(),
         nationality,
         cedula,
-        email: email.trim(),
         username: username.trim(),
         password,
       });
@@ -316,7 +315,7 @@ function RegisterForm({
       if (status === 409 && ALREADY_EXISTS.test(message)) {
         onExisting(
           message,
-          /cédula/i.test(message) ? `${nationality}${cedula}` : email.trim(),
+          /cédula/i.test(message) ? `${nationality}${cedula}` : username.trim(),
         );
       } else if (status === 409) {
         setErrors({ username: message });
@@ -376,16 +375,6 @@ function RegisterForm({
         </div>
       </div>
       <BrandTextField
-        label="Correo"
-        type="email"
-        inputMode="email"
-        value={email}
-        onChange={setEmail}
-        autoComplete="email"
-        placeholder="tu@correo.com"
-        error={errors.email}
-      />
-      <BrandTextField
         label="Usuario"
         value={username}
         onChange={setUsername}
@@ -401,6 +390,14 @@ function RegisterForm({
         autoComplete="new-password"
         hint="Al menos 8 caracteres."
         error={errors.password}
+      />
+      <BrandTextField
+        label="Confirmar contraseña"
+        type="password"
+        value={confirmPassword}
+        onChange={setConfirmPassword}
+        autoComplete="new-password"
+        error={errors.confirmPassword}
       />
       {error && (
         <p role="alert" className={cls.error}>

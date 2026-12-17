@@ -1,0 +1,712 @@
+import assert from "node:assert/strict";
+import { after, before, test } from "node:test";
+import { chromium } from "playwright";
+
+// Pedido de pan de jamón de punta a punta, en un teléfono (la-bodega-api spec
+// 196). La API se simula aquí mismo: ninguna llamada sale a un servidor real.
+
+const origin = process.env.MI_CLUB_TEST_ORIGIN ?? "http://127.0.0.1:3199";
+const TODAY = "2026-12-16";
+const PEAK = "2026-12-24";
+const ACCOUNT = { bank: "Banesco", bankCode: "0134", phone: "04120000000", rif: "J000000000", holder: "Comercio de prueba" };
+const STORES = [
+  { id: "s1", name: "Bodega 1", address: "Av. Bolívar", whatsapp: "584120000000", deliveryEnabled: true, pickupEnabled: true },
+  { id: "s2", name: "Bodega 2", address: "Calle Comercio", whatsapp: "584120000001", deliveryEnabled: false, pickupEnabled: true },
+];
+const BREADS = [
+  { id: "p1", name: "Pan de Jamón Especial Grande", priceUsd: 20 },
+  { id: "p2", name: "Pan de Jamón Tradicional A", priceUsd: 15.5 },
+  { id: "p3", name: "Pan de Jamón Tradicional Pequeño", priceUsd: 9 },
+];
+const CART_KEY = "labodega-pan-de-jamon";
+const PENDING_KEY = "labodega-pan-de-jamon-por-pagar";
+
+const iso = (ms) => new Date(ms).toISOString();
+
+/** Servidor simulado, con las reglas del contrato que la tienda necesita ver. */
+function fakeApi(overrides = {}) {
+  const api = {
+    stock: { p1: 3, p2: 8, p3: 0 },
+    /** Plazo en segundos; `null`: 15 min para hoy y 2 h para otro día. */
+    ttl: null,
+    home: {},
+    /** Demora de los POST, para que un doble toque alcance a repetirse. */
+    delay: 0,
+    /** Respuesta de error para el próximo POST /orders. */
+    rejectOrder: null,
+    /** Registra el pago, pero la respuesta se pierde en el camino. */
+    loseReportResponse: false,
+    orders: new Map(),
+    created: [],
+    reported: [],
+    discarded: [],
+    unknown: [],
+    ...overrides,
+  };
+
+  const view = (order) => {
+    const expired = !order.paid && !order.discarded && Date.now() >= order.expiresAt;
+    const payable = !order.paid && !order.discarded && !expired;
+    const ready = order.paid && Date.now() >= order.verifiedAt;
+    return {
+      code: order.code,
+      firstName: "Ana",
+      mode: order.body.mode,
+      storeName: STORES.find((store) => store.id === order.body.storeId).name,
+      storeAddress: "",
+      zoneName: null,
+      scheduledDate: order.body.scheduledDate,
+      scheduledHour: order.body.scheduledHour ?? null,
+      items: order.body.items.map((item) => ({ name: BREADS.find((bread) => bread.id === item.productId).name, quantity: item.quantity })),
+      payment: order.paid ? (ready ? "verified" : "searching") : "unreported",
+      status: order.discarded ? "cancelled" : expired ? "expired" : ready ? "ready" : "awaiting_payment",
+      qr: ready && order.body.mode === "pickup" ? { url: `${origin}/pan-de-jamon/pedido/${order.token}`, code: "K7MP-4QXD" } : null,
+      pickedUpAt: null,
+      ownedByMember: false,
+      paymentExpiresAt: payable ? iso(order.expiresAt) : null,
+      serverTime: iso(Date.now()),
+      checkout: payable ? { totalUsd: order.usd, totalBs: order.usd * 300, account: ACCOUNT } : null,
+    };
+  };
+
+  const create = (body) => {
+    api.created.push(body);
+    if (api.rejectOrder) {
+      const rejected = api.rejectOrder;
+      api.rejectOrder = null;
+      return [409, { statusCode: 409, ...rejected }];
+    }
+    const sameDay = body.scheduledDate === TODAY;
+    const short = sameDay ? body.items.filter((item) => item.quantity > api.stock[item.productId]) : [];
+    if (short.length > 0) {
+      return [
+        409,
+        {
+          statusCode: 409,
+          code: "STOCK_INSUFFICIENT",
+          message: "No alcanza el pan para tu pedido.",
+          available: short.map((item) => ({ productId: item.productId, available: api.stock[item.productId] })),
+        },
+      ];
+    }
+    const number = api.orders.size + 1;
+    const usd = body.items.reduce((sum, item) => sum + item.quantity * BREADS.find((bread) => bread.id === item.productId).priceUsd, 0);
+    const seconds = api.ttl ?? (sameDay ? 15 * 60 : 2 * 60 * 60);
+    const order = { token: `tok${number}`, code: `PJ-00000${number}`, body, usd, expiresAt: Date.now() + seconds * 1000 };
+    api.orders.set(order.token, order);
+    return [
+      201,
+      {
+        id: order.token,
+        code: order.code,
+        token: order.token,
+        orderUrl: `${origin}/pan-de-jamon/pedido/${order.token}`,
+        subtotalUsd: usd,
+        deliveryFeeUsd: 0,
+        totalUsd: usd,
+        totalBs: usd * 300,
+        rate: 300,
+        scheduledDate: body.scheduledDate,
+        scheduledHour: body.scheduledHour ?? null,
+        paymentVerified: false,
+        ownedByMember: false,
+        paymentExpiresAt: iso(order.expiresAt),
+        serverTime: iso(Date.now()),
+        payment: ACCOUNT,
+      },
+    ];
+  };
+
+  const answer = (method, path, body) => {
+    if (path.endsWith("/storefront/ham-bread")) {
+      return [
+        200,
+        {
+          open: true,
+          dates: [TODAY, "2026-12-17", "2026-12-18", PEAK],
+          stores: STORES,
+          today: TODAY,
+          sameDayOpen: true,
+          pickupHours: { first: 8, last: 19 },
+          peakDates: [PEAK],
+          peakPickupStoreId: "s2",
+          ...api.home,
+        },
+      ];
+    }
+    if (path.endsWith("/catalog")) {
+      return [
+        200,
+        {
+          store: STORES[0],
+          products: BREADS.map((bread) => ({
+            ...bread,
+            description: "Para la cena. 38 cm · 800 g",
+            imageUrl: null,
+            soldOut: false,
+            availableToday: api.stock[bread.id],
+          })),
+        },
+      ];
+    }
+    if (path.endsWith("/delivery-zones")) return [200, [{ id: "z1", name: "Centro", priceUsd: 2 }]];
+    if (path.endsWith("/payment-info")) return [200, { account: ACCOUNT, rate: 300, whatsapp: "584120000000", rateDate: TODAY }];
+    if (method === "POST" && path.endsWith("/storefront/ham-bread/orders")) return create(body);
+    const [, token, action] = path.match(/\/storefront\/ham-bread\/orders\/([^/]+)(?:\/(\w+))?$/) ?? [];
+    const order = token && api.orders.get(token);
+    if (!order) {
+      api.unknown.push(`${method} ${path}`);
+      return [404, { message: "No existe." }];
+    }
+    if (action === "payment") {
+      api.reported.push(body);
+      if (view(order).status === "expired") return [409, { code: "PAYMENT_WINDOW_EXPIRED", message: "Se acabó el tiempo." }];
+      Object.assign(order, { paid: true, verifiedAt: Date.now() + 1_000 });
+    }
+    if (action === "discard") {
+      api.discarded.push(token);
+      order.discarded = true;
+      return [204, undefined];
+    }
+    return [200, view(order)];
+  };
+
+  api.handle = async (route) => {
+    const request = route.request();
+    const [status, body] = answer(request.method(), new URL(request.url()).pathname, request.postDataJSON());
+    if (request.method() === "POST" && api.delay) await new Promise((resolve) => setTimeout(resolve, api.delay));
+    if (api.loseReportResponse && request.url().endsWith("/payment")) return route.abort("connectionreset");
+    await route
+      .fulfill({ status, contentType: "application/json", body: body === undefined ? "" : JSON.stringify(body) })
+      .catch(() => undefined); // La página pudo cerrarse mientras respondía.
+  };
+  return api;
+}
+
+let browser;
+before(async () => {
+  browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || undefined });
+});
+after(() => browser?.close());
+
+/** Teléfono de 390 px. `clockSkewMs`: cuánto tiene corrido el reloj. */
+async function phone(t, api, { clockSkewMs = 0 } = {}) {
+  const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: "reduce", locale: "es-VE" });
+  t.after(() => context.close());
+  // Nada sale de esta máquina: la API se responde aquí y lo demás se corta.
+  await context.route(
+    (url) => url.origin !== origin,
+    (route) => (new URL(route.request().url()).pathname.includes("/api/") ? api.handle(route) : route.abort()),
+  );
+  await context.route(`${origin}/api/**`, (route) => api.handle(route));
+  if (clockSkewMs) {
+    await context.addInitScript((skew) => {
+      const now = Date.now.bind(Date);
+      Date.now = () => now() + skew;
+    }, clockSkewMs);
+  }
+  const page = await context.newPage();
+  page.setDefaultTimeout(15_000);
+  const errors = [];
+  page.on("pageerror", (error) => errors.push(error.message));
+  t.after(() => assert.deepEqual(errors, [], "errores en la página"));
+  return page;
+}
+
+const button = (page, name) => page.getByRole("button", { name });
+const heading = (page, name) => page.getByRole("heading", { name, exact: true });
+const paying = (page) => heading(page, "Paga para confirmarlo").waitFor();
+const stored = (page, key) => page.evaluate((name) => localStorage.getItem(name), key);
+
+async function fits(page, where) {
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth + 1), false, `se desborda a 390 px: ${where}`);
+}
+
+async function choose(page, labelId, option) {
+  await page.locator(`[aria-labelledby~="${labelId}"]`).first().click();
+  await page.getByRole("option", { name: option }).click();
+}
+
+async function openShop(page) {
+  await page.goto(`${origin}/pan-de-jamon`);
+  await heading(page, "¿Para cuándo lo quieres?").waitFor();
+}
+
+async function chooseToday(page) {
+  await page.getByRole("radio", { name: /^Hoy/ }).click();
+  await page.getByRole("radio", { name: "Retiro en local" }).click();
+}
+
+async function chooseLater(page, date, hour) {
+  await page.getByRole("radio", { name: /^Otro día/ }).click();
+  await choose(page, "fecha-entrega", date);
+  await choose(page, "hora-entrega", hour);
+  await page.getByRole("radio", { name: "Retiro en local" }).click();
+}
+
+const bread = (page, title) => page.locator("button.navidad-card", { hasText: title });
+
+async function addBread(page, title, quantity = 1) {
+  await bread(page, title).click();
+  const dialog = page.getByRole("dialog");
+  for (let i = 1; i < quantity; i++) await dialog.getByRole("button", { name: "Agregar uno" }).click();
+  await dialog.getByRole("button", { name: /^Agregar ·/ }).click();
+  await dialog.waitFor({ state: "hidden" });
+}
+
+async function openCart(page) {
+  await button(page, /Ver pedido/).click();
+  await heading(page, "Tu pedido").waitFor();
+}
+
+async function fillCustomer(page, idNumber = "12345678") {
+  await heading(page, "Tus datos").waitFor();
+  await page.getByLabel("Nombre", { exact: true }).fill("Ana Prueba");
+  await page.getByLabel("Teléfono").first().fill("4241234567");
+  await page.getByLabel("Número de cédula").fill(idNumber);
+}
+
+/** Del catálogo a «Paga para confirmarlo», con un Tradicional A. */
+async function placeOrder(page) {
+  await button(page, "Continuar").click();
+  await addBread(page, "Tradicional A");
+  await openCart(page);
+  await button(page, "Continuar").click();
+  await fillCustomer(page);
+  await button(page, "Apartar y pagar").click();
+  await paying(page);
+}
+
+async function pay(page, reference = "123456789") {
+  await page.getByLabel("Referencia del pago").fill(reference);
+  await choose(page, "banco-emisor", "Banesco");
+  await button(page, /^Ya pagué/).click();
+}
+
+/** Segundos que marca la cuenta regresiva. */
+async function secondsLeft(page) {
+  await page.waitForFunction(() => /\d:\d\d$/.test(document.querySelector('[role="timer"]')?.textContent ?? ""));
+  return (await page.getByRole("timer").innerText()).split(":").reduce((total, part) => total * 60 + Number(part), 0);
+}
+
+async function assertAbout(page, expected) {
+  const left = await secondsLeft(page);
+  assert.ok(left <= expected && left > expected - 20, `quedan ${left} s y debían ser cerca de ${expected}`);
+}
+
+test("hoy: se aparta sin hora ni referencia, tiene 15 minutos y al pagar se vacía el carrito", async (t) => {
+  const api = fakeApi();
+  const page = await phone(t, api);
+  await openShop(page);
+  await button(page, "Continuar").click();
+  await page.getByText("Elige si lo quieres para hoy o para otro día.").waitFor();
+
+  await chooseToday(page);
+  assert.equal(await page.getByText("¿A qué hora?").count(), 0, "para hoy no se pide hora");
+  await fits(page, "cuándo");
+  await button(page, "Continuar").click();
+
+  await page.getByText("Quedan 3 para hoy").waitFor();
+  assert.equal(await bread(page, "Tradicional Pequeño").isDisabled(), true, "lo agotado no se puede pedir para hoy");
+  await fits(page, "panes");
+
+  // La cantidad llega hasta lo que queda.
+  await bread(page, "Especial grande").click();
+  const more = page.getByRole("dialog").getByRole("button", { name: "Agregar uno" });
+  await more.click();
+  await more.click();
+  assert.equal(await more.isDisabled(), true, "ofrece más panes de los que quedan");
+  await page.getByRole("dialog").getByRole("button", { name: /^Agregar ·/ }).click();
+  await openCart(page);
+  await fits(page, "carrito");
+  await button(page, "Continuar").click();
+
+  await fillCustomer(page, "12345");
+  await button(page, "Apartar y pagar").click();
+  await page.getByText(/de 6 a 9 números/).waitFor();
+  assert.equal(api.created.length, 0, "una cédula de 5 dígitos no aparta nada");
+
+  await page.getByLabel("Número de cédula").fill("123456");
+  await fits(page, "datos");
+  await button(page, "Apartar y pagar").click();
+  await paying(page);
+  assert.equal(api.created.length, 1);
+  const [body] = api.created;
+  assert.equal(body.scheduledDate, TODAY);
+  assert.equal("scheduledHour" in body, false);
+  assert.equal("paymentReference" in body, false, "se aparta antes de pagar");
+  assert.deepEqual(body.items, [{ productId: "p1", quantity: 3 }]);
+  await assertAbout(page, 15 * 60);
+  assert.ok(JSON.parse(await stored(page, CART_KEY)).length > 0, "apartar no vacía el carrito");
+  await fits(page, "pagar");
+
+  await pay(page);
+  await page.getByText(/fue validado/).waitFor();
+  assert.deepEqual(api.reported, [{ paymentReference: "123456789", payerBank: "Banesco" }]);
+  assert.equal(await stored(page, CART_KEY), "[]");
+  assert.equal(await stored(page, PENDING_KEY), null);
+  await fits(page, "validado");
+  assert.deepEqual(api.unknown, []);
+});
+
+test("otro día: pide fecha y hora en punto, sin tope de panes, y da 2 horas", async (t) => {
+  const api = fakeApi();
+  const page = await phone(t, api);
+  await openShop(page);
+  await page.getByRole("radio", { name: /^Otro día/ }).click();
+  await button(page, "Continuar").click();
+  await page.getByText("Elige la fecha.").waitFor();
+  await page.getByText("Elige la hora.").waitFor();
+
+  await page.locator('[aria-labelledby~="hora-entrega"]').first().click();
+  const hours = await page.getByRole("option").allInnerTexts();
+  assert.equal(hours.length, 12);
+  assert.deepEqual([hours[0], hours[4], hours.at(-1)], ["8 a. m.", "12 p. m.", "7 p. m."]);
+  await page.keyboard.press("Escape");
+
+  await chooseLater(page, /17 de diciembre/, "5 p. m.");
+  await page.getByRole("radio", { name: /Bodega 2/ }).click();
+  await button(page, "Continuar").click();
+  // Hoy está agotado, pero para otro día se puede pedir cualquier cantidad.
+  assert.equal(await page.getByText(/para hoy$/).count(), 0);
+  await addBread(page, "Tradicional Pequeño", 5);
+  await openCart(page);
+  await button(page, "Continuar").click();
+  await fillCustomer(page);
+  await button(page, "Apartar y pagar").click();
+  await paying(page);
+
+  const [body] = api.created;
+  assert.equal(body.scheduledDate, "2026-12-17");
+  assert.equal(body.scheduledHour, 17);
+  assert.equal(body.storeId, "s2");
+  assert.equal(body.items[0].quantity, 5);
+  await assertAbout(page, 2 * 60 * 60);
+  await page.getByText(/Retiro en Bodega 2 · .*17 de diciembre a las 5 p\. m\./).waitFor();
+
+  await pay(page);
+  await page.getByText(/fue validado/).waitFor();
+  const whatsapp = new URL(await page.getByRole("link", { name: /WhatsApp \(opcional\)/ }).getAttribute("href"));
+  assert.match(whatsapp.searchParams.get("text"), /17 de diciembre a las 5 p\. m\./);
+});
+
+test("de «Otro día» a «Hoy»: lo que no alcanza se marca en el carrito y no se quita solo", async (t) => {
+  const api = fakeApi();
+  const page = await phone(t, api);
+  await openShop(page);
+  await chooseLater(page, /17 de diciembre/, "5 p. m.");
+  await button(page, "Continuar").click();
+  await addBread(page, "Especial grande", 5);
+  await openCart(page);
+  await button(page, "Cambiar").click();
+  await chooseToday(page);
+  await button(page, "Continuar").click();
+
+  await heading(page, "Tu pedido").waitFor();
+  await page.getByText("Quedan 3 para hoy.").waitFor();
+  assert.equal(JSON.parse(await stored(page, CART_KEY))[0].quantity, 5);
+  assert.equal(await button(page, "Continuar").isDisabled(), true);
+  await button(page, "Dejar 3").click();
+  assert.equal(await button(page, "Continuar").isEnabled(), true);
+});
+
+test("día pico: el retiro es solo en Bodega 2 y el delivery sigue", async (t) => {
+  const api = fakeApi();
+  const page = await phone(t, api);
+  await openShop(page);
+  await chooseLater(page, /24 de diciembre/, "9 a. m.");
+  await page.getByText("Retiras en Bodega 2").waitFor();
+  await page.getByText(/el retiro es solo en Bodega 2/).waitFor();
+  assert.equal(await page.getByRole("radio", { name: /Bodega \d/ }).count(), 0, "no se puede elegir otro local");
+  assert.equal(await page.getByRole("radio", { name: "Delivery" }).isEnabled(), true);
+  await fits(page, "día pico");
+  await placeOrder(page);
+  assert.equal(api.created[0].storeId, "s2");
+  assert.equal(api.created[0].mode, "pickup");
+});
+
+test("si hoy es día pico, el retiro de hoy también es solo en Bodega 2", async (t) => {
+  const api = fakeApi({ home: { peakDates: [TODAY] } });
+  const page = await phone(t, api);
+  await openShop(page);
+  await chooseToday(page);
+  await page.getByText("Retiras en Bodega 2").waitFor();
+  await placeOrder(page);
+  assert.equal(api.created[0].storeId, "s2");
+});
+
+for (const [why, setup, reason] of [
+  ["pasó la hora límite", { home: { sameDayOpen: false } }, "Ya no recibimos pedidos para hoy."],
+  ["no queda pan", { stock: { p1: 0, p2: 0, p3: 0 } }, "Por hoy se agotó el pan."],
+]) {
+  test(`«Hoy» sale desactivado y dice por qué: ${why}`, async (t) => {
+    const page = await phone(t, fakeApi(setup));
+    await openShop(page);
+    await page.getByText(reason).waitFor();
+    assert.equal(await page.getByRole("radio", { name: /^Hoy/ }).isDisabled(), true);
+    assert.equal(await page.getByRole("radio", { name: /^Otro día/ }).isEnabled(), true);
+  });
+}
+
+test("se acaba el pan al apartar: vuelve al carrito con lo que queda y se puede corregir", async (t) => {
+  const api = fakeApi();
+  const page = await phone(t, api);
+  await openShop(page);
+  await chooseToday(page);
+  await button(page, "Continuar").click();
+  await addBread(page, "Especial grande", 3);
+  await openCart(page);
+  await button(page, "Continuar").click();
+  await fillCustomer(page);
+  api.stock.p1 = 1; // Otro cliente se llevó dos.
+  await button(page, "Apartar y pagar").click();
+
+  await heading(page, "Tu pedido").waitFor();
+  await page.getByText("No alcanza el pan para tu pedido.").waitFor();
+  await page.getByText("Queda 1 para hoy.").waitFor();
+  await fits(page, "sin existencias");
+  await button(page, "Dejar 1").click();
+  await button(page, "Continuar").click();
+  await button(page, "Apartar y pagar").click();
+  await paying(page);
+  assert.equal(api.orders.size, 1);
+  assert.equal(api.created.at(-1).items[0].quantity, 1);
+});
+
+for (const code of ["PEAK_DAY_STORE", "HOUR_UNAVAILABLE"]) {
+  test(`si el servidor responde ${code}, vuelve a elegir cuándo y dice por qué`, async (t) => {
+    const api = fakeApi({ rejectOrder: { code, message: "Elige otra opción para ese día." } });
+    const page = await phone(t, api);
+    await openShop(page);
+    await chooseLater(page, /17 de diciembre/, "5 p. m.");
+    await button(page, "Continuar").click();
+    await addBread(page, "Tradicional A");
+    await openCart(page);
+    await button(page, "Continuar").click();
+    await fillCustomer(page);
+    await button(page, "Apartar y pagar").click();
+    await heading(page, "¿Para cuándo lo quieres?").waitFor();
+    await page.getByText("Elige otra opción para ese día.").waitFor();
+    assert.equal(JSON.parse(await stored(page, CART_KEY)).length, 1);
+  });
+}
+
+test("recargar mientras paga sigue con el mismo pedido y no crea otro", async (t) => {
+  const api = fakeApi();
+  const page = await phone(t, api);
+  await openShop(page);
+  await chooseToday(page);
+  await placeOrder(page);
+  await page.reload();
+  await paying(page);
+  await page.getByText(/Pedido PJ-000001/).waitFor();
+  await assertAbout(page, 15 * 60);
+  assert.equal(api.created.length, 1);
+});
+
+test("cambiar el pedido suelta lo apartado y conserva el carrito", async (t) => {
+  const api = fakeApi();
+  const page = await phone(t, api);
+  await openShop(page);
+  await chooseToday(page);
+  await placeOrder(page);
+  await button(page, "Cambiar mi pedido").click();
+  await heading(page, "Tu pedido").waitFor();
+  await button(page, /^Quitar Pan de Jamón Tradicional A/).waitFor();
+  assert.deepEqual(api.discarded, ["tok1"]);
+  assert.equal(await stored(page, PENDING_KEY), null);
+});
+
+test("cambiar el pedido después de recargar también conserva el carrito", async (t) => {
+  const api = fakeApi();
+  const page = await phone(t, api);
+  await openShop(page);
+  await chooseToday(page);
+  await placeOrder(page);
+  await page.reload();
+  await paying(page);
+  await button(page, "Cambiar mi pedido").click();
+  await heading(page, "¿Para cuándo lo quieres?").waitFor();
+  await chooseToday(page);
+  await button(page, "Continuar").click();
+  await heading(page, "Tu pedido").waitFor();
+  assert.equal(await button(page, /^Quitar Pan/).count(), 1);
+});
+
+for (const [clock, clockSkewMs] of [
+  ["3 horas adelantado", 3 * 3_600_000],
+  ["3 horas atrasado", -3 * 3_600_000],
+]) {
+  test(`con el reloj del teléfono ${clock} el plazo es el del servidor`, async (t) => {
+    const api = fakeApi();
+    const page = await phone(t, api, { clockSkewMs });
+    await openShop(page);
+    await chooseToday(page);
+    await placeOrder(page);
+    await assertAbout(page, 15 * 60);
+  });
+}
+
+test("al vencer dice «No transfieras» y deja pedir de nuevo con el carrito intacto", async (t) => {
+  const api = fakeApi({ ttl: 4 });
+  const page = await phone(t, api);
+  await openShop(page);
+  await chooseToday(page);
+  await placeOrder(page);
+  await heading(page, "Se acabó el tiempo").waitFor();
+  await page.getByText("No transfieras.").waitFor();
+  const help = new URL(await page.getByRole("link", { name: /Si ya pagaste/ }).getAttribute("href"));
+  assert.equal(help.hostname, "wa.me");
+  assert.match(help.searchParams.get("text"), /PJ-000001/);
+  assert.equal(await page.getByLabel("Referencia del pago").count(), 0);
+  await fits(page, "vencido");
+
+  await button(page, "Hacer otro pedido").click();
+  await heading(page, "¿Para cuándo lo quieres?").waitFor();
+  await button(page, "Continuar").click();
+  await heading(page, "Tu pedido").waitFor();
+  assert.equal(await button(page, /^Quitar Pan de Jamón Tradicional A/).count(), 1);
+});
+
+test("si vence con la página cerrada, al volver lo dice", async (t) => {
+  const api = fakeApi();
+  const page = await phone(t, api);
+  await openShop(page);
+  await chooseToday(page);
+  await placeOrder(page);
+  api.orders.get("tok1").expiresAt = Date.now() - 1_000;
+  await page.reload();
+  await heading(page, "Se acabó el tiempo").waitFor();
+  await page.getByText("No transfieras.").waitFor();
+  assert.equal(JSON.parse(await stored(page, CART_KEY)).length, 1);
+});
+
+test("si el plazo vence justo al registrar el pago, no lo da por pagado", async (t) => {
+  const api = fakeApi();
+  const page = await phone(t, api);
+  await openShop(page);
+  await chooseToday(page);
+  await placeOrder(page);
+  api.orders.get("tok1").expiresAt = Date.now() - 1_000;
+  await pay(page);
+  await heading(page, "Se acabó el tiempo").waitFor();
+});
+
+test("el último minuto se anuncia una sola vez, no cada segundo", async (t) => {
+  const api = fakeApi({ ttl: 63 });
+  const page = await phone(t, api);
+  await openShop(page);
+  await chooseToday(page);
+  await placeOrder(page);
+  await page.evaluate(() => {
+    const status = document.querySelector('[role="timer"]').parentElement.querySelector('[role="status"]');
+    window.announcements = [];
+    new MutationObserver(() => window.announcements.push(status.textContent)).observe(status, { childList: true, characterData: true, subtree: true });
+  });
+  await page.waitForFunction(() => window.announcements.length > 0);
+  await page.waitForTimeout(3_500);
+  assert.deepEqual(await page.evaluate(() => window.announcements), ["Queda menos de un minuto para registrar tu pago."]);
+  assert.equal(await page.getByRole("timer").getAttribute("aria-live"), "off");
+});
+
+test("se paga desde el enlace del pedido, y ese teléfono queda sin carrito ni pedido pendiente", async (t) => {
+  const api = fakeApi();
+  const page = await phone(t, api);
+  await openShop(page);
+  await chooseToday(page);
+  await placeOrder(page);
+  await page.goto(`${origin}/pan-de-jamon/pedido/tok1`);
+  await paying(page);
+  await assertAbout(page, 15 * 60);
+  await page.getByText("04120000000").waitFor();
+  await fits(page, "enlace");
+  await pay(page);
+  await heading(page, "Estamos verificando tu pago").waitFor();
+  assert.equal(api.reported.length, 1);
+  assert.equal(api.created.length, 1);
+  assert.equal(JSON.parse((await stored(page, CART_KEY)) ?? "[]").length, 0);
+  assert.equal(await stored(page, PENDING_KEY), null);
+});
+
+test("el enlace de un pedido vencido dice «No transfieras» y no muestra la cuenta", async (t) => {
+  const api = fakeApi();
+  const page = await phone(t, api);
+  await openShop(page);
+  await chooseToday(page);
+  await placeOrder(page);
+  api.orders.get("tok1").expiresAt = Date.now() + 5_000;
+
+  const other = await phone(t, api); // El mismo enlace en otro teléfono.
+  await other.goto(`${origin}/pan-de-jamon/pedido/tok1`);
+  await paying(other);
+  await heading(other, "Se acabó el tiempo").waitFor();
+  await other.getByText("No transfieras.").waitFor();
+  assert.equal(await other.getByText("04120000000").count(), 0);
+  await fits(other, "enlace vencido");
+});
+
+test("un doble toque en «Apartar y pagar» aparta un solo pedido", async (t) => {
+  const api = fakeApi({ delay: 600 });
+  const page = await phone(t, api);
+  await openShop(page);
+  await chooseToday(page);
+  await button(page, "Continuar").click();
+  await addBread(page, "Tradicional A");
+  await openCart(page);
+  await button(page, "Continuar").click();
+  await fillCustomer(page);
+  await button(page, "Apartar y pagar").dblclick();
+  await paying(page);
+  assert.equal(api.created.length, 1);
+});
+
+test("un doble toque en «Ya pagué» registra el pago una vez", async (t) => {
+  const api = fakeApi({ delay: 600 });
+  const page = await phone(t, api);
+  await openShop(page);
+  await chooseToday(page);
+  await placeOrder(page);
+  await page.getByLabel("Referencia del pago").fill("123456");
+  await choose(page, "banco-emisor", "Banesco");
+  await button(page, /^Ya pagué/).dblclick();
+  await page.getByText(/fue validado/).waitFor();
+  assert.equal(api.reported.length, 1);
+});
+
+test("la referencia exige 6 números y el banco antes de registrar el pago", async (t) => {
+  const api = fakeApi();
+  const page = await phone(t, api);
+  await openShop(page);
+  await chooseToday(page);
+  await placeOrder(page);
+  const submit = button(page, /^Ya pagué/);
+  for (const reference of ["", "12345", "1234 5", "12345a"]) {
+    await page.getByLabel("Referencia del pago").fill(reference);
+    await submit.click();
+    await page.getByText(/solo números, al menos 6/).waitFor();
+  }
+  await page.getByLabel("Referencia del pago").fill("123456");
+  await submit.click();
+  await page.getByText("Elige el banco desde el que pagaste.").waitFor();
+  assert.equal(api.reported.length, 0);
+  await choose(page, "banco-emisor", "Banesco");
+  await submit.click();
+  await page.getByText(/fue validado/).waitFor();
+  assert.equal(api.reported[0].paymentReference, "123456");
+});
+
+test("si el pago se registró pero se perdió la respuesta, al recargar no invita a pagar otra vez", async (t) => {
+  const api = fakeApi({ loseReportResponse: true });
+  const page = await phone(t, api);
+  await openShop(page);
+  await chooseToday(page);
+  await placeOrder(page);
+  await pay(page);
+  await page.getByText(/no vuelvas a transferir/).waitFor();
+  assert.equal(api.orders.get("tok1").paid, true);
+  await page.reload();
+  // El pago quedó registrado: el carrito se vacía al registrarlo, no al apartar.
+  await page.waitForFunction((key) => localStorage.getItem(key) === null, PENDING_KEY);
+  await page.waitForTimeout(1_000);
+  assert.equal(JSON.parse((await stored(page, CART_KEY)) ?? "[]").length, 0, "el carrito sigue lleno con el pedido ya pagado");
+});
