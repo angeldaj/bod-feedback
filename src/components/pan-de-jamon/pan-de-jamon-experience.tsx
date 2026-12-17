@@ -19,87 +19,134 @@ import {
   fetchHamBreadHome,
   fetchHamBreadOrder,
   fetchHamBreadProducts,
-  type HamBreadCreatedOrder,
   type HamBreadHome,
   type PublicHamBreadOrder,
 } from "@/lib/pan-de-jamon-api";
 import { useCart, type CartItem } from "@/components/pedidos/use-cart";
-import { buildWhatsappMessage, whatsappUrl, type OrderSummary } from "@/components/pedidos/format";
+import { buildWhatsappMessage, whatsappUrl } from "@/components/pedidos/format";
 import { ProductDialog, type DialogTarget } from "@/components/pedidos/product-dialog";
 import { CartBar } from "@/components/pedidos/cart-bar";
 import { CartView } from "@/components/pedidos/cart-view";
 import { CheckoutForm, initialCheckout, type CheckoutData } from "@/components/pedidos/checkout-form";
-import { PaymentView } from "@/components/pedidos/payment-view";
 import { cls } from "@/components/pedidos/shared";
 import {
   CustomerIdField,
   customerIdDigits,
   customerIdError,
-  DeliveryDateField,
-  formatDeliveryDate,
-  PayerFields,
 } from "./ham-bread-fields";
 import { BreadDialogMedia, BreadThumb } from "./bread-media";
 import { ChristmasCatalog } from "./christmas-catalog";
+import { HamBreadPayment } from "./ham-bread-payment";
+import { OrderGone } from "./order-gone";
+import {
+  CART_KEY,
+  clearPending,
+  payableFromCreated,
+  payableFromPublic,
+  readPending,
+  savePending,
+  type PayableOrder,
+  type PlacedOrder,
+} from "./payable-order";
 import { PaymentSearch, type PaymentSearchResult } from "./payment-search";
 import { PickupPass } from "./pickup-pass";
 import { ClubAuthSheet, type ClubPrefill } from "./club-auth-sheet";
 import { ClubChoice } from "./club-choice";
 import { SaveToClub } from "./save-to-club";
+import { formatDeliverySlot, INITIAL_WHEN, maxForToday, pickupStoresFor, slotOf, todayBlockedReason, type When } from "./when";
+import { WhenStep, WhenSummary } from "./when-step";
 import { useMember } from "@/lib/member-session";
 import type { Member } from "@/lib/loyalty-api";
 import { nationalDigits } from "@/lib/phone-ve";
 import "./navidad.css";
 
 /**
+ * `cuando`: día, hora y modalidad, lo primero (la-bodega-api spec 196); `pago`:
+ * el pedido ya está apartado y corre el plazo; `vencido`: se acabó sin pagar.
  * `buscando`: espera del pago (spec 193); `validado`: el sistema lo encontró;
  * `enviado`: no apareció a tiempo o lo revisará una persona → WhatsApp.
  */
-type Step = "catalogo" | "carrito" | "datos" | "pago" | "buscando" | "validado" | "enviado";
+type Step = "cuando" | "catalogo" | "carrito" | "datos" | "pago" | "vencido" | "buscando" | "validado" | "enviado";
 
 type StoreData = { products: Product[]; zones: DeliveryZone[]; payment: PaymentInfo | null };
 
 const EMPTY: StoreData = { products: [], zones: [], payment: null };
-const MIN_REFERENCE_DIGITS = 6;
+/** Para otro día no hay tope comercial; esto solo acota el contador. */
+const MAX_BREADS = 999;
+
+/**
+ * Pedido de una visita anterior: se puede pagar, venció, o su pago quedó
+ * registrado y este dispositivo no se enteró (se perdió la respuesta o se pagó
+ * desde otro). `null` si no hay nada que seguir.
+ */
+type Resumed = { placed: PlacedOrder; payable: PayableOrder | null; reported: PublicHamBreadOrder | null };
+
+async function resumePending(): Promise<Resumed | null> {
+  const placed = readPending();
+  if (!placed) return null;
+  const order = await fetchHamBreadOrder(placed.token).catch((error) => {
+    if (error instanceof PedidosApiError && error.status === 404) return null;
+    throw error;
+  });
+  const payable = order && payableFromPublic(placed.token, order);
+  if (payable) return { placed, payable, reported: null };
+  clearPending();
+  if (!order || order.status === "cancelled") return null;
+  return { placed, payable: null, reported: order.status === "expired" ? null : order };
+}
 
 async function loadStoreData(id: string): Promise<StoreData> {
   const [products, zones, payment] = await Promise.all([fetchHamBreadProducts(id), fetchDeliveryZones(id), fetchPaymentInfo(id)]);
   return { products, zones, payment };
 }
 
-/** Tienda de pan de jamón: el flujo de `/pedidos` con fecha de entrega y pago obligatorio. */
+/** Tienda de pan de jamón: primero para cuándo, luego los panes; se aparta y se paga dentro de un plazo. */
 export function PanDeJamonExperience() {
   const reduce = useReducedMotion();
   const [home, setHome] = useState<HamBreadHome | null>(null);
   const [pickupStoreId, setPickupStoreId] = useState<string | null>(null);
   const [checkout, setCheckout] = useState<CheckoutData>(initialCheckout);
+  const [when, setWhen] = useState<When>(INITIAL_WHEN);
+  const slot = home && slotOf(when, home);
+  const forToday = when.kind === "today";
   const stores = home?.stores;
   // Igual que en pedidos: el delivery sale del local que lo hace.
   const deliveryStore = stores?.find((s) => s.deliveryEnabled) ?? null;
-  const pickupStores = useMemo(() => stores?.filter((s) => s.pickupEnabled) ?? [], [stores]);
-  const pickupStore = pickupStores.find((s) => s.id === pickupStoreId) ?? null;
+  const { stores: pickupStores, peak } = useMemo(
+    () => (home ? pickupStoresFor(home, slot?.date ?? null) : { stores: [], peak: false }),
+    [home, slot?.date],
+  );
+  // En día pico hay un solo local: se usa ese sin perder el que había elegido.
+  const pickupStore = pickupStores.find((s) => s.id === pickupStoreId) ?? (pickupStores.length === 1 ? pickupStores[0] : null);
   const store = checkout.mode === "delivery" ? deliveryStore : pickupStore;
   const storeId = store?.id ?? null;
-  const cart = useCart({ storageKey: "labodega-pan-de-jamon" });
-  const [step, setStep] = useState<Step>("catalogo");
+  const cart = useCart({ storageKey: CART_KEY, maxQty: MAX_BREADS });
+  const { clear: clearCart } = cart;
+  const [step, setStep] = useState<Step>("cuando");
   const [loaded, setLoaded] = useState<Record<string, StoreData>>({});
   const data = (storeId && loaded[storeId]) || EMPTY;
   const loading = !storeId || !loaded[storeId];
+  // Para hoy solo hay lo que queda en el horno.
+  const products = useMemo(
+    () => (forToday ? data.products.map((p) => ({ ...p, soldOut: maxForToday(p) === 0 })) : data.products),
+    [data.products, forToday],
+  );
   const [loadError, setLoadError] = useState(false);
-  const [date, setDate] = useState("");
-  const [dateError, setDateError] = useState<string | null>(null);
+  /** A dónde se vuelve después de «Cambiar» y por qué se volvió a elegir. */
+  const [whenReturn, setWhenReturn] = useState<Step>("catalogo");
+  const [whenNotice, setWhenNotice] = useState<string | null>(null);
+  const [cartNotice, setCartNotice] = useState<string | null>(null);
   const [reference, setReference] = useState("");
-  const [payerBank, setPayerBank] = useState("");
-  const [payerPhone, setPayerPhone] = useState("");
   const [customerIdType, setCustomerIdType] = useState<"V" | "E">("V");
   const [customerIdNumber, setCustomerIdNumber] = useState("");
   const [customerIdProblem, setCustomerIdProblem] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
-  const [created, setCreated] = useState<HamBreadCreatedOrder | null>(null);
+  const [placed, setPlaced] = useState<PlacedOrder | null>(null);
+  const [payable, setPayable] = useState<PayableOrder | null>(null);
+  const [goneReason, setGoneReason] = useState<"expired" | "cancelled">("expired");
   const [verifiedOrder, setVerifiedOrder] = useState<PublicHamBreadOrder | null>(null);
   const [searchOutcome, setSearchOutcome] = useState<"review" | "timeout" | null>(null);
-  const [sentItems, setSentItems] = useState<CartItem[]>([]);
   const [dialog, setDialog] = useState<{ target: DialogTarget; product?: Product; line?: CartItem } | null>(null);
   // Spec 194: comprar con la cuenta de Bodega Club.
   const session = useMember();
@@ -141,10 +188,21 @@ export function PanDeJamonExperience() {
 
   useEffect(() => {
     let alive = true;
-    fetchHamBreadHome()
-      .then((next) => {
+    Promise.all([fetchHamBreadHome(), resumePending()])
+      .then(([next, resumed]) => {
         if (!alive) return;
         setHome(next);
+        if (resumed) {
+          setPlaced(resumed.placed);
+          setPayable(resumed.payable);
+          if (resumed.reported) {
+            const verified = resumed.reported.payment === "verified";
+            setReference(resumed.placed.reference ?? "");
+            setVerifiedOrder(verified ? resumed.reported : null);
+            clearCart();
+            setStep(verified ? "validado" : "buscando");
+          } else setStep(resumed.payable ? "pago" : "vencido");
+        }
         setPickupStoreId(next.stores.find((s) => s.pickupEnabled)?.id ?? null);
         if (!next.stores.some((s) => s.deliveryEnabled)) setCheckout((current) => ({ ...current, mode: "retiro" }));
       })
@@ -154,7 +212,7 @@ export function PanDeJamonExperience() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [clearCart]);
 
   useEffect(() => {
     if (!storeId || !loading) return;
@@ -183,34 +241,10 @@ export function PanDeJamonExperience() {
 
   const unavailable = useMemo(() => {
     if (loading) return new Set<string>();
-    const orderable = new Set(data.products.filter((p) => !p.soldOut).map((p) => p.id));
+    const orderable = new Set(products.filter((p) => !p.soldOut).map((p) => p.id));
     return new Set(cart.items.map((i) => i.productId).filter((id) => !orderable.has(id)));
-  }, [cart.items, data.products, loading]);
-
-  const order = useMemo<Omit<OrderSummary, "reference">>(() => {
-    const zone = data.zones.find((z) => z.id === checkout.zoneId);
-    const deliveryFee = checkout.mode === "delivery" ? (zone?.price ?? 0) : 0;
-    const rate = data.payment?.rate ?? 0;
-    const total = cart.subtotal + deliveryFee;
-    return {
-      code: created?.code,
-      name: checkout.name.trim(),
-      phone: checkout.phone.trim(),
-      mode: checkout.mode,
-      zone,
-      address: checkout.address.trim(),
-      store: { name: store?.name ?? "", address: store?.address ?? "" },
-      items: created ? sentItems : cart.items,
-      subtotal: created?.subtotalUsd ?? cart.subtotal,
-      deliveryFee: created?.deliveryFeeUsd ?? deliveryFee,
-      total: created?.totalUsd ?? total,
-      totalBs: created?.totalBs ?? Math.round(total * rate * 100) / 100,
-      rate: created?.rate ?? rate,
-      deliveryDate: date ? formatDeliveryDate(date) : undefined,
-    };
-  }, [checkout, data, cart.items, cart.subtotal, store, created, sentItems, date]);
-
-  const openProduct = (product: Product) => setDialog({ product, target: { ...product, quantity: 1, note: "", editing: false } });
+  }, [cart.items, products, loading]);
+  const limits = useMemo(() => (forToday ? new Map(products.map((p) => [p.id, maxForToday(p)])) : undefined), [forToday, products]);
 
   const openLine = (line: CartItem) => {
     const product = data.products.find((p) => p.id === line.productId);
@@ -234,80 +268,146 @@ export function PanDeJamonExperience() {
     setDialog(null);
   };
 
-  const confirmOrder = async () => {
-    if (!store) return;
-    const digits = reference.replace(/\s/g, "");
-    if (!/^\d+$/.test(digits) || digits.length < MIN_REFERENCE_DIGITS) {
-      setSubmitError(`Escribe la referencia del pago: solo números, al menos ${MIN_REFERENCE_DIGITS}.`);
-      return;
-    }
-    if (!payerBank) {
-      setSubmitError("Elige el banco desde el que pagaste.");
-      return;
-    }
+  const openProduct = (product: Product) => {
+    const line = cart.items.find((item) => item.productId === product.id);
+    // Ya tiene todos los que quedan: se abre su línea en vez de ofrecer más.
+    if (line && forToday && line.quantity >= maxForToday(product)) openLine(line);
+    else setDialog({ product, target: { ...product, quantity: 1, note: "", editing: false } });
+  };
+
+  /** Cuántos admite el diálogo: los que quedan, menos los que ya están en el carrito. */
+  const dialogMax = (() => {
+    const id = dialog?.line?.productId ?? dialog?.product?.id;
+    const limit = (id ? limits?.get(id) : undefined) ?? MAX_BREADS;
+    const inCart = dialog?.product ? (cart.items.find((item) => item.productId === id)?.quantity ?? 0) : 0;
+    return Math.max(1, limit - inCart);
+  })();
+
+  /** Vuelve a pedir catálogo y temporada: el stock y las fechas cambian solos. */
+  const refreshShop = async () => {
+    const id = storeId;
+    const [nextHome, next] = await Promise.all([fetchHamBreadHome(), id ? loadStoreData(id) : null]);
+    setHome(nextHome);
+    if (id && next) setLoaded((current) => ({ ...current, [id]: next }));
+    return nextHome;
+  };
+
+  const changeWhen = (next: When) => {
+    setWhen(next);
+    setWhenNotice(null);
+  };
+
+  const openWhen = (from: Step, notice: string | null = null) => {
+    setWhenReturn(from === "carrito" || from === "datos" ? from : "catalogo");
+    setWhenNotice(notice);
+    go("cuando");
+  };
+
+  const openCart = () => {
+    setCartNotice(null);
+    // Para hoy se vende lo que hay: se mira de nuevo antes de revisar el carrito.
+    if (forToday) void refreshShop().catch(() => undefined);
+    go("carrito");
+  };
+
+  /** Aparta el pedido (la-bodega-api spec 196); el pago se registra en el paso siguiente. */
+  const placeOrder = async () => {
+    if (!store || !slot) return;
     setSubmitting(true);
     setSubmitError(null);
+    const items = cart.items;
     try {
-      let result = await createHamBreadOrder({
+      const created = await createHamBreadOrder({
         storeId: store.id,
         mode: checkout.mode === "delivery" ? "delivery" : "pickup",
         customerName: checkout.name.trim(),
         customerPhone: checkout.phone.trim(),
         zoneId: checkout.mode === "delivery" ? checkout.zoneId : undefined,
         address: checkout.mode === "delivery" ? checkout.address.trim() : undefined,
-        scheduledDate: date,
-        paymentReference: digits,
-        payerBank,
-        payerPhone: payerPhone.trim() || undefined,
+        scheduledDate: slot.date,
+        scheduledHour: slot.hour ?? undefined,
         customerIdType,
         customerIdNumber: customerIdDigits(customerIdNumber),
-        items: cart.items.map((i) => ({ productId: i.productId, quantity: i.quantity, note: i.note || undefined })),
+        items: items.map((i) => ({ productId: i.productId, quantity: i.quantity, note: i.note || undefined })),
       }, member ? session.accessToken : null);
+      let ownedByMember = created.ownedByMember;
       // El token pudo vencer: se creó como invitado y se reclama con la sesión renovada.
-      if (member && !result.ownedByMember) {
-        const token = result.token;
-        const claimed = await session
-          .authedRequest((accessToken) => claimHamBreadOrder(token, accessToken))
+      if (member && !ownedByMember) {
+        ownedByMember = await session
+          .authedRequest((accessToken) => claimHamBreadOrder(created.token, accessToken))
           .then(() => true)
           .catch(() => false);
-        if (claimed) result = { ...result, ownedByMember: true };
       }
-      setSentItems(cart.items);
-      setCreated(result);
-      cart.clear();
-      // Spec 193: si el aviso del banco ya había llegado, quedó validado al crear.
-      if (result.paymentVerified) {
-        const verified = await fetchHamBreadOrder(result.token).catch(() => null);
-        if (verified) {
-          setVerifiedOrder(verified);
-          go("validado");
-          return;
-        }
-      }
-      go("buscando");
+      const zone = data.zones.find((z) => z.id === checkout.zoneId);
+      const next: PlacedOrder = {
+        token: created.token,
+        code: created.code,
+        orderUrl: created.orderUrl,
+        ownedByMember,
+        whatsapp: data.payment?.whatsapp || store.whatsapp,
+        summary: {
+          code: created.code,
+          name: checkout.name.trim(),
+          phone: checkout.phone.trim(),
+          mode: checkout.mode,
+          zone,
+          address: checkout.address.trim(),
+          store: { name: store.name, address: store.address },
+          items,
+          subtotal: created.subtotalUsd,
+          deliveryFee: created.deliveryFeeUsd,
+          total: created.totalUsd,
+          totalBs: created.totalBs,
+          rate: created.rate,
+          deliveryDate: formatDeliverySlot(slot.date, slot.hour),
+        },
+      };
+      savePending(next);
+      setPlaced(next);
+      setPayable(
+        payableFromCreated(
+          created,
+          {
+            mode: checkout.mode === "delivery" ? "delivery" : "pickup",
+            storeName: store.name,
+            zoneName: zone?.name ?? null,
+            scheduledDate: slot.date,
+            scheduledHour: slot.hour,
+          },
+          items.map(({ name, quantity }) => ({ name, quantity })),
+        ),
+      );
+      go("pago");
     } catch (error) {
-      if (error instanceof PedidosApiError && error.status === 409) {
-        // Se agotó algo o se cerró la fecha mientras pagabas: se refresca todo.
-        setSubmitError(`${error.message} Ya pagaste: no vuelvas a transferir, revisa tu pedido.`);
-        const id = store.id;
-        await Promise.all([fetchHamBreadHome(), loadStoreData(id)])
-          .then(([nextHome, next]) => {
-            setHome(nextHome);
-            if (!nextHome.dates.includes(date)) setDate("");
-            setLoaded((current) => ({ ...current, [id]: next }));
-          })
-          .catch(() => undefined);
-        setTimeout(() => go("carrito"), 3500);
-      } else {
-        setSubmitError(
-          error instanceof PedidosApiError && error.status < 500
-            ? error.message
-            : "No pudimos registrar tu pedido. Revisa tu conexión e intenta de nuevo; no vuelvas a transferir.",
-        );
-      }
+      if (!(error instanceof PedidosApiError) || error.status >= 500) {
+        setSubmitError("No pudimos registrar tu pedido. Revisa tu conexión e intenta de nuevo.");
+      } else if (error.status === 409) {
+        // Se agotó algo o cambió el calendario: se muestra lo vigente donde se corrige.
+        const nextHome = await refreshShop().catch(() => null);
+        if (error.code === "STOCK_INSUFFICIENT") {
+          setCartNotice(error.message);
+          go("carrito");
+        } else if (
+          error.code === "PEAK_DAY_STORE" ||
+          error.code === "HOUR_UNAVAILABLE" ||
+          (nextHome && !nextHome.dates.includes(slot.date))
+        ) {
+          openWhen("datos", error.message);
+        } else setSubmitError(error.message);
+      } else setSubmitError(error.message);
     } finally {
       setSubmitting(false);
     }
+  };
+
+  const paymentReported = (reported: PublicHamBreadOrder, paidReference: string) => {
+    setReference(paidReference);
+    clearPending();
+    cart.clear();
+    if (reported.payment === "verified") {
+      setVerifiedOrder(reported);
+      go("validado");
+    } else go("buscando");
   };
 
   const finishSearch = (result: PaymentSearchResult) => {
@@ -322,21 +422,24 @@ export function PanDeJamonExperience() {
 
   const startOver = () => {
     setReference("");
-    setCreated(null);
+    setPlaced(null);
+    setPayable(null);
     setVerifiedOrder(null);
     setSearchOutcome(null);
-    setSentItems([]);
     setSubmitError(null);
-    go("catalogo");
+    void refreshShop().catch(() => undefined);
+    openWhen(cart.count > 0 ? "carrito" : "catalogo");
   };
 
-  const whatsappHref = data.payment
-    ? whatsappUrl(data.payment.whatsapp || store?.whatsapp || "", buildWhatsappMessage({ ...order, reference }))
-    : "#";
+  const whatsappHref = placed ? whatsappUrl(placed.whatsapp, buildWhatsappMessage({ ...placed.summary, reference })) : "#";
+  const deliveryDate = placed?.summary.deliveryDate ?? "";
 
   // Cerrada la temporada, el pedido ya enviado se sigue mostrando.
-  const placed = step === "buscando" || step === "validado" || step === "enviado";
   const closed = home !== null && !placed && (!home.open || home.stores.length === 0);
+
+  const whenSummary = slot && (
+    <WhenSummary slot={slot} mode={checkout.mode} store={pickupStore} onChange={() => openWhen(step)} />
+  );
 
   return (
     <MotionConfig reducedMotion="user">
@@ -352,17 +455,6 @@ export function PanDeJamonExperience() {
         ) : closed ? (
           <div className="flex flex-col items-center gap-4 py-24 text-center text-[17px] text-body">
             <p>Por ahora no estamos recibiendo pedidos de pan de jamón. Vuelve pronto.</p>
-            {/* Se cerró mientras pagaba: no puede quedarse sin saber qué hacer con su pago. */}
-            {submitError && data.payment && (
-              <a
-                href={whatsappUrl(data.payment.whatsapp, `Hola, hice un pago móvil para un pan de jamón y no pude registrar el pedido. Ref: ${reference}`)}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="font-semibold text-gold underline underline-offset-4"
-              >
-                Si ya transferiste, escríbenos por WhatsApp
-              </a>
-            )}
           </div>
         ) : (
           <AnimatePresence mode="wait" initial={false}>
@@ -374,14 +466,43 @@ export function PanDeJamonExperience() {
               transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
               className={step === "catalogo" ? undefined : "mx-auto w-full max-w-[960px]"}
             >
+              {step === "cuando" &&
+                (home ? (
+                  <WhenStep
+                    home={home}
+                    when={when}
+                    onWhen={changeWhen}
+                    todayBlocked={todayBlockedReason(home, data.products)}
+                    mode={checkout.mode}
+                    onMode={(mode) => setCheckout((current) => ({ ...current, mode }))}
+                    canDeliver={!!deliveryStore}
+                    pickupStores={pickupStores}
+                    pickupStore={pickupStore}
+                    onPickupStore={setPickupStoreId}
+                    peak={peak}
+                    notice={whenNotice}
+                    onContinue={() => {
+                      setWhenNotice(null);
+                      setSubmitError(null);
+                      go(whenReturn);
+                    }}
+                  />
+                ) : (
+                  <div className="mx-auto mt-10 flex max-w-[560px] flex-col gap-4" role="status" aria-label="Cargando la tienda">
+                    <div className="h-16 animate-pulse rounded-[18px] bg-[rgba(247,242,231,0.05)]" />
+                    <div className="h-32 animate-pulse rounded-[22px] bg-[rgba(247,242,231,0.05)]" />
+                  </div>
+                ))}
               {step === "catalogo" && (
                 <ChristmasCatalog
-                  products={data.products}
+                  products={products}
+                  forToday={forToday}
+                  summary={whenSummary}
                   cart={cart.items}
                   cartCount={cart.count}
                   loading={loading}
                   onSelect={openProduct}
-                  onOpenCart={() => go("carrito")}
+                  onOpenCart={openCart}
                 />
               )}
               {step === "carrito" && (
@@ -389,6 +510,18 @@ export function PanDeJamonExperience() {
                   items={cart.items}
                   subtotal={cart.subtotal}
                   unavailable={unavailable}
+                  maxQty={MAX_BREADS}
+                  limits={limits}
+                  notice={
+                    <>
+                      {whenSummary}
+                      {cartNotice && (
+                        <p role="alert" className="m-0 rounded-[16px] border border-coral px-4 py-3 text-[16px] leading-snug text-cream">
+                          {cartNotice}
+                        </p>
+                      )}
+                    </>
+                  }
                   onBack={() => go("catalogo")}
                   onEdit={openLine}
                   onQuantity={(item, q) => cart.update(item.lineId, q, item.note)}
@@ -407,24 +540,30 @@ export function PanDeJamonExperience() {
                   pickupStore={pickupStore}
                   onPickupStore={setPickupStoreId}
                   loading={loading}
+                  modeChosen
                   unavailableCount={cart.items.filter((i) => unavailable.has(i.productId)).length}
                   onBack={() => go("carrito")}
-                  onContinue={() => go("pago")}
+                  onContinue={() => void placeOrder()}
+                  submitLabel="Apartar y pagar"
+                  submitting={submitting}
+                  error={submitError}
                   intro={
-                    <ClubChoice
-                      member={member}
-                      loading={session.loading}
-                      guest={guestChosen}
-                      onClub={() => setClubOpen(true)}
-                      onGuest={() => setGuestChosen(true)}
-                      onSignOut={signOut}
-                    />
+                    <>
+                      {whenSummary}
+                      <ClubChoice
+                        member={member}
+                        loading={session.loading}
+                        guest={guestChosen}
+                        onClub={() => setClubOpen(true)}
+                        onGuest={() => setGuestChosen(true)}
+                        onSignOut={signOut}
+                      />
+                    </>
                   }
                   validateExtra={() => {
-                    setDateError(date ? null : "Elige la fecha de entrega.");
                     const idProblem = customerIdError(customerIdNumber);
                     setCustomerIdProblem(idProblem);
-                    return !!date && !idProblem;
+                    return !idProblem;
                   }}
                 >
                   <CustomerIdField
@@ -437,37 +576,38 @@ export function PanDeJamonExperience() {
                     }}
                     error={customerIdProblem}
                   />
-                  <DeliveryDateField
-                    dates={home.dates}
-                    value={date}
-                    onChange={(value) => {
-                      setDate(value);
-                      setDateError(null);
-                    }}
-                    error={dateError}
-                  />
                 </CheckoutForm>
               )}
-              {step === "pago" && data.payment && (
-                <PaymentView
-                  order={order}
-                  payment={data.payment}
-                  reference={reference}
-                  onReference={setReference}
-                  referenceLabel="Referencia del pago"
-                  referencePlaceholder="Al menos los últimos 6 dígitos"
-                  requiresAccount
-                  exactAmountNotice
-                  onBack={() => go("datos")}
-                  onConfirm={() => void confirmOrder()}
-                  submitting={submitting}
-                  error={submitError}
-                >
-                  <PayerFields bank={payerBank} onBank={setPayerBank} phone={payerPhone} onPhone={setPayerPhone} />
-                </PaymentView>
+              {step === "pago" && payable && (
+                <HamBreadPayment
+                  key={payable.token}
+                  order={payable}
+                  onReported={paymentReported}
+                  onGone={(reason) => {
+                    clearPending();
+                    setGoneReason(reason);
+                    go("vencido");
+                  }}
+                  onChangeOrder={() => {
+                    clearPending();
+                    setPlaced(null);
+                    setPayable(null);
+                    void refreshShop().catch(() => undefined);
+                    // Al recargar se pierde el día elegido, no el carrito.
+                    if (slot) go("carrito");
+                    else openWhen("carrito");
+                  }}
+                />
               )}
-              {step === "buscando" && created && <PaymentSearch token={created.token} onDone={finishSearch} />}
-              {step === "validado" && created && verifiedOrder && (
+              {step === "vencido" && placed && (
+                <OrderGone reason={goneReason} code={placed.code} whatsapp={placed.whatsapp || null}>
+                  <Button variant="pop" size="popLg" className="w-full max-w-[360px]" onClick={startOver}>
+                    Hacer otro pedido
+                  </Button>
+                </OrderGone>
+              )}
+              {step === "buscando" && placed && <PaymentSearch token={placed.token} onDone={finishSearch} />}
+              {step === "validado" && placed && verifiedOrder && (
                 <div className="flex flex-col items-center gap-5 pt-16 text-center">
                   <motion.span
                     className="text-gold"
@@ -477,13 +617,13 @@ export function PanDeJamonExperience() {
                   >
                     <CheckCircle2 size={64} strokeWidth={1.5} />
                   </motion.span>
-                  <span className={cls.eyebrow}>Pedido {created.code}</span>
+                  <span className={cls.eyebrow}>Pedido {placed.code}</span>
                   <h1 className={cls.title}>¡Tu pago fue validado en el sistema!</h1>
-                  {created.ownedByMember ? (
+                  {placed.ownedByMember ? (
                     <p className="max-w-[36ch] text-[17px] leading-relaxed text-body">
                       {verifiedOrder.mode === "delivery"
-                        ? `Tu pan de jamón llega el ${order.deliveryDate}${verifiedOrder.zoneName ? ` a ${verifiedOrder.zoneName}` : ""}. Sigue tu pedido desde Bodega Club.`
-                        : `Tu pase de retiro ya está en tu Wallet de Bodega Club. Muéstralo en caja el ${order.deliveryDate}.`}
+                        ? `Tu pan de jamón llega el ${deliveryDate}${verifiedOrder.zoneName ? ` a ${verifiedOrder.zoneName}` : ""}. Sigue tu pedido desde Bodega Club.`
+                        : `Tu pase de retiro ya está en tu Wallet de Bodega Club. Muéstralo en caja el ${deliveryDate}.`}
                     </p>
                   ) : verifiedOrder.qr ? (
                     <>
@@ -495,12 +635,12 @@ export function PanDeJamonExperience() {
                   ) : (
                     <p className="max-w-[36ch] text-[17px] leading-relaxed text-body">
                       {verifiedOrder.mode === "delivery"
-                        ? `Tu pan de jamón llega el ${order.deliveryDate}${verifiedOrder.zoneName ? ` a ${verifiedOrder.zoneName}` : ""}.`
-                        : `Tu pedido está confirmado para el ${order.deliveryDate}.`}
+                        ? `Tu pan de jamón llega el ${deliveryDate}${verifiedOrder.zoneName ? ` a ${verifiedOrder.zoneName}` : ""}.`
+                        : `Tu pedido está confirmado para el ${deliveryDate}.`}
                     </p>
                   )}
                   <div className="flex w-full flex-col gap-3 pt-2">
-                    {created.ownedByMember ? (
+                    {placed.ownedByMember ? (
                       <Link
                         href={verifiedOrder.mode === "pickup" ? "/mi-club/wallet" : "/mi-club/pedidos"}
                         className="lb-shine inline-flex w-full items-center justify-center rounded-full bg-gold px-9 py-[16px] text-[17px] font-semibold text-[#120e0a] transition hover:brightness-110"
@@ -509,8 +649,8 @@ export function PanDeJamonExperience() {
                       </Link>
                     ) : (
                       <>
-                        {created.orderUrl && <SaveOrderLink url={created.orderUrl} />}
-                        <SaveToClub token={created.token} mode={verifiedOrder.mode} prefill={clubPrefill} />
+                        {placed.orderUrl && <SaveOrderLink url={placed.orderUrl} />}
+                        <SaveToClub token={placed.token} mode={verifiedOrder.mode} prefill={clubPrefill} />
                       </>
                     )}
                     <a
@@ -527,18 +667,18 @@ export function PanDeJamonExperience() {
                   </div>
                 </div>
               )}
-              {step === "enviado" && created && (
+              {step === "enviado" && placed && (
                 <div className="flex flex-col items-center gap-5 pt-24 text-center">
                   <span className="text-gold">
                     <CheckCircle2 size={64} strokeWidth={1.5} />
                   </span>
-                  <span className={cls.eyebrow}>Pedido {created.code}</span>
-                  <h1 className={cls.title}>{created.ownedByMember ? "Tu pago está en revisión" : `¡Listo, ${order.name.split(" ")[0]}!`}</h1>
-                  {created.ownedByMember ? (
+                  <span className={cls.eyebrow}>Pedido {placed.code}</span>
+                  <h1 className={cls.title}>{placed.ownedByMember ? "Tu pago está en revisión" : `¡Listo, ${placed.summary.name.split(" ")[0]}!`}</h1>
+                  {placed.ownedByMember ? (
                     <>
                       <p className="max-w-[36ch] text-[17px] leading-relaxed text-body">
-                        Registramos tu pedido para el {order.deliveryDate}. Te avisamos en Bodega Club cuando verifiquemos tu pago
-                        {checkout.mode !== "delivery" ? " y tu pase de retiro aparecerá en tu Wallet." : "."}
+                        Registramos tu pedido para el {deliveryDate}. Te avisamos en Bodega Club cuando verifiquemos tu pago
+                        {placed.summary.mode !== "delivery" ? " y tu pase de retiro aparecerá en tu Wallet." : "."}
                       </p>
                       <div className="flex w-full flex-col gap-3 pt-2">
                         <Link
@@ -559,10 +699,10 @@ export function PanDeJamonExperience() {
                   <>
                   <p className="max-w-[36ch] text-[17px] leading-relaxed text-body">
                     {searchOutcome === "review"
-                      ? `Recibimos tu pago; una persona lo revisará. Registramos tu pedido para el ${order.deliveryDate}: envíalo por WhatsApp con el capture del pago.`
-                      : `Registramos tu pedido para el ${order.deliveryDate}. Envíalo por WhatsApp con el capture del pago; te confirmamos cuando lo verifiquemos.`}
+                      ? `Recibimos tu pago; una persona lo revisará. Registramos tu pedido para el ${deliveryDate}: envíalo por WhatsApp con el capture del pago.`
+                      : `Registramos tu pedido para el ${deliveryDate}. Envíalo por WhatsApp con el capture del pago; te confirmamos cuando lo verifiquemos.`}
                   </p>
-                  {created.orderUrl && checkout.mode !== "delivery" && (
+                  {placed.orderUrl && placed.summary.mode !== "delivery" && (
                     <p className="max-w-[36ch] text-[15px] leading-relaxed text-label">
                       Guarda el enlace de tu pedido: ahí verás tu QR de retiro cuando validemos el pago.
                     </p>
@@ -576,8 +716,8 @@ export function PanDeJamonExperience() {
                     >
                       Enviar pedido por WhatsApp
                     </a>
-                    {created.orderUrl && <SaveOrderLink url={created.orderUrl} />}
-                    <SaveToClub token={created.token} mode={checkout.mode === "delivery" ? "delivery" : "pickup"} prefill={clubPrefill} />
+                    {placed.orderUrl && <SaveOrderLink url={placed.orderUrl} />}
+                    <SaveToClub token={placed.token} mode={placed.summary.mode === "delivery" ? "delivery" : "pickup"} prefill={clubPrefill} />
                     <Button variant="pop" size="popLg" className="w-full" onClick={startOver}>
                       Hacer otro pedido
                     </Button>
@@ -591,7 +731,7 @@ export function PanDeJamonExperience() {
         )}
       </main>
 
-      {step === "catalogo" && !closed && <CartBar count={cart.count} subtotal={cart.subtotal} onOpen={() => go("carrito")} />}
+      {step === "catalogo" && !closed && <CartBar count={cart.count} subtotal={cart.subtotal} onOpen={openCart} />}
 
       <ClubAuthSheet
         open={clubOpen}
@@ -608,6 +748,7 @@ export function PanDeJamonExperience() {
         target={dialog?.target ?? null}
         onClose={() => setDialog(null)}
         onConfirm={confirmDialog}
+        maxQty={dialogMax}
         renderMedia={(target) => <BreadDialogMedia target={target} />}
         hideNote
       />

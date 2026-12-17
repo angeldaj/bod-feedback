@@ -2,7 +2,7 @@
 // `/storefront/ham-bread*`; enlace público y estado del pago, spec 193). Zonas y
 // datos de pago salen de `pedidos-api`.
 
-import { request, type CreatedOrder, type OrderInput, type Product, type Store } from "@/lib/pedidos-api";
+import { request, type CreatedOrder, type OrderInput, type PaymentAccount, type Product, type Store } from "@/lib/pedidos-api";
 
 export type HamBreadHome = {
   /** Se están recibiendo pedidos. */
@@ -10,13 +10,22 @@ export type HamBreadHome = {
   /** Fechas de entrega que se pueden elegir, `AAAA-MM-DD`. */
   dates: string[];
   stores: Store[];
+  /** Hoy en Caracas, `AAAA-MM-DD` (spec 196). */
+  today: string;
+  /** Todavía se puede pedir para hoy, si queda pan. */
+  sameDayOpen: boolean;
+  /** Horas en punto que se ofrecen para otro día, ambas inclusive. */
+  pickupHours: { first: number; last: number };
+  /** Días en que se retira solo en `peakPickupStoreId`. */
+  peakDates: string[];
+  peakPickupStoreId: string | null;
 };
 
-export type HamBreadOrderInput = OrderInput & {
+/** El pedido se aparta sin pago (spec 196): se registra con `reportHamBreadPayment`. */
+export type HamBreadOrderInput = Omit<OrderInput, "paymentReference"> & {
   scheduledDate: string;
-  paymentReference: string;
-  payerBank: string;
-  payerPhone?: string;
+  /** Hora en punto; solo si no es para hoy. */
+  scheduledHour?: number;
   /** Cédula del cliente (la-bodega-api spec 191). */
   customerIdType: "V" | "E";
   customerIdNumber: string;
@@ -26,10 +35,12 @@ export function fetchHamBreadHome(): Promise<HamBreadHome> {
   return request<HamBreadHome>("/storefront/ham-bread", { cache: "no-store" });
 }
 
-type ApiProduct = { id: string; name: string; description: string; priceUsd: number; imageUrl: string | null; soldOut: boolean };
+type ApiProduct = { id: string; name: string; description: string; priceUsd: number; imageUrl: string | null; soldOut: boolean; availableToday: number };
 
 export async function fetchHamBreadProducts(storeId: string): Promise<Product[]> {
-  const catalog = await request<{ products: ApiProduct[] }>(`/storefront/ham-bread/stores/${storeId}/catalog`);
+  const catalog = await request<{ products: ApiProduct[] }>(`/storefront/ham-bread/stores/${storeId}/catalog`, {
+    cache: "no-store",
+  });
   return catalog.products.map((p) => ({
     id: p.id,
     // La lista es única: no hay categorías.
@@ -39,6 +50,7 @@ export async function fetchHamBreadProducts(storeId: string): Promise<Product[]>
     price: p.priceUsd,
     image: p.imageUrl ?? "",
     soldOut: p.soldOut,
+    availableToday: p.availableToday,
   }));
 }
 
@@ -48,14 +60,18 @@ export type HamBreadCreatedOrder = CreatedOrder & {
   token: string;
   /** Enlace público del pedido; `null` si el servidor no tiene la URL de la tienda. */
   orderUrl: string | null;
-  /** El pago ya quedó verificado al crear el pedido. */
-  paymentVerified: boolean;
+  /** Hasta cuándo se puede registrar el pago (spec 196). */
+  paymentExpiresAt: string | null;
+  /** Hora del servidor, para la cuenta regresiva. */
+  serverTime: string;
+  /** Cuenta a la que se paga. */
+  payment: PaymentAccount | null;
   /** Spec 194: el pedido quedó a nombre del socio de Bodega Club con sesión. */
   ownedByMember: boolean;
 };
 
-/** `searching`: no ha llegado el aviso del banco; `in_review`: lo revisará una persona. */
-export type HamBreadPaymentState = "searching" | "in_review" | "verified";
+/** `unreported`: falta que lo registre; `searching`: no ha llegado el aviso del banco; `in_review`: lo revisará una persona. */
+export type HamBreadPaymentState = "unreported" | "searching" | "in_review" | "verified";
 
 /** Estado público de un pedido (spec 193). Sin cédula, teléfono ni montos. */
 export type PublicHamBreadOrder = {
@@ -66,15 +82,22 @@ export type PublicHamBreadOrder = {
   storeAddress: string;
   zoneName: string | null;
   scheduledDate: string | null;
+  /** Hora en punto; `null` si es para hoy (spec 196). */
+  scheduledHour: number | null;
   items: { name: string; quantity: number }[];
   payment: HamBreadPaymentState;
   /** En delivery, `ready` = pagado. */
-  status: "awaiting_payment" | "ready" | "picked_up" | "cancelled";
+  status: "awaiting_payment" | "ready" | "picked_up" | "cancelled" | "expired";
   /** Solo retiro con el pago verificado y sin retirar. */
   qr: { url: string; code: string | null } | null;
   pickedUpAt: string | null;
   /** Spec 194: ya es de un socio de Bodega Club. */
   ownedByMember: boolean;
+  /** Plazo para registrar el pago; `null` si ya no corre (spec 196). */
+  paymentExpiresAt: string | null;
+  serverTime: string;
+  /** Qué pagar y dónde; solo mientras se puede pagar. */
+  checkout: { totalUsd: number; totalBs: number; account: PaymentAccount | null } | null;
 };
 
 export function fetchHamBreadOrder(token: string): Promise<PublicHamBreadOrder> {
@@ -94,6 +117,23 @@ export function createHamBreadOrder(input: HamBreadOrderInput, accessToken?: str
   });
 }
 
+/** Registra el pago móvil de un pedido apartado (spec 196). Repetir la misma referencia no falla. */
+export function reportHamBreadPayment(
+  token: string,
+  input: { paymentReference: string; payerBank: string; payerPhone?: string },
+): Promise<PublicHamBreadOrder> {
+  return request<PublicHamBreadOrder>(`/storefront/ham-bread/orders/${encodeURIComponent(token)}/payment`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+}
+
+/** Suelta un pedido apartado que no se ha pagado. */
+export function discardHamBreadOrder(token: string): Promise<void> {
+  return request<void>(`/storefront/ham-bread/orders/${encodeURIComponent(token)}/discard`, { method: "POST" });
+}
+
 // ---------------------------------------------------------------------------
 // Pan de jamón en Bodega Club (la-bodega-api spec 194). Exigen la sesión del
 // socio: se llaman con `authedRequest` para que renueve el token si vence.
@@ -103,8 +143,9 @@ function bearer(accessToken?: string | null): Record<string, string> {
   return accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
 }
 
-/** `payment_review`: pago aún sin verificar; `delivered`: entregado o retirado. */
+/** `awaiting_payment`: falta registrar el pago; `payment_review`: pago aún sin verificar; `delivered`: entregado o retirado. */
 export type MemberHamBreadStatus =
+  | "awaiting_payment"
   | "payment_review"
   | "payment_verified"
   | "preparing"
@@ -122,6 +163,7 @@ export type MemberHamBreadOrder = {
   storeName: string;
   zoneName: string | null;
   scheduledDate: string | null;
+  scheduledHour: number | null;
   items: { name: string; quantity: number }[];
   totalUsd: number;
   totalBs: number;
@@ -129,6 +171,9 @@ export type MemberHamBreadOrder = {
   address: string | null;
   /** Tiene pase de retiro activo en la Wallet. */
   hasPass: boolean;
+  /** Plazo y enlace para terminar de pagar; solo en `awaiting_payment`. */
+  paymentExpiresAt: string | null;
+  payUrl: string | null;
   createdAt: string;
   pickedUpAt: string | null;
 };
@@ -139,6 +184,7 @@ export type MemberPickupPass = {
   storeName: string;
   storeAddress: string;
   scheduledDate: string | null;
+  scheduledHour: number | null;
   items: { name: string; quantity: number }[];
   /** Lo que codifica el QR; `null` si ya se retiró. */
   qrUrl: string | null;

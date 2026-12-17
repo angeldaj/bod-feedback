@@ -11,6 +11,7 @@ import {
   Gift,
   House,
   ReceiptText,
+  ShoppingBag,
   UserRound,
   Wallet,
   SlidersHorizontal,
@@ -40,6 +41,7 @@ import { PanDeJamonPreload } from "./pan-de-jamon-launch";
 const TABS = [
   { sub: "", label: "Inicio", icon: House },
   { sub: "wallet", label: "Wallet", icon: Wallet },
+  { sub: "pedidos", label: "Pedidos", icon: ShoppingBag },
   { sub: "canjear", label: "Canjear", icon: Gift },
   { sub: "minijuegos", label: "Minijuegos", icon: Gamepad2 },
   { sub: "actividad", label: "Actividad", icon: ReceiptText },

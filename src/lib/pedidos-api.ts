@@ -32,6 +32,8 @@ export type Product = {
   image: string;
   /** Se muestra, pero no se puede pedir. */
   soldOut: boolean;
+  /** Cuántos quedan para hoy (solo pan de jamón). */
+  availableToday?: number;
 };
 
 export type DeliveryZone = { id: string; name: string; /** USD */ price: number };
@@ -74,6 +76,8 @@ export class PedidosApiError extends Error {
   constructor(
     message: string,
     readonly status: number,
+    /** Código del error, cuando la API lo manda: el texto es solo para mostrar. */
+    readonly code?: string,
   ) {
     super(message);
     this.name = "PedidosApiError";
@@ -87,8 +91,10 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
     const body: unknown = await response.json().catch(() => null);
     const raw = body && typeof body === "object" && "message" in body ? (body as { message: unknown }).message : null;
     const message = Array.isArray(raw) ? raw.join(". ") : raw ? String(raw) : `Error ${response.status}`;
-    throw new PedidosApiError(message, response.status);
+    const code = body && typeof body === "object" && "code" in body ? String((body as { code: unknown }).code) : undefined;
+    throw new PedidosApiError(message, response.status, code);
   }
+  if (response.status === 204) return undefined as T;
   return (await response.json()) as T;
 }
 

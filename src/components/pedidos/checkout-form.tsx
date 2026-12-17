@@ -34,8 +34,8 @@ export const initialCheckout: CheckoutData = {
   address: "",
 };
 
-const MODES = { delivery: "Delivery", retiro: "Retiro en local" } as const;
-const MODE_ICONS = { Delivery: Bike, "Retiro en local": StoreIcon };
+export const MODES = { delivery: "Delivery", retiro: "Retiro en local" } as const;
+export const MODE_ICONS = { Delivery: Bike, "Retiro en local": StoreIcon };
 
 type Errors = Partial<Record<keyof CheckoutData, string>>;
 
@@ -67,6 +67,7 @@ export function CheckoutForm({
   submitting = false,
   error = null,
   validateExtra,
+  modeChosen = false,
   intro,
   children,
 }: {
@@ -92,6 +93,8 @@ export function CheckoutForm({
   error?: string | null;
   /** Valida los campos de `children`; false frena el envío. */
   validateExtra?: () => boolean;
+  /** La modalidad y el local se eligieron antes (pan de jamón): aquí no se preguntan. */
+  modeChosen?: boolean;
   /** Bloque bajo el título, antes de los campos (p. ej. Bodega Club en pan de jamón). */
   intro?: ReactNode;
   /** Campos propios del flujo (fecha y nota del encargo). */
@@ -141,17 +144,19 @@ export function CheckoutForm({
           </Field>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <span className={cls.label}>¿Cómo lo quieres?</span>
-          <ChipGroup
-            variant="branch"
-            ariaLabel="Modalidad de entrega"
-            options={modes}
-            icons={MODE_ICONS}
-            value={MODES[data.mode]}
-            onSelect={(label) => set("mode", label === MODES.delivery ? "delivery" : "retiro")}
-          />
-        </div>
+        {!modeChosen && (
+          <div className="flex flex-col gap-2">
+            <span className={cls.label}>¿Cómo lo quieres?</span>
+            <ChipGroup
+              variant="branch"
+              ariaLabel="Modalidad de entrega"
+              options={modes}
+              icons={MODE_ICONS}
+              value={MODES[data.mode]}
+              onSelect={(label) => set("mode", label === MODES.delivery ? "delivery" : "retiro")}
+            />
+          </div>
+        )}
 
         <AnimatePresence mode="wait" initial={false}>
           {data.mode === "delivery" ? (
@@ -195,7 +200,7 @@ export function CheckoutForm({
                 />
               </Field>
             </motion.div>
-          ) : (
+          ) : modeChosen ? null : (
             <motion.div
               key="retiro"
               initial={{ opacity: 0, y: 10 }}
@@ -203,45 +208,7 @@ export function CheckoutForm({
               exit={{ opacity: 0, y: -6 }}
               transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
             >
-              {pickupStores.length > 1 ? (
-                <div className="flex flex-col gap-2">
-                  <span id="local-label" className={cls.label}>¿En qué local lo retiras?</span>
-                  <div role="radiogroup" aria-labelledby="local-label" className="grid gap-3 md:grid-cols-2">
-                    {pickupStores.map((s) => {
-                      const selected = s.id === pickupStore?.id;
-                      return (
-                        <button
-                          key={s.id}
-                          type="button"
-                          role="radio"
-                          aria-checked={selected}
-                          onClick={() => onPickupStore(s.id)}
-                          className={`flex w-full items-start gap-3 rounded-[16px] border px-4 py-3 text-left transition-colors ${
-                            selected ? "border-gold bg-[rgba(217,169,74,0.10)]" : "border-hair-div hover:border-hair-chip"
-                          }`}
-                        >
-                          <MapPin size={20} className="mt-0.5 shrink-0 text-gold" aria-hidden="true" />
-                          <span className="flex flex-1 flex-col">
-                            <span className="text-[17px] text-cream">{s.name}</span>
-                            {s.address && <span className="text-[14px] text-muted-ink">{s.address}</span>}
-                          </span>
-                          {selected && <Check size={20} className="mt-0.5 shrink-0 text-gold" aria-hidden="true" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-              ) : (
-                pickupStore && (
-                  <div className="flex gap-3 rounded-[16px] border border-hair-div px-4 py-3">
-                    <MapPin size={20} className="mt-0.5 shrink-0 text-gold" aria-hidden="true" />
-                    <span className="flex flex-col">
-                      <span className="text-[17px] text-cream">Retiras en {pickupStore.name}</span>
-                      {pickupStore.address && <span className="text-[14px] text-muted-ink">{pickupStore.address}</span>}
-                    </span>
-                  </div>
-                )
-              )}
+              <PickupStoreChoice stores={pickupStores} store={pickupStore} onStore={onPickupStore} />
             </motion.div>
           )}
         </AnimatePresence>
@@ -276,6 +243,49 @@ export function CheckoutForm({
         {submitting ? "Enviando…" : submitLabel}
       </Button>
     </div>
+  );
+}
+
+/** Local donde se retira; con uno solo no hay nada que elegir. */
+export function PickupStoreChoice({ stores, store, onStore }: { stores: Store[]; store: Store | null; onStore: (id: string) => void }) {
+  return stores.length > 1 ? (
+    <div className="flex flex-col gap-2">
+      <span id="local-label" className={cls.label}>¿En qué local lo retiras?</span>
+      <div role="radiogroup" aria-labelledby="local-label" className="grid gap-3 md:grid-cols-2">
+        {stores.map((s) => {
+          const selected = s.id === store?.id;
+          return (
+            <button
+              key={s.id}
+              type="button"
+              role="radio"
+              aria-checked={selected}
+              onClick={() => onStore(s.id)}
+              className={`flex w-full items-start gap-3 rounded-[16px] border px-4 py-3 text-left transition-colors ${
+                selected ? "border-gold bg-[rgba(217,169,74,0.10)]" : "border-hair-div hover:border-hair-chip"
+              }`}
+            >
+              <MapPin size={20} className="mt-0.5 shrink-0 text-gold" aria-hidden="true" />
+              <span className="flex flex-1 flex-col">
+                <span className="text-[17px] text-cream">{s.name}</span>
+                {s.address && <span className="text-[14px] text-muted-ink">{s.address}</span>}
+              </span>
+              {selected && <Check size={20} className="mt-0.5 shrink-0 text-gold" aria-hidden="true" />}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  ) : (
+    store && (
+      <div className="flex gap-3 rounded-[16px] border border-hair-div px-4 py-3">
+        <MapPin size={20} className="mt-0.5 shrink-0 text-gold" aria-hidden="true" />
+        <span className="flex flex-col">
+          <span className="text-[17px] text-cream">Retiras en {store.name}</span>
+          {store.address && <span className="text-[14px] text-muted-ink">{store.address}</span>}
+        </span>
+      </div>
+    )
   );
 }
 

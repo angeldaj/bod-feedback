@@ -1,9 +1,9 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { AlertTriangle, Check, Copy, LoaderCircle } from "lucide-react";
 import { BrandTextField } from "@/components/satisfaccion/brand-field";
-import type { PaymentInfo } from "@/lib/pedidos-api";
+import type { PaymentAccount, PaymentInfo } from "@/lib/pedidos-api";
 import { formatBs, formatUsd, type OrderSummary } from "./format";
 import { cls, StepHeader } from "./shared";
 
@@ -16,11 +16,6 @@ export function PaymentView({
   onConfirm,
   submitting,
   error,
-  referenceLabel = "Referencia del pago (opcional)",
-  referencePlaceholder = "Últimos dígitos de la referencia",
-  requiresAccount = false,
-  exactAmountNotice = false,
-  children,
 }: {
   order: Omit<OrderSummary, "reference">;
   payment: PaymentInfo;
@@ -31,23 +26,9 @@ export function PaymentView({
   onConfirm: () => void;
   submitting: boolean;
   error: string | null;
-  referenceLabel?: string;
-  referencePlaceholder?: string;
-  /** Sin cuenta de pago móvil no se puede confirmar (pan de jamón se paga al pedir). */
-  requiresAccount?: boolean;
-  /**
-   * El pago se valida solo contra el banco (pan de jamón, la-bodega-api spec
-   * 193): se insiste en transferir el monto exacto.
-   */
-  exactAmountNotice?: boolean;
-  /** Campos propios del flujo, bajo la referencia. */
-  children?: ReactNode;
 }) {
   // Vista previa: el total definitivo lo calcula el servidor al confirmar.
   const totalBs = order.totalBs;
-  const account = payment.account;
-  // Sin cuenta no hay a dónde pagar: el botón queda bloqueado, no "cargando".
-  const blocked = requiresAccount && !account;
 
   return (
     <div className="flex flex-col gap-6 pt-6">
@@ -87,49 +68,20 @@ export function PaymentView({
         </section>
 
         <div className="flex flex-col gap-6">
-          {/* Datos de Pago Móvil */}
-          <section className={`${cls.panel} flex flex-col gap-3 p-5`}>
-            <span className={cls.label}>Paga por Pago Móvil</span>
-            {account ? (
-              <>
-                <p className="text-[15px] leading-snug text-body">
-                  Transfiere <strong className="text-cream">{formatBs(totalBs)}</strong> a estos datos y luego confirma tu pedido.
-                </p>
-                <dl className="flex flex-col divide-y divide-hair-div">
-                  <CopyRow label="Banco" value={account.bankCode ? `${account.bank} (${account.bankCode})` : account.bank} />
-                  <CopyRow label="Teléfono" value={account.phone} />
-                  <CopyRow label="RIF" value={account.rif} />
-                  <CopyRow label="Titular" value={account.holder} />
-                  <CopyRow label="Monto" value={totalBs.toFixed(2).replace(".", ",")} display={formatBs(totalBs)} />
-                </dl>
-                {exactAmountNotice && (
-                  <div role="note" className="flex items-start gap-3 rounded-[16px] border border-gold bg-[rgba(217,169,74,0.12)] px-4 py-3">
-                    <AlertTriangle size={20} className="mt-0.5 shrink-0 text-gold" aria-hidden="true" />
-                    <p className="m-0 text-[15px] leading-snug text-body">
-                      <strong className="text-cream">Transfiere el monto exacto: {formatBs(totalBs)}.</strong> Validamos tu pago automáticamente con el
-                      banco; si pagas otro monto, aunque sea por céntimos, no se valida solo y pasa a revisión manual.
-                    </p>
-                  </div>
-                )}
-              </>
-            ) : (
-              <p className="text-[15px] leading-snug text-body">
-                {requiresAccount
-                  ? "Este local todavía no publicó sus datos de Pago Móvil. Elige otro local para continuar."
-                  : "Este local todavía no publicó sus datos de Pago Móvil. Confirma el pedido y te los enviamos por WhatsApp."}
-              </p>
-            )}
-          </section>
+          <PaymentAccountCard
+            account={payment.account}
+            totalBs={totalBs}
+            instruction="y luego confirma tu pedido."
+            missingAccount="Este local todavía no publicó sus datos de Pago Móvil. Confirma el pedido y te los enviamos por WhatsApp."
+          />
 
           <BrandTextField
-            label={referenceLabel}
+            label="Referencia del pago (opcional)"
             inputMode="numeric"
             value={reference}
             onChange={onReference}
-            placeholder={referencePlaceholder}
+            placeholder="Últimos dígitos de la referencia"
           />
-
-          {children}
 
           {error && (
             <p role="alert" className={cls.error}>
@@ -139,15 +91,11 @@ export function PaymentView({
           <button
             type="button"
             onClick={onConfirm}
-            disabled={submitting || blocked}
-            className={`lb-shine inline-flex w-full items-center justify-center gap-3 rounded-full px-9 py-[16px] text-[17px] font-semibold text-white transition ${
-              blocked
-                ? "cursor-not-allowed bg-white/10 text-white/60"
-                : "bg-[#1f9d55] shadow-[0_10px_30px_-10px_rgba(37,211,102,0.6)] hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
-            }`}
+            disabled={submitting}
+            className="lb-shine inline-flex w-full items-center justify-center gap-3 rounded-full bg-[#1f9d55] px-9 py-[16px] text-[17px] font-semibold text-white shadow-[0_10px_30px_-10px_rgba(37,211,102,0.6)] transition hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
           >
-            {submitting ? <LoaderCircle size={22} className="animate-spin" aria-hidden="true" /> : !blocked && <WhatsappIcon />}
-            {submitting ? "Registrando tu pedido…" : blocked ? "Elige otro local para pagar" : "Confirmar pedido"}
+            {submitting ? <LoaderCircle size={22} className="animate-spin" aria-hidden="true" /> : <WhatsappIcon />}
+            {submitting ? "Registrando tu pedido…" : "Confirmar pedido"}
           </button>
           <p className="-mt-3 text-center text-[14px] text-label">
             Registramos tu pedido y después lo envías por WhatsApp con el capture del pago.
@@ -155,6 +103,58 @@ export function PaymentView({
         </div>
       </div>
     </div>
+  );
+}
+
+/** A dónde se transfiere y cuánto, con cada dato listo para copiar. */
+export function PaymentAccountCard({
+  account,
+  totalBs,
+  instruction,
+  missingAccount,
+  exactAmountNotice = false,
+}: {
+  account: PaymentAccount | null;
+  totalBs: number;
+  /** Qué hacer después de transferir; sigue a «Transfiere Bs X a estos datos». */
+  instruction: string;
+  /** Texto cuando el local no tiene cuenta. */
+  missingAccount: string;
+  /**
+   * El pago se valida solo contra el banco (pan de jamón, la-bodega-api spec
+   * 193): se insiste en transferir el monto exacto.
+   */
+  exactAmountNotice?: boolean;
+}) {
+  return (
+    <section className={`${cls.panel} flex flex-col gap-3 p-5`}>
+      <span className={cls.label}>Paga por Pago Móvil</span>
+      {account ? (
+        <>
+          <p className="text-[15px] leading-snug text-body">
+            Transfiere <strong className="text-cream">{formatBs(totalBs)}</strong> a estos datos {instruction}
+          </p>
+          <dl className="flex flex-col divide-y divide-hair-div">
+            <CopyRow label="Banco" value={account.bankCode ? `${account.bank} (${account.bankCode})` : account.bank} />
+            <CopyRow label="Teléfono" value={account.phone} />
+            <CopyRow label="RIF" value={account.rif} />
+            <CopyRow label="Titular" value={account.holder} />
+            <CopyRow label="Monto" value={totalBs.toFixed(2).replace(".", ",")} display={formatBs(totalBs)} />
+          </dl>
+          {exactAmountNotice && (
+            <div role="note" className="flex items-start gap-3 rounded-[16px] border border-gold bg-[rgba(217,169,74,0.12)] px-4 py-3">
+              <AlertTriangle size={20} className="mt-0.5 shrink-0 text-gold" aria-hidden="true" />
+              <p className="m-0 text-[15px] leading-snug text-body">
+                <strong className="text-cream">Transfiere el monto exacto: {formatBs(totalBs)}.</strong> Validamos tu pago automáticamente con el
+                banco; si pagas otro monto, aunque sea por céntimos, no se valida solo y pasa a revisión manual.
+              </p>
+            </div>
+          )}
+        </>
+      ) : (
+        <p className="text-[15px] leading-snug text-body">{missingAccount}</p>
+      )}
+    </section>
   );
 }
 

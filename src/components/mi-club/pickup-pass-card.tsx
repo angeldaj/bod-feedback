@@ -4,7 +4,7 @@ import { useState } from "react";
 import QRCode from "react-qr-code";
 import { Check, Copy, MapPin, Sun } from "lucide-react";
 import type { MemberPickupPass } from "@/lib/pan-de-jamon-api";
-import { formatDeliveryDate } from "@/components/pan-de-jamon/ham-bread-fields";
+import { formatDeliverySlot } from "@/components/pan-de-jamon/when";
 
 /**
  * Pase de retiro del pan de jamón en la Wallet (la-bodega-api spec 194): el
@@ -35,7 +35,7 @@ export function PickupPassCard({ pass }: { pass: MemberPickupPass }) {
             {pass.storeAddress && <small className="muted" style={{ display: "block" }}>{pass.storeAddress}</small>}
           </span>
         </span>
-        {pass.scheduledDate && <small className="muted" style={{ paddingLeft: 25 }}>Desde el {formatDeliveryDate(pass.scheduledDate)}</small>}
+        {pass.scheduledDate && <small className="muted" style={{ paddingLeft: 25 }}>{pass.scheduledHour === null ? "Desde el" : "Para el"} {formatDeliverySlot(pass.scheduledDate, pass.scheduledHour)}</small>}
         <ul style={{ listStyle: "none", margin: "6px 0 0", padding: "0 0 0 25px" }}>
           {pass.items.map((item) => (
             <li key={item.name}>

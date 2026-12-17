@@ -6,9 +6,12 @@ import { MotionConfig } from "motion/react";
 import { CheckCircle2, Clock, PackageCheck, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PedidosApiError } from "@/lib/pedidos-api";
-import { fetchHamBreadOrder, type PublicHamBreadOrder } from "@/lib/pan-de-jamon-api";
+import { fetchHamBreadHome, fetchHamBreadOrder, type PublicHamBreadOrder } from "@/lib/pan-de-jamon-api";
 import { cls } from "@/components/pedidos/shared";
-import { formatDeliveryDate } from "./ham-bread-fields";
+import { HamBreadPayment } from "./ham-bread-payment";
+import { OrderGone } from "./order-gone";
+import { finishPending, payableFromPublic } from "./payable-order";
+import { formatDeliverySlot } from "./when";
 import { PickupPass } from "./pickup-pass";
 import { SaveToClub } from "./save-to-club";
 import "./navidad.css";
@@ -49,9 +52,15 @@ export function HamBreadOrderTracking({ token }: { token: string }) {
   }, [token]);
 
   const waiting = state.kind === "ready" && state.order.status === "awaiting_payment";
+  // Mientras se paga, el propio paso de pago consulta al servidor.
+  const paying = state.kind === "ready" && state.order.payment === "unreported" && waiting;
 
   useEffect(() => {
     void load();
+  }, [load]);
+
+  useEffect(() => {
+    if (paying) return;
     const refresh = () => {
       if (document.visibilityState === "visible") void load();
     };
@@ -61,7 +70,7 @@ export function HamBreadOrderTracking({ token }: { token: string }) {
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", refresh);
     };
-  }, [load, waiting]);
+  }, [load, waiting, paying]);
 
   return (
     <MotionConfig reducedMotion="user">
@@ -94,14 +103,36 @@ export function HamBreadOrderTracking({ token }: { token: string }) {
             </Button>
           </Message>
         )}
-        {state.kind === "ready" && <OrderView order={state.order} token={token} />}
+        {state.kind === "ready" && <OrderView
+            order={state.order}
+            token={token}
+            onOrder={(order) => {
+              finishPending(token);
+              setState({ kind: "ready", order });
+            }}
+            onGone={() => void load()}
+          />}
       </main>
     </MotionConfig>
   );
 }
 
-function OrderView({ order, token }: { order: PublicHamBreadOrder; token: string }) {
-  const date = order.scheduledDate ? formatDeliveryDate(order.scheduledDate) : null;
+function OrderView({
+  order,
+  token,
+  onOrder,
+  onGone,
+}: {
+  order: PublicHamBreadOrder;
+  token: string;
+  /** El pago quedó registrado. */
+  onOrder: (order: PublicHamBreadOrder) => void;
+  onGone: () => void;
+}) {
+  const date = order.scheduledDate ? formatDeliverySlot(order.scheduledDate, order.scheduledHour) : null;
+  const payable = payableFromPublic(token, order);
+  if (payable) return <HamBreadPayment order={payable} onReported={onOrder} onGone={onGone} />;
+  if (order.status === "expired") return <ExpiredOrder order={order} />;
   return (
     <section className="flex flex-col items-center gap-4 text-center">
       <span className={cls.eyebrow}>Pedido {order.code}</span>
@@ -137,6 +168,28 @@ function OrderView({ order, token }: { order: PublicHamBreadOrder; token: string
         <SaveToClub token={token} mode={order.mode} />
       )}
     </section>
+  );
+}
+
+function ExpiredOrder({ order }: { order: PublicHamBreadOrder }) {
+  const [whatsapp, setWhatsapp] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    fetchHamBreadHome()
+      .then((home) => {
+        if (alive) setWhatsapp(home.stores.find((store) => store.name === order.storeName)?.whatsapp || null);
+      })
+      .catch(() => undefined); // Sin número queda el texto.
+    return () => {
+      alive = false;
+    };
+  }, [order.storeName]);
+  return (
+    <OrderGone reason="expired" code={order.code} whatsapp={whatsapp}>
+      <Button variant="pop" size="popLg" className="w-full" render={<Link href="/pan-de-jamon" />} nativeButton={false}>
+        Hacer otro pedido
+      </Button>
+    </OrderGone>
   );
 }
 

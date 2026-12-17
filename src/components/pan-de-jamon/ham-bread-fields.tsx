@@ -23,12 +23,7 @@ const BANKS = [
   "Otro",
 ];
 
-const longDate = new Intl.DateTimeFormat("es-VE", { weekday: "long", day: "numeric", month: "long", timeZone: "UTC" });
-
-/** `2026-12-24` → «jueves, 24 de diciembre». */
-export const formatDeliveryDate = (iso: string) => longDate.format(new Date(`${iso}T00:00:00Z`));
-
-function Picker({
+export function Picker({
   id,
   label,
   placeholder,
@@ -66,30 +61,6 @@ function Picker({
         </p>
       )}
     </div>
-  );
-}
-
-export function DeliveryDateField({
-  dates,
-  value,
-  onChange,
-  error,
-}: {
-  dates: string[];
-  value: string;
-  onChange: (value: string) => void;
-  error?: string | null;
-}) {
-  return (
-    <Picker
-      id="fecha-entrega"
-      label="¿Para qué día lo quieres?"
-      placeholder="Elige la fecha"
-      value={value}
-      options={dates.map((date) => ({ value: date, label: formatDeliveryDate(date) }))}
-      onChange={onChange}
-      error={error}
-    />
   );
 }
 
