@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { motion, MotionConfig, useReducedMotion } from "motion/react";
 import { Moon, Sun } from "lucide-react";
@@ -111,6 +112,12 @@ export function FeedbackExperience() {
                 Restaurante · Panadería
               </span>
             </div>
+            <Link
+              href="/"
+              className="ml-auto mr-3 inline-flex min-h-11 items-center rounded-full border border-hair-card px-4 text-sm font-medium text-cream transition-colors hover:bg-[var(--lb-input)] focus-visible:outline-2 focus-visible:outline-offset-4"
+            >
+              Volver al inicio
+            </Link>
             <button
               type="button"
               onClick={toggleTheme}

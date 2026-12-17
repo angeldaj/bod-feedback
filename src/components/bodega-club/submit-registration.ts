@@ -8,7 +8,6 @@ export type ClubRegistrationPayload = {
   name: string;
   nationality: "V" | "E";
   cedula: string; // solo dígitos
-  email: string;
   password: string;
   username: string;
   referralCode?: string;
@@ -38,7 +37,6 @@ export async function submitClubRegistration(
     name: payload.name,
     nationality: payload.nationality,
     cedula: payload.cedula,
-    email: payload.email,
     password: payload.password,
     username: payload.username,
     referralCode: payload.referralCode,
