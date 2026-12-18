@@ -26,6 +26,7 @@ import type {
   SocialCampaign,
   SpinResult,
   SpinState,
+  SyncPurchasesResult,
   TicketActivation,
   TicketPromo,
   Voucher,
@@ -72,6 +73,10 @@ type ClubValue = ClubData & {
   toggleTheme: () => void;
   activeVouchers: Voucher[];
   reload: () => Promise<void>;
+  /** Sincroniza ventas recientes en MarSoft (respetando cooldown del backend). */
+  syncPurchases: (options?: { silent?: boolean }) => Promise<SyncPurchasesResult | null>;
+  syncingPurchases: boolean;
+  lastSyncedAt: string | null;
   /** Ruleta: `null` mientras carga, si falla o si no hay ruleta que mostrar. */
   spins: SpinState | null;
   /** Ya terminó el primer intento de cargar la ruleta (bien o mal). */
@@ -168,6 +173,10 @@ export function ClubProvider({
   const [instagramFeed, setInstagramFeed] = useState<InstagramPost[] | null>(null);
   const [ticketPromo, setTicketPromo] = useState<TicketPromo | null>(null);
   const [ticketPromoLoaded, setTicketPromoLoaded] = useState(false);
+  const [syncingPurchases, setSyncingPurchases] = useState(false);
+  const [lastSyncedAt, setLastSyncedAt] = useState<string | null>(null);
+  const syncInFlightRef = useRef(false);
+  const syncCooldownUntilRef = useRef(0);
   const [overlay, setOverlay] = useState<Overlay>(null);
   const [notice, setNotice] = useState<Notice | null>(null);
   const [flights, setFlights] = useState<Flight[]>([]);
@@ -263,12 +272,90 @@ export function ClubProvider({
     }
   }, [adapter, member]);
 
+  const syncPurchases = useCallback(
+    async ({ silent = false }: { silent?: boolean } = {}): Promise<SyncPurchasesResult | null> => {
+      if (!member || syncInFlightRef.current) return null;
+      const now = Date.now();
+      if (silent && now < syncCooldownUntilRef.current) return null;
+
+      syncInFlightRef.current = true;
+      setSyncingPurchases(true);
+      try {
+        const result = await adapter.syncPurchases();
+        if (result.lastSyncedAt) setLastSyncedAt(result.lastSyncedAt);
+        if (result.retryAfterSeconds > 0) {
+          syncCooldownUntilRef.current = Date.now() + result.retryAfterSeconds * 1000;
+        } else if (result.synced) {
+          syncCooldownUntilRef.current = Date.now() + 120_000;
+        }
+
+        const hasUpdates =
+          result.newPurchases > 0 || result.pointsEarned > 0 || result.spinsEarned > 0;
+        if (hasUpdates) {
+          await Promise.all([load(), loadSpins()]);
+          const compraLabel =
+            result.newPurchases === 1 ? "1 compra nueva" : `${result.newPurchases} compras nuevas`;
+          if (result.pointsEarned > 0) {
+            notify(
+              ShoppingBag,
+              `¡Sumaste +${result.pointsEarned} pts!`,
+              result.newPurchases > 0
+                ? `Registramos ${compraLabel} en tu actividad.`
+                : "Ya actualizamos tu saldo y actividad.",
+            );
+          } else {
+            notify(ShoppingBag, "Compras actualizadas", `Registramos ${compraLabel} en tu actividad.`);
+          }
+        } else if (!silent) {
+          if (result.throttled) {
+            notify(
+              ShoppingBag,
+              "Actualizado hace poco",
+              `Puedes volver a consultar en ${result.retryAfterSeconds}s.`,
+            );
+          } else if (result.synced) {
+            notify(ShoppingBag, "Todo al día", "No encontramos compras nuevas todavía.");
+          } else {
+            notify(TriangleAlert, "No pudimos consultar caja", "Intenta de nuevo en unos minutos.");
+          }
+        }
+        return result;
+      } catch (error) {
+        if (!silent) {
+          notify(
+            TriangleAlert,
+            "No pudimos actualizar tus compras",
+            errorMessage(error, "Intenta de nuevo en un momento."),
+          );
+        }
+        return null;
+      } finally {
+        syncInFlightRef.current = false;
+        setSyncingPurchases(false);
+      }
+    },
+    [adapter, load, loadSpins, member, notify],
+  );
+
   useEffect(() => {
     void load();
     void loadSpins();
     void loadSocial();
     void loadTicketPromo();
-  }, [load, loadSocial, loadSpins, loadTicketPromo]);
+    if (!demo) void syncPurchases({ silent: true });
+  }, [demo, load, loadSocial, loadSpins, loadTicketPromo, syncPurchases]);
+
+  // Al volver a la pestaña, verifica en segundo plano si hubo compras nuevas (respetando cooldown).
+  useEffect(() => {
+    if (demo || !member) return;
+    const onVisible = () => {
+      if (document.visibilityState === "visible") {
+        void syncPurchases({ silent: true });
+      }
+    };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [demo, member, syncPurchases]);
 
   // Decorativo: si falla, Inicio simplemente no muestra el feed.
   useEffect(() => {
@@ -532,6 +619,9 @@ export function ClubProvider({
     toggleTheme,
     activeVouchers,
     reload,
+    syncPurchases,
+    syncingPurchases,
+    lastSyncedAt,
     spins,
     spinsLoaded,
     reloadSpins: loadSpins,
