@@ -11,13 +11,13 @@ export function MinijuegosScreen() {
     <div className="view view-minijuegos">
       <div className="v-head">
         <h1>Minijuegos</h1>
-        <p>Gira, canta bingo o adivina la palabra del día. Todo suma puntos.</p>
+        <p>Activa tu raspadito navideño, gira la ruleta, canta bingo o adivina la palabra del día.</p>
       </div>
       <div className="mg-list">
+        <RaspaditoTile />
         <SpinTile />
         <BodingoTile />
         <PalabraTile />
-        <RaspaditoTile />
       </div>
     </div>
   );

@@ -4,7 +4,7 @@ import { EssentialGames as MinijuegosScreen } from "@/components/mi-club/essenti
 export const metadata: Metadata = {
   title: "Minijuegos | Mi Club",
   description:
-    "Ruleta, Bodingo y Palabra del día: los juegos de Bodega Club para sumar puntos.",
+    "Raspadito de Navidad, Ruleta, Palabra del día y Bodingo: los juegos de Bodega Club para sumar puntos y premios.",
 };
 
 export default function Page() {
