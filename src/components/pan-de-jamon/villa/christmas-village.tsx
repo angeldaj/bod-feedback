@@ -4,7 +4,6 @@ import type { CSSProperties } from "react";
 import { useRef } from "react";
 import type { Product } from "@/lib/pedidos-api";
 import { splitBreadName } from "../bread-copy";
-import { PoemSign } from "../christmas-poem";
 import { breadFrontUrl, breadLength } from "../bread-images";
 import {
   BACKDROP,
@@ -76,19 +75,6 @@ const BOKEH: [number, number, number, string][] = [
 ];
 
 const pct = (v: number, of: number) => `${(v / of) * 100}%`;
-
-/**
- * El letrero «Ver poema» cuelga en el cielo, sobre el kiosko. En el teléfono
- * se corre a la derecha para no chocar con la bolita dorada.
- */
-const POEM_SIGN = { x: 760, mobileX: 815, y: 168, w: 200 } as const;
-const POEM_SIGN_STYLE: CSSProperties = {
-  ...box(POEM_SIGN.x, POEM_SIGN.y, POEM_SIGN.w),
-  zIndex: 6,
-  ["--d" as string]: 1.1,
-  ["--delay" as string]: "1.55s",
-  ["--mobile-offset-x" as string]: pct(POEM_SIGN.mobileX - POEM_SIGN.x, WORLD.width),
-};
 
 function pieceStyle(p: Piece): CSSProperties {
   return {
@@ -305,8 +291,6 @@ export function ChristmasVillage({ products, onPick }: { products: Product[] | n
       {FLOATERS.map((p, i) => (
         <Layer key={`f${i}`} piece={p} />
       ))}
-
-      <PoemSign style={POEM_SIGN_STYLE} />
 
       <Snowfall flakes={FRONT_FLAKES} />
     </div>

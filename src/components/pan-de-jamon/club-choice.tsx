@@ -1,6 +1,6 @@
 "use client";
 
-import { Sparkles, UserRound } from "lucide-react";
+import { Gift, UserRound } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import type { Member } from "@/lib/loyalty-api";
 import { cls } from "@/components/pedidos/shared";
@@ -74,15 +74,19 @@ export function ClubChoice({
     <div className={`${cls.panel} flex flex-col gap-4 p-5`}>
       <div className="flex items-start gap-3">
         <span className="mt-0.5 text-gold">
-          <Sparkles size={22} aria-hidden="true" />
+          <Gift size={22} aria-hidden="true" />
         </span>
         <div className="flex flex-col gap-1">
           <span className="text-[18px] font-semibold text-cream">
             ¿Cómo quieres seguir?
           </span>
           <span className="text-[15px] leading-snug text-body">
-            Con Bodega Club tus datos se llenan solos, tu pase de retiro queda
-            en tu Wallet y ves tu pedido desde el Club.
+            Con Bodega Club ganas{" "}
+            <strong className="font-semibold text-gold">
+              premios y otras sorpresas
+            </strong>
+            . Además, tus datos se llenan solos y sigues tu pedido desde el
+            Club.
           </span>
         </div>
       </div>

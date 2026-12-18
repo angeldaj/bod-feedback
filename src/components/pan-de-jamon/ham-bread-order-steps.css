@@ -1,0 +1,137 @@
+/* Pasos de un pedido de pan de jamón. Los usan la tienda y Mi Club, con fondos
+   distintos: el texto toma el color de donde esté y solo el acento es propio. */
+.order-steps {
+  --steps-accent: #e2b25e;
+  --steps-on-accent: #1a140b;
+  --steps-closed: #a8322b;
+  display: grid;
+  gap: 14px;
+  text-align: left;
+}
+
+.order-steps__list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.order-steps__step {
+  position: relative;
+  display: flex;
+  gap: 14px;
+  padding-bottom: 18px;
+}
+.order-steps__step:last-child {
+  padding-bottom: 0;
+}
+
+/* La línea que baja al paso siguiente. */
+.order-steps__step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 38px;
+  bottom: 0;
+  left: 18px;
+  width: 2px;
+  background: currentColor;
+  opacity: 0.2;
+}
+.order-steps__step[data-next="reached"]::before {
+  background: var(--steps-accent);
+  opacity: 1;
+}
+
+.order-steps__icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 1.5px solid var(--steps-accent);
+  border-radius: 50%;
+}
+.order-steps__step[data-state="done"] .order-steps__icon,
+.order-steps__step[data-state="current"] .order-steps__icon {
+  color: var(--steps-on-accent);
+  background: var(--steps-accent);
+}
+.order-steps__step[data-state="current"] .order-steps__icon {
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--steps-accent) 30%, transparent);
+}
+.order-steps__step[data-state="pending"] .order-steps__icon {
+  border-color: currentColor;
+  opacity: 0.55;
+}
+
+.order-steps__text {
+  display: grid;
+  align-content: center;
+  min-width: 0;
+  min-height: 38px;
+  font-size: 16px;
+  line-height: 1.3;
+}
+.order-steps__step[data-state="current"] .order-steps__text {
+  font-weight: 700;
+}
+.order-steps__step[data-state="pending"] .order-steps__text {
+  opacity: 0.75;
+}
+.order-steps__text time,
+.order-steps__closing time {
+  display: block;
+  font-size: 14px;
+  font-weight: 400;
+  opacity: 0.85;
+}
+
+.order-steps__closing {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 16px;
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #fff;
+  background: var(--steps-closed);
+}
+.order-steps__closing svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* Mi Club: cada pedido muestra su paso actual y abre el recorrido aquí. */
+.order-steps-toggle {
+  margin-top: 14px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+.order-steps-toggle summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  font-size: 15px;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+}
+.order-steps-toggle summary::-webkit-details-marker {
+  display: none;
+}
+.order-steps-toggle summary:focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+  border-radius: 8px;
+}
+.order-steps-toggle[open] summary svg {
+  rotate: 180deg;
+}
+.order-steps-toggle .order-steps {
+  padding-top: 10px;
+}

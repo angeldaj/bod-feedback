@@ -1,8 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { Bike, CheckCircle2, ChefHat, Clock, QrCode, ShoppingBag, Store, XCircle, type LucideIcon } from "lucide-react";
+import { Bike, CheckCircle2, ChefHat, ChevronDown, Clock, QrCode, ShoppingBag, Store, XCircle, type LucideIcon } from "lucide-react";
 import { fetchMyHamBreadOrders, type MemberHamBreadOrder, type MemberHamBreadStatus } from "@/lib/pan-de-jamon-api";
+import { HamBreadOrderSteps } from "@/components/pan-de-jamon/ham-bread-order-steps";
 import { formatDeliverySlot } from "@/components/pan-de-jamon/when";
 import { Skeleton } from "../pieces";
 import { useHamBreadClub } from "../use-ham-bread-club";
@@ -126,6 +127,16 @@ function OrderTile({ order }: { order: MemberHamBreadOrder }) {
           <small className="muted">Te avisamos cuando lo verifiquemos</small>
         ) : null}
       </div>
+
+      {order.timeline && (
+        <details className="order-steps-toggle">
+          <summary>
+            Ver recorrido del pedido
+            <ChevronDown size={18} aria-hidden="true" />
+          </summary>
+          <HamBreadOrderSteps timeline={order.timeline} />
+        </details>
+      )}
     </section>
   );
 }

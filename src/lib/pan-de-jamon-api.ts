@@ -73,6 +73,24 @@ export type HamBreadCreatedOrder = CreatedOrder & {
 /** `unreported`: falta que lo registre; `searching`: no ha llegado el aviso del banco; `in_review`: lo revisará una persona. */
 export type HamBreadPaymentState = "unreported" | "searching" | "in_review" | "verified";
 
+export type HamBreadStepKey =
+  | "received"
+  | "payment_reported"
+  | "payment_verified"
+  | "preparing"
+  | "ready_for_pickup"
+  | "out_for_delivery"
+  | "picked_up"
+  | "delivered";
+
+/** Recorrido del pedido, paso a paso (la-bodega-api spec 198). */
+export type HamBreadTimeline = {
+  /** `at` es `null` en los pendientes y en un paso que se saltó. */
+  steps: { key: HamBreadStepKey; label: string; state: "done" | "current" | "pending"; at: string | null }[];
+  /** Solo si se canceló o venció. */
+  closing: { kind: "cancelled" | "expired"; label: string; at: string | null } | null;
+};
+
 /** Estado público de un pedido (spec 193). Sin cédula, teléfono ni montos. */
 export type PublicHamBreadOrder = {
   code: string;
@@ -98,6 +116,8 @@ export type PublicHamBreadOrder = {
   serverTime: string;
   /** Qué pagar y dónde; solo mientras se puede pagar. */
   checkout: { totalUsd: number; totalBs: number; account: PaymentAccount | null } | null;
+  /** Falta si el servidor es anterior a la spec 198. */
+  timeline?: HamBreadTimeline;
 };
 
 export function fetchHamBreadOrder(token: string): Promise<PublicHamBreadOrder> {
@@ -176,6 +196,8 @@ export type MemberHamBreadOrder = {
   payUrl: string | null;
   createdAt: string;
   pickedUpAt: string | null;
+  /** Falta si el servidor es anterior a la spec 198. */
+  timeline?: HamBreadTimeline;
 };
 
 export type MemberPickupPass = {

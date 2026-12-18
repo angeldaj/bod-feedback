@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import {
   Dialog,
   DialogContent,
@@ -33,6 +33,13 @@ export type ClubPrefill = {
 
 type Tab = "login" | "register";
 
+const CLUB_PERKS = (
+  <>
+    Gana <strong className="font-semibold text-gold">premios y otras sorpresas</strong> con cada pedido. Además, tus datos
+    se llenan solos y tu pase de retiro queda en tu Wallet.
+  </>
+);
+
 const ALREADY_EXISTS = /ya existe una cuenta/i;
 
 export function ClubAuthSheet({
@@ -41,7 +48,7 @@ export function ClubAuthSheet({
   prefill,
   onAuthenticated,
   title = "Continúa con Bodega Club",
-  description = "Tus datos se llenan solos y tu pase de retiro queda guardado en tu Wallet.",
+  description = CLUB_PERKS,
 }: {
   open: boolean;
   onClose: () => void;
@@ -49,7 +56,7 @@ export function ClubAuthSheet({
   /** Ya hay sesión: el socio recién autenticado. */
   onAuthenticated: (member: Member) => void;
   title?: string;
-  description?: string;
+  description?: ReactNode;
 }) {
   return (
     <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
@@ -81,7 +88,7 @@ function SheetBody({
   prefill: ClubPrefill;
   onAuthenticated: (member: Member) => void;
   title: string;
-  description: string;
+  description: ReactNode;
 }) {
   const [tab, setTab] = useState<Tab>("login");
   const [notice, setNotice] = useState<string | null>(null);
