@@ -337,6 +337,9 @@
   flex-shrink: 0;
 }
 .ham-action-buy {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
   background: #e7b75f;
   color: #28190e;
 }
@@ -344,12 +347,244 @@
   background: #f0c77e;
 }
 .ham-action-ticket {
-  background: #1c140ec7;
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  min-height: 60px;
+  padding: 12px 22px 12px 14px;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
   color: #fff8ed;
-  border: 1px solid #fff8ed66;
+  background: linear-gradient(135deg, #ab231b 0%, #7d1510 54%, #520d0a 100%);
+  border: 1.5px solid #f0c77e;
+  box-shadow:
+    0 12px 28px -12px rgba(231, 183, 95, 0.58),
+    inset 0 1px 0 rgba(255, 243, 223, 0.32);
+  transition:
+    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms,
+    box-shadow 220ms;
+  animation: ham-ticket-glow 3.4s ease-in-out infinite;
+}
+.ham-action-ticket::after {
+  content: "";
+  position: absolute;
+  inset: -40% auto -40% -65%;
+  width: 48%;
+  pointer-events: none;
+  background: linear-gradient(
+    110deg,
+    transparent 10%,
+    rgba(255, 242, 212, 0.08) 38%,
+    rgba(255, 242, 212, 0.42) 50%,
+    rgba(255, 242, 212, 0.08) 62%,
+    transparent 90%
+  );
+  transform: skewX(-20deg);
+  animation: ham-foil-sweep 3.6s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
 }
 .ham-action-ticket:hover {
-  border-color: #efc77e;
+  border-color: #ffe3ab;
+  transform: translateY(-2px) scale(1.015);
+  box-shadow:
+    0 16px 34px -12px rgba(240, 199, 126, 0.72),
+    inset 0 1px 0 rgba(255, 248, 232, 0.45);
+}
+.ham-action-ticket:active {
+  transform: translateY(0) scale(0.985);
+}
+.ham-ticket-badge {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  flex-shrink: 0;
+  border-radius: 999px;
+  background: linear-gradient(145deg, #fbe0a4 0%, #e5b253 100%);
+  color: #4a120a;
+  box-shadow:
+    0 4px 12px -4px rgba(18, 5, 3, 0.6),
+    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+}
+.ham-ticket-ic {
+  animation: ham-ticket-wiggle 3.2s ease-in-out infinite;
+}
+.ham-ticket-spark {
+  position: absolute;
+  top: -3px;
+  right: -3px;
+  color: #fff6dc;
+  filter: drop-shadow(0 1px 4px rgba(110, 18, 12, 0.9));
+  animation: ham-spark-twinkle 2.4s ease-in-out infinite;
+}
+.ham-ticket-label {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  line-height: 1.15;
+}
+.ham-ticket-label small {
+  font-size: 11px;
+  font-weight: 500;
+  color: #f6dcb2;
+  letter-spacing: 0.01em;
+}
+.ham-ticket-arrow {
+  margin-left: 2px;
+  color: #fbdca0;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ham-action-ticket:hover .ham-ticket-arrow {
+  transform: translate(2px, -2px);
+}
+.ham-ticket-cta {
+  margin-top: 20px;
+  min-height: 54px;
+  padding: 10px 20px 10px 12px;
+  font-size: 14px;
+}
+@keyframes ham-foil-sweep {
+  0%,
+  56% {
+    transform: translateX(0) skewX(-20deg);
+    opacity: 0;
+  }
+  64% {
+    opacity: 1;
+  }
+  92% {
+    transform: translateX(420%) skewX(-20deg);
+    opacity: 0.9;
+  }
+  100% {
+    transform: translateX(440%) skewX(-20deg);
+    opacity: 0;
+  }
+}
+@keyframes ham-ticket-wiggle {
+  0%,
+  68%,
+  100% {
+    transform: rotate(-8deg) scale(1);
+  }
+  74% {
+    transform: rotate(9deg) scale(1.1);
+  }
+  81% {
+    transform: rotate(-12deg) scale(1.06);
+  }
+  88% {
+    transform: rotate(4deg) scale(1.02);
+  }
+}
+@keyframes ham-spark-twinkle {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.85) rotate(0deg);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.2) rotate(18deg);
+  }
+}
+@keyframes ham-ticket-glow {
+  0%,
+  100% {
+    box-shadow:
+      0 12px 28px -12px rgba(231, 183, 95, 0.52),
+      inset 0 1px 0 rgba(255, 243, 223, 0.32);
+  }
+  50% {
+    box-shadow:
+      0 14px 34px -10px rgba(246, 206, 126, 0.78),
+      0 0 0 3px rgba(240, 199, 126, 0.16),
+      inset 0 1px 0 rgba(255, 248, 232, 0.45);
+  }
+}
+/* Diálogo para elegir entre tienda online (/pan-de-jamon) o WhatsApp */
+.ham-order-dialog {
+  max-width: 440px;
+}
+.ham-order-dialog .studio-dialog-head h2 {
+  font:
+    650 24px/1.15 var(--font-club-ui),
+    sans-serif;
+  letter-spacing: -0.025em;
+}
+.ham-order-sub {
+  margin: 4px 0 18px;
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--body);
+}
+.ham-order-options {
+  display: grid;
+  gap: 12px;
+}
+.ham-order-option {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 18px;
+  align-items: center;
+  gap: 14px;
+  padding: 16px;
+  border-radius: 16px;
+  text-decoration: none;
+  background: var(--surface-2);
+  border: 1px solid var(--div-strong);
+  color: var(--ink);
+  transition:
+    border-color 180ms,
+    background-color 180ms,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ham-order-option:hover {
+  border-color: var(--gold-text);
+  transform: translateY(-1px);
+}
+.ham-order-option:focus-visible {
+  outline: 3px solid var(--gold-text);
+  outline-offset: 3px;
+}
+.ham-order-option > span:nth-child(2) {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.ham-order-option b {
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 1.25;
+  color: var(--ink);
+}
+.ham-order-option small {
+  font-size: 12.5px;
+  line-height: 1.45;
+  color: var(--body);
+}
+.ham-order-option > svg {
+  color: var(--gold-text);
+}
+.ham-order-ic {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 13px;
+  flex-shrink: 0;
+}
+.ham-order-option-web .ham-order-ic {
+  background: linear-gradient(145deg, #f3cd82, #d9a043);
+  color: #28170b;
+}
+.ham-order-option-ws .ham-order-ic {
+  background: rgba(74, 210, 128, 0.16);
+  color: #7ee8a8;
+  border: 1px solid rgba(126, 232, 168, 0.28);
 }
 .ham-action:focus-visible,
 .ham-ticket-link:focus-visible,
@@ -607,6 +842,21 @@
   }
   .ham-action-ticket {
     width: 100%;
+    min-height: 58px;
+    padding: 12px 18px 12px 14px;
+    font-size: 14.5px;
+    justify-content: space-between;
+  }
+  .ham-action-ticket svg {
+    width: auto;
+    height: auto;
+  }
+  .ham-ticket-label {
+    flex: 1;
+  }
+  .ham-ticket-cta {
+    width: 100%;
+    justify-content: center;
   }
   .ham-hero-media {
     position: absolute;
@@ -681,5 +931,11 @@
   }
   .ham-launch-home :is(a, button, img) {
     transition: none !important;
+  }
+  .ham-action-ticket,
+  .ham-action-ticket::after,
+  .ham-ticket-ic,
+  .ham-ticket-spark {
+    animation: none !important;
   }
 }

@@ -78,9 +78,9 @@ export function BreadCard({
           <span className="align-top text-[22px]">{price.cents}</span>
         </span>
         {product.soldOut ? (
-          <span className="rounded-full border border-hair-div px-5 py-3 text-[15px] font-semibold text-muted-ink">{forToday ? "Agotado por hoy" : "Agotado"}</span>
+          <span className="navidad-pill navidad-pill--out inline-flex items-center px-5 py-3 text-[16px] font-bold">{forToday ? "Agotado por hoy" : "Agotado"}</span>
         ) : (
-          <span className="navidad-pill navidad-pill--terra inline-flex items-center gap-2 px-5 py-3 text-[16px] font-bold">
+          <span className="navidad-pill navidad-pill--ok inline-flex items-center gap-2 px-5 py-3 text-[16px] font-bold">
             <Plus size={18} strokeWidth={2.8} />
             Agregar
           </span>
