@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { PedidosApiError } from "@/lib/pedidos-api";
 import { fetchHamBreadHome, fetchHamBreadOrder, type PublicHamBreadOrder } from "@/lib/pan-de-jamon-api";
 import { cls } from "@/components/pedidos/shared";
+import { HamBreadOrderSteps } from "./ham-bread-order-steps";
 import { HamBreadPayment } from "./ham-bread-payment";
 import { OrderGone } from "./order-gone";
 import { finishPending, payableFromPublic } from "./payable-order";
@@ -132,7 +133,14 @@ function OrderView({
   const date = order.scheduledDate ? formatDeliverySlot(order.scheduledDate, order.scheduledHour) : null;
   const payable = payableFromPublic(token, order);
   if (payable) return <HamBreadPayment order={payable} onReported={onOrder} onGone={onGone} />;
-  if (order.status === "expired") return <ExpiredOrder order={order} />;
+  if (order.status === "expired") {
+    return (
+      <>
+        <ExpiredOrder order={order} />
+        <OrderSteps order={order} />
+      </>
+    );
+  }
   return (
     <section className="flex flex-col items-center gap-4 text-center">
       <span className={cls.eyebrow}>Pedido {order.code}</span>
@@ -163,10 +171,24 @@ function OrderView({
           Si tienes dudas, escríbenos por WhatsApp.
         </StatusCard>
       )}
+      {/* Debajo del QR: en caja, lo primero es el QR. */}
+      <OrderSteps order={order} />
       {/* Spec 194: el invitado guarda este pedido en su cuenta de Bodega Club. */}
       {!order.ownedByMember && (order.status === "ready" || order.status === "awaiting_payment") && (
         <SaveToClub token={token} mode={order.mode} />
       )}
+    </section>
+  );
+}
+
+function OrderSteps({ order }: { order: PublicHamBreadOrder }) {
+  if (!order.timeline) return null;
+  return (
+    <section className={`${cls.panel} w-full p-5 text-cream`} aria-labelledby="pasos-titulo">
+      <h2 id="pasos-titulo" className="m-0 mb-4 text-left text-[18px] font-semibold">
+        Recorrido de tu pedido
+      </h2>
+      <HamBreadOrderSteps timeline={order.timeline} />
     </section>
   );
 }
