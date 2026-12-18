@@ -3,7 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight, Gift, MessageCircle, Ticket } from "lucide-react";
+import {
+  ArrowUpRight,
+  ChevronRight,
+  Gift,
+  MessageCircle,
+  ShoppingBag,
+  Sparkles,
+  Store,
+  Ticket,
+  X,
+} from "lucide-react";
 import {
   motion,
   useReducedMotion,
@@ -52,6 +62,7 @@ export function PanDeJamonLaunch() {
   const { ticketPromo: promo, ticketPromoLoaded: loaded, href } = useClub();
   const [contact, setContact] = useState(STOREFRONT_CONTACT);
   const [now, setNow] = useState(Date.now);
+  const [orderDialogOpen, setOrderDialogOpen] = useState(false);
   const reduce = useReducedMotion();
   const hero = useRef<HTMLElement>(null);
 
@@ -142,24 +153,33 @@ export function PanDeJamonLaunch() {
           </h1>
           <p className="ham-hero-description">
             Para compartir en la mesa, llevar de visita o darte un gusto. Pídelo
-            por WhatsApp.
+            online como prefieras.
           </p>
           <div className="ham-hero-actions">
-            <motion.a
+            <motion.button
+              type="button"
               className="ham-action ham-action-buy"
-              href={orderHref(contact)}
-              target="_blank"
-              rel="noopener noreferrer"
+              onClick={() => setOrderDialogOpen(true)}
+              aria-haspopup="dialog"
               whileTap={reduce ? undefined : { scale: 0.98 }}
               transition={{ duration: 0.18, ease: EASE }}
             >
-              <MessageCircle size={18} aria-hidden="true" />
-              Pedir por WhatsApp
-              <ArrowUpRight size={17} aria-hidden="true" />
-            </motion.a>
+              <ShoppingBag size={18} aria-hidden="true" />
+              Pedir online
+              <ChevronRight size={17} aria-hidden="true" />
+            </motion.button>
             <Link className="ham-action ham-action-ticket" href={scratchHref}>
-              <Ticket size={18} aria-hidden="true" />
-              {scratchLabel}
+              <span className="ham-ticket-badge" aria-hidden="true">
+                <Ticket size={22} className="ham-ticket-ic" />
+                <Sparkles size={13} className="ham-ticket-spark" />
+              </span>
+              <span className="ham-ticket-label">
+                <span>{scratchLabel}</span>
+                {state !== "ended" && (
+                  <small>Ticket navideño con premio</small>
+                )}
+              </span>
+              <ArrowUpRight size={18} className="ham-ticket-arrow" aria-hidden="true" />
             </Link>
           </div>
         </div>
@@ -190,9 +210,13 @@ export function PanDeJamonLaunch() {
                 ? "La activación no está disponible por ahora. Si tienes un ticket, también puedes consultarlo en caja."
                 : "Raspa el código de tu ticket y actívalo aquí. Si ganas, tu premio queda en la Wallet."}
           </p>
-          <Link className="ham-ticket-link" href={scratchHref}>
-            {scratchLabel}
-            <ArrowUpRight size={18} aria-hidden="true" />
+          <Link className="ham-action ham-action-ticket ham-ticket-cta" href={scratchHref}>
+            <span className="ham-ticket-badge" aria-hidden="true">
+              <Ticket size={20} className="ham-ticket-ic" />
+              <Sparkles size={12} className="ham-ticket-spark" />
+            </span>
+            <span>{scratchLabel}</span>
+            <ArrowUpRight size={18} className="ham-ticket-arrow" aria-hidden="true" />
           </Link>
           {state === "loading" && (
             <div className="ham-ticket-loading" role="status">
@@ -228,6 +252,86 @@ export function PanDeJamonLaunch() {
           )}
         </div>
       </section>
+      {orderDialogOpen && (
+        <HamOrderDialog
+          contact={contact}
+          onClose={() => setOrderDialogOpen(false)}
+        />
+      )}
     </>
+  );
+}
+
+function HamOrderDialog({
+  contact,
+  onClose,
+}: {
+  contact: string;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+
+  useEffect(() => {
+    const el = ref.current;
+    el?.showModal();
+    el?.addEventListener("close", onClose);
+    return () => el?.removeEventListener("close", onClose);
+  }, [onClose]);
+
+  return (
+    <dialog
+      ref={ref}
+      className="studio-dialog ham-order-dialog"
+      aria-labelledby="ham-order-dialog-title"
+      onClick={(e) => {
+        if (e.target === ref.current) ref.current?.close();
+      }}
+    >
+      <div className="studio-dialog-head">
+        <h2 id="ham-order-dialog-title">Pedir pan de jamón</h2>
+        <button
+          type="button"
+          aria-label="Cerrar opciones de pedido"
+          onClick={() => ref.current?.close()}
+        >
+          <X />
+        </button>
+      </div>
+      <p className="ham-order-sub">
+        Elige cómo prefieres hacer tu pedido online.
+      </p>
+      <div className="ham-order-options">
+        <Link
+          href="/pan-de-jamon"
+          className="ham-order-option ham-order-option-web"
+          onClick={() => ref.current?.close()}
+        >
+          <span className="ham-order-ic" aria-hidden="true">
+            <Store size={21} />
+          </span>
+          <span>
+            <b>Encargar en la web</b>
+            <small>Elige tu pan, día de entrega y reserva en /pan-de-jamon.</small>
+          </span>
+          <ChevronRight size={18} aria-hidden="true" />
+        </Link>
+        <a
+          href={orderHref(contact)}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="ham-order-option ham-order-option-ws"
+          onClick={() => ref.current?.close()}
+        >
+          <span className="ham-order-ic" aria-hidden="true">
+            <MessageCircle size={21} />
+          </span>
+          <span>
+            <b>Pedir por WhatsApp</b>
+            <small>Escríbenos directo para consultar disponibilidad y coordinar.</small>
+          </span>
+          <ArrowUpRight size={18} aria-hidden="true" />
+        </a>
+      </div>
+    </dialog>
   );
 }

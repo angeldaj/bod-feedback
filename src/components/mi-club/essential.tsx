@@ -198,7 +198,7 @@ export function EssentialHome() {
             <small>
               {spins?.available
                 ? `Tienes ${spins.available} ${spins.available === 1 ? "tirada disponible" : "tiradas disponibles"}`
-                : "Ruleta, Palabra, Bodingo y Raspadito"}
+                : "Raspadito, Ruleta, Palabra y Bodingo"}
             </small>
           </span>
           <ArrowUpRight size={18} />
@@ -297,6 +297,13 @@ export function EssentialGames() {
   const reduce = useReducedMotion();
   const games = [
     {
+      route: "raspadito",
+      title: "Raspadito",
+      copy: "Activa tu ticket navideño y descubre tu premio.",
+      photo: "raspadito-ticket",
+      alt: "Ticket navideño del Raspadito de La Bodega",
+    },
+    {
       route: "ruleta",
       title: "Ruleta",
       copy: spins?.available
@@ -318,13 +325,6 @@ export function EssentialGames() {
       copy: "La tómbola, tu cartón y toda la mesa.",
       photo: "games",
       alt: "Juegos de mesa para compartir",
-    },
-    {
-      route: "raspadito",
-      title: "Raspadito",
-      copy: "Activa tu ticket y descubre tu premio.",
-      photo: "dessert",
-      alt: "Postre para una celebración",
     },
   ];
   return (
