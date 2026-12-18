@@ -1,7 +1,7 @@
 "use client";
 
 import { createElement, useMemo, useState, type CSSProperties } from "react";
-import { ChevronDown, Gamepad2, Gift, MapPin, MessageCircleHeart, ReceiptText, Sparkles } from "lucide-react";
+import { ChevronDown, Gamepad2, Gift, MapPin, MessageCircleHeart, ReceiptText, RefreshCw, Sparkles } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Bar, BarChart, LabelList, Rectangle, XAxis, type BarShapeProps } from "recharts";
 import { ChartContainer, ChartTooltip, ChartTooltipContent, type ChartConfig } from "@/components/ui/chart";
@@ -181,7 +181,7 @@ function EventRow({ item }: { item: Extract<ActivityItem, { type: "redemption" |
 }
 
 export function ActividadScreen() {
-  const { activity, loading } = useClub();
+  const { activity, loading, syncPurchases, syncingPurchases, lastSyncedAt } = useClub();
   const [filter, setFilter] = useState<FilterId>("all");
   const [openIds, setOpenIds] = useState<Set<string>>(() => new Set());
 
@@ -209,12 +209,35 @@ export function ActividadScreen() {
 
   const month = activity?.thisMonth;
   const monthName = new Date().toLocaleDateString("es-VE", { month: "long" });
+  const syncedLabel = useMemo(() => {
+    if (!lastSyncedAt) return null;
+    const d = new Date(lastSyncedAt);
+    if (Number.isNaN(d.getTime())) return null;
+    return d.toLocaleTimeString("es-VE", { hour: "numeric", minute: "2-digit" });
+  }, [lastSyncedAt]);
 
   return (
     <div className="view">
       <div className="v-head">
-        <h1>Actividad</h1>
-        <p>Lo que pediste, lo que sumaste y lo que canjeaste.</p>
+        <div className="v-head-row">
+          <div>
+            <h1>Actividad</h1>
+            <p>Lo que pediste, lo que sumaste y lo que canjeaste.</p>
+          </div>
+          <div className="act-sync">
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => void syncPurchases()}
+              disabled={syncingPurchases}
+              aria-busy={syncingPurchases}
+            >
+              <RefreshCw className={syncingPurchases ? "act-sync-spin" : undefined} aria-hidden="true" />
+              {syncingPurchases ? "Actualizando…" : "Actualizar compras"}
+            </button>
+            {syncedLabel ? <small className="act-sync-meta">Actualizado {syncedLabel}</small> : null}
+          </div>
+        </div>
       </div>
 
       <div className="act-body">

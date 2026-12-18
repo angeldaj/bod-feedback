@@ -145,6 +145,16 @@ export type ClubActivity = {
   thisMonth: { spent: number; points: number; visits: number; favoriteBranch: string | null };
 };
 
+export type SyncPurchasesResult = {
+  synced: boolean;
+  throttled: boolean;
+  newPurchases: number;
+  pointsEarned: number;
+  spinsEarned: number;
+  lastSyncedAt: string | null;
+  retryAfterSeconds: number;
+};
+
 // Campañas de Instagram (spec 087). El backend valida el comentario con el
 // webhook de Meta; la landing nunca habla con Instagram ni declara un premio.
 export type SocialParticipation = "available" | "pending" | "completed" | "closed";
@@ -884,6 +894,8 @@ export interface ClubAdapter {
   listRewards(): Promise<ClubReward[]>;
   redeemReward(rewardId: string): Promise<Voucher>;
   getActivity(): Promise<ClubActivity>;
+  /** Sincroniza ventas recientes desde MarSoft (incremental, con cooldown). */
+  syncPurchases(): Promise<SyncPurchasesResult>;
   getSpins(): Promise<SpinState>;
   /** Una tirada. Misma `idempotencyKey` → la misma tirada, sin descontar otra. */
   spin(idempotencyKey: string): Promise<SpinResult>;
@@ -923,6 +935,7 @@ export function createLiveClubAdapter(authed: AuthedRequest): ClubAdapter {
         }),
       ).then((r) => r.voucher),
     getActivity: () => authed((t) => request<ClubActivity>("/loyalty/me/timeline", t)),
+    syncPurchases: () => authed((t) => request<SyncPurchasesResult>("/loyalty/me/sync", t, { method: "POST" })),
     getSpins: () => authed((t) => request<SpinState>("/loyalty/me/spins", t)),
     spin: (idempotencyKey) =>
       authed((t) =>
@@ -990,6 +1003,16 @@ export function createMockClubAdapter(member: Member): ClubAdapter {
       return delay(voucher, 380);
     },
     getActivity: () => delay(buildActivity(s())),
+    syncPurchases: () =>
+      delay({
+        synced: true,
+        throttled: false,
+        newPurchases: 0,
+        pointsEarned: 0,
+        spinsEarned: 0,
+        lastSyncedAt: new Date().toISOString(),
+        retryAfterSeconds: 0,
+      }, 450),
     getSpins: () => delay(buildSpinState(s())),
     async spin(idempotencyKey) {
       const store = s();

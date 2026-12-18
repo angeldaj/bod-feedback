@@ -289,6 +289,12 @@
   .act-chart { display: grid; gap: 8px; }
   .act-chart .chart-box { height: 170px; width: 100%; max-width: 460px; margin-inline: auto; }
   .act-body { display: grid; gap: 24px; align-items: start; }
+  .act-sync { display: grid; justify-items: end; gap: 4px; }
+  .act-sync-meta { font-size: 0.8rem; color: var(--muted); }
+  .act-sync-spin { animation: mc2-spin 0.85s linear infinite; }
+  @keyframes mc2-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .act-sync-spin { animation: none; } }
+  @media (max-width: 540px) { .act-sync { justify-items: start; } }
   .act-feed { display: grid; gap: 18px; min-width: 0; }
   .act-months { display: grid; gap: 28px; }
   .act-month { display: grid; gap: 10px; }
