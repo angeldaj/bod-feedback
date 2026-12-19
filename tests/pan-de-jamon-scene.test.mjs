@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { breadFrontUrl, breadImage, breadTexture } from "../src/components/pan-de-jamon/bread-images.ts";
+import { breadDescription, breadFrontUrl, breadImage, breadImageUrl, breadTexture } from "../src/components/pan-de-jamon/bread-images.ts";
 import { splitBreadName, splitPrice, splitSize } from "../src/components/pan-de-jamon/bread-copy.ts";
 import { existsSync } from "node:fs";
 import { BACKDROP, box, counterSlots, DISPLAY, FLOATERS, HOUSES, MAX_BREADS, MIDDLE, STANDS, snowLayers, WORLD } from "../src/components/pan-de-jamon/villa/layout.ts";
@@ -40,6 +40,25 @@ test("la tarjeta destaca lo que distingue a cada pan", () => {
   assert.deepEqual(splitSize("Ideal para la cena navideña. 38 cm · 800 g"), { text: "Ideal para la cena navideña.", size: "38 cm · 800 g" });
   assert.deepEqual(splitSize("Sin medidas"), { text: "Sin medidas", size: null });
   assert.deepEqual(splitPrice("$23,28"), { symbol: "$", whole: "23", cents: ",28" });
+});
+
+test("los panes nuevos tienen su imagen, su título y su descripción", () => {
+  for (const [name, image, title] of [
+    ["Pan De Jamon Croissant Especial", "croissant-especial", "Croissant especial"],
+    ["Pan de Jamon Trad. Croissant", "croissant-tradicional", "Tradicional croissant"],
+    ["Pan de Jamon C/Pistacho", "pistacho", "Con pistacho"],
+    ["Pan de Jamon Extra Especial", "extra-especial", "Extra especial"],
+    ["Pan de Jamon de Pavo", "pavo", "De pavo"],
+  ]) {
+    assert.equal(breadImage(name), image);
+    assert.equal(splitBreadName(name).title, title);
+    for (const url of [breadImageUrl(name), breadFrontUrl(name)]) {
+      assert.ok(existsSync(new URL(`../public${url}`, import.meta.url)), url);
+    }
+    assert.ok(breadDescription(name, "").length > 80, name);
+    assert.equal(breadDescription(name, "La del panel"), "La del panel");
+  }
+  assert.equal(breadDescription("Pan de Jamón Tradicional A", ""), "");
 });
 
 test("las casas quedan dentro del lienzo y paradas en la base", () => {

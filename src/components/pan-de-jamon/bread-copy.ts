@@ -4,7 +4,11 @@
 export function splitBreadName(name: string): { kicker: string | null; title: string } {
   const match = name.trim().match(/^pan\s+de\s+jam[oó]n\s+(.+)$/i);
   if (!match) return { kicker: null, title: name.trim() };
-  const rest = match[1].toLowerCase();
+  // Abreviaturas del sistema de las cajas: "C/Pistacho", "Trad. Croissant".
+  const rest = match[1]
+    .toLowerCase()
+    .replace(/(^|\s)c\/\s*/g, "$1con ")
+    .replace(/(^|\s)trad\.\s*/g, "$1tradicional ");
   // Las letras sueltas ("A", "B") van en mayúscula: son nombres de tamaño.
   // (Sin \b: no reconoce la ñ como letra y "pequeño" terminaría en "pequeñO".)
   const title = rest.replace(/(^|\s)(\p{L})(?=\s|$)/gu, (_, space: string, l: string) => space + l.toUpperCase());

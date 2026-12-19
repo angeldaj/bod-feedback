@@ -3,6 +3,7 @@
 // datos de pago salen de `pedidos-api`.
 
 import { request, type CreatedOrder, type OrderInput, type PaymentAccount, type Product, type Store } from "@/lib/pedidos-api";
+import { breadDescription } from "@/components/pan-de-jamon/bread-images";
 
 export type HamBreadHome = {
   /** Se están recibiendo pedidos. */
@@ -47,7 +48,7 @@ export async function fetchHamBreadProducts(storeId: string, mode: "delivery" | 
     // La lista es única: no hay categorías.
     categoryId: "",
     name: p.name,
-    description: p.description,
+    description: breadDescription(p.name, p.description),
     price: p.priceUsd,
     image: p.imageUrl ?? "",
     soldOut: p.soldOut,
