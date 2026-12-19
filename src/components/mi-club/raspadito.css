@@ -21,11 +21,18 @@
   .rasp-tile .rasp-stamp.on { color: #4a2a06; }
 
   /* sellos de la colección */
-  .rasp-stamps { display: grid; gap: 8px; }
-  .rasp-stamp { aspect-ratio: 1; max-height: 64px; border-radius: 16px; display: grid; place-items: center; background: var(--surface-2); box-shadow: inset 0 0 0 1.5px var(--div-strong); color: var(--muted); }
-  .rasp-stamp svg { width: 78%; height: 78%; opacity: 0.32; filter: grayscale(1); transition: opacity 0.3s, filter 0.3s; }
-  .rasp-stamp.on { background: linear-gradient(150deg, #f6d896, #e0a64a); box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.6), 0 8px 14px -10px rgba(120, 60, 10, 0.7); color: #4a2a06; }
-  .rasp-stamp.on svg { opacity: 1; filter: drop-shadow(0 2px 0 rgba(120, 60, 10, 0.25)); }
+  .rasp-stamps { display: grid; gap: clamp(6px, 2vw, 12px); padding: 7px 0 10px; }
+  .rasp-stamp { position: relative; min-width: 0; width: 100%; aspect-ratio: 0.88; max-height: 82px; border-radius: 14px; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--div-strong); color: var(--muted); }
+  .rasp-stamp-face { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; display: grid; place-items: center; }
+  .rasp-stamp-ticket { width: 65%; height: 65%; opacity: 0.28; transition: opacity 0.3s; }
+  .rasp-stamp-number { position: absolute; bottom: 5px; font-size: 9px; line-height: 1; font-weight: 750; letter-spacing: 0.1em; opacity: 0.55; }
+  .rasp-stamp.on { background: linear-gradient(135deg, #fff0b5 0%, #e5ae39 23%, #fff2b3 43%, #d39324 68%, #f7d77a 87%, #b97917 100%); box-shadow: inset 0 0 0 1px #ffe9a0, inset 0 2px 0 #fff9db, inset 0 -3px 0 #a56a1c, 0 5px 16px -5px #e8ae4770; color: #67400f; }
+  .rasp-stamp.on .rasp-stamp-face::after { content: ""; position: absolute; inset: 5px; border: 1px solid #82501b55; border-radius: 10px; pointer-events: none; }
+  .rasp-stamp.on .rasp-stamp-ticket { opacity: 1; filter: drop-shadow(0 1px 0 #fff5ca); }
+  .rasp-stamp.on .rasp-stamp-number { opacity: 0.85; }
+  .rasp-stamp-shine { position: absolute; inset: -30% -100%; background: linear-gradient(110deg, transparent 40%, #fffbedb3 49%, #fffef5e6 50%, transparent 60%); transform: translateX(-65%); animation: rasp-gold-shine 5.5s ease-in-out infinite; pointer-events: none; }
+  .rasp-stamp .rasp-stamp-spark { position: absolute; z-index: 1; top: -6px; right: -4px; width: 20px; height: 20px; color: #fff1b4; fill: #eab849; filter: drop-shadow(0 0 4px #ffc74c88); animation: rasp-gold-spark 3.5s ease-in-out infinite; pointer-events: none; }
+  .rasp-stamp.is-new::before { content: ""; position: absolute; inset: -3px; border: 2px solid #ffe2a0; border-radius: 17px; opacity: 0; animation: rasp-gold-burst 1s ease-out 0.25s; pointer-events: none; }
   .rasp-tile > :not(.rasp-snow, .rasp-tile-art) { position: relative; }
   .rasp-tile-art { position: absolute; right: -18px; top: 38px; width: 150px; height: 150px; opacity: 0.22; rotate: -14deg; pointer-events: none; }
   .rasp-snow { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
@@ -34,9 +41,22 @@
 
   /* pantalla */
   .view-rasp .v-head h1 em { color: var(--coral); }
-  .rasp-main { display: grid; gap: 18px; align-content: start; }
-  .rasp-side { display: grid; gap: 18px; align-content: start; }
+  .view-rasp { grid-template-columns: minmax(0, 1fr); }
+  .view-rasp > *, .rasp-side > *, .rasp-main > * { min-width: 0; }
+  .rasp-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; }
+  .rasp-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-content: start; }
   .rasp-side .tile { display: grid; gap: 12px; }
+  .rasp-collection { position: relative; isolation: isolate; border: 1px solid var(--div-strong); }
+  .rasp-collection.has-tickets { border-color: #d6a54980; background: radial-gradient(ellipse at 50% 45%, #d9a4411c, transparent 75%), var(--surface); }
+  .rasp-collection .rasp-head { flex-wrap: wrap; align-items: center; }
+  .rasp-collection .rasp-head h2 { margin-bottom: 0; flex: 1 1 180px; line-height: 1.2; }
+  .rasp-collection .rasp-label { flex-shrink: 0; padding: 6px 9px; border: 1px solid var(--div-strong); border-radius: 8px; white-space: nowrap; }
+  .rasp-collection.has-tickets .rasp-label { background: linear-gradient(135deg, #ffecad, #e7b64e); border-color: #ffe6a2; color: #59360e; }
+  .rasp-collection-status { display: flex; gap: 8px; align-items: flex-start; font-size: 0.82rem; font-weight: 650; line-height: 1.5; color: var(--body); }
+  .rasp-collection-status svg { flex-shrink: 0; margin-top: 2px; }
+  .rasp-collection.has-tickets .rasp-collection-status { color: var(--ink); }
+  .rasp-collection.has-tickets .rasp-collection-status svg { color: var(--coral); }
+  .rasp-collection.is-complete { border-color: #eac76a; }
   .rasp-head { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
   .rasp-head h2 { font-size: 1.3rem; font-weight: 600; text-transform: uppercase; line-height: 1; }
   .rasp-label { display: inline-flex; align-items: center; gap: 6px; font-size: 0.88rem; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
@@ -126,10 +146,10 @@
   .rasp-left-hero > span { font-size: 3.4rem; font-weight: 700; line-height: 0.85; color: var(--coral); }
   .rasp-left-hero p { color: var(--body); line-height: 1.25; }
   .rasp-left-hero p b { display: block; color: var(--ink); font-size: 1.12rem; text-transform: uppercase; letter-spacing: 0.02em; }
-  .rasp-left-grid { display: grid; grid-template-columns: 1fr 1fr; column-gap: 18px; }
-  .rasp-left-row { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 9px 0; border-bottom: 1px solid var(--div); }
+  .rasp-left-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 18px; }
+  .rasp-left-row { display: flex; flex-wrap: wrap; justify-content: space-between; align-content: start; align-items: baseline; gap: 4px 8px; min-width: 0; padding: 9px 0; border-bottom: 1px solid var(--div); }
   .rasp-left-row:nth-last-child(-n + 2) { border-bottom: 0; }
-  .rasp-left-row span { color: var(--body); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rasp-left-row span { color: var(--body); min-width: 0; overflow-wrap: anywhere; }
   .rasp-left-row b { font-weight: 600; white-space: nowrap; transition: color 300ms ease; }
   .rasp-left-row b small { color: var(--muted); font-weight: 500; font-size: 0.85em; }
   .rasp-left-row.out span, .rasp-left-row.out b { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 1px; }
@@ -147,14 +167,14 @@
     .view-rasp > .v-head { grid-column: 1 / -1; }
   }
   @media (max-width: 380px) {
-    .rasp-left-grid { grid-template-columns: 1fr; }
-    .rasp-left-row:nth-last-child(2) { border-bottom: 1px solid var(--div); }
     .rasp-cell { height: 56px; font-size: 1.7rem; }
   }
   @media (prefers-reduced-motion: reduce) {
     .rasp-code.focus .rasp-cell.cur::after { animation: none; }
     .rasp-snow, .rasp-rays { display: none; }
     .rasp-art > .art { animation: none; }
+    .rasp-stamp-shine, .rasp-stamp .rasp-stamp-spark, .rasp-stamp.is-new::before { animation: none; }
+    .rasp-stamp-shine { display: none; }
   }
 }
 
@@ -166,5 +186,8 @@
 @keyframes rasp-rot { to { transform: rotate(360deg); } }
 @keyframes rasp-bob { 50% { transform: translateY(-5px) rotate(-3deg); } }
 @keyframes rasp-snow { to { transform: translate(14px, 260px); } }
+@keyframes rasp-gold-shine { 0%, 55% { transform: translateX(-65%); } 85%, 100% { transform: translateX(65%); } }
+@keyframes rasp-gold-spark { 0%, 100% { opacity: 0.6; transform: scale(0.8) rotate(-10deg); } 50% { opacity: 1; transform: scale(1.15) rotate(10deg); } }
+@keyframes rasp-gold-burst { 0% { opacity: 1; transform: scale(0.95); } 100% { opacity: 0; transform: scale(1.3); } }
 /* La moneda raspa de lado a lado para decir "raspa aquí". */
 @keyframes rasp-hand { 0%, 100% { transform: translate(-70px, -30px) rotate(-12deg); } 25% { transform: translate(60px, -10px) rotate(10deg); } 50% { transform: translate(-50px, 20px) rotate(-8deg); } 75% { transform: translate(70px, 40px) rotate(12deg); } }

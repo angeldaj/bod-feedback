@@ -5,12 +5,13 @@ import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowUpRight,
+  ArrowRight,
   ChevronRight,
   Gift,
+  Globe2,
   MessageCircle,
   ShoppingBag,
   Sparkles,
-  Store,
   Ticket,
   X,
 } from "lucide-react";
@@ -283,12 +284,13 @@ function HamOrderDialog({
       ref={ref}
       className="studio-dialog ham-order-dialog"
       aria-labelledby="ham-order-dialog-title"
+      aria-describedby="ham-order-description"
       onClick={(e) => {
         if (e.target === ref.current) ref.current?.close();
       }}
     >
       <div className="studio-dialog-head">
-        <h2 id="ham-order-dialog-title">Pedir pan de jamón</h2>
+        <span className="ham-order-eyebrow"><ShoppingBag size={14} aria-hidden="true" /> Del horno a tu mesa</span>
         <button
           type="button"
           aria-label="Cerrar opciones de pedido"
@@ -297,8 +299,9 @@ function HamOrderDialog({
           <X />
         </button>
       </div>
-      <p className="ham-order-sub">
-        Elige cómo prefieres hacer tu pedido online.
+      <h2 id="ham-order-dialog-title">Tu pan de jamón,<br /><em>a un clic.</em></h2>
+      <p className="ham-order-sub" id="ham-order-description">
+        Pídelo online. Nosotros lo horneamos para ti.
       </p>
       <div className="ham-order-options">
         <Link
@@ -306,15 +309,24 @@ function HamOrderDialog({
           className="ham-order-option ham-order-option-web"
           onClick={() => ref.current?.close()}
         >
-          <span className="ham-order-ic" aria-hidden="true">
-            <Store size={21} />
+          <span className="ham-order-web-top">
+            <span className="ham-order-online"><Globe2 size={13} aria-hidden="true" /> Tienda online</span>
+            <span className="ham-order-web-note">Desde tu celular</span>
           </span>
-          <span>
-            <b>Encargar en la web</b>
-            <small>Elige tu pan, día de entrega y reserva en /pan-de-jamon.</small>
+          <span className="ham-order-web-body">
+            <span className="ham-order-web-copy">
+              <b>Haz tu pedido<br />en la web</b>
+              <small>Elige tu pan, la fecha<br />y reserva en pocos pasos.</small>
+            </span>
+            <span className="ham-order-browser" aria-hidden="true">
+              <span className="ham-order-browser-bar"><i /><i /><i /><Globe2 size={10} /></span>
+              <span className="ham-order-browser-content"><ShoppingBag size={30} strokeWidth={1.5} /><span /><span /><span className="ham-order-browser-button">Reservar <ArrowRight size={9} /></span></span>
+              <span className="ham-order-cursor"><ArrowUpRight size={21} /></span>
+            </span>
           </span>
-          <ChevronRight size={18} aria-hidden="true" />
+          <span className="ham-order-web-cta">Pedir online <ArrowRight size={18} aria-hidden="true" /></span>
         </Link>
+        <span className="ham-order-divider">¿Prefieres que te ayudemos?</span>
         <a
           href={orderHref(contact)}
           target="_blank"
@@ -326,8 +338,8 @@ function HamOrderDialog({
             <MessageCircle size={21} />
           </span>
           <span>
-            <b>Pedir por WhatsApp</b>
-            <small>Escríbenos directo para consultar disponibilidad y coordinar.</small>
+            <b>Conversemos por WhatsApp</b>
+            <small>Consulta disponibilidad y coordina con nosotros.</small>
           </span>
           <ArrowUpRight size={18} aria-hidden="true" />
         </a>

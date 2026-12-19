@@ -25,7 +25,7 @@ const longDate = (iso: string) => new Date(iso).toLocaleDateString("es-VE", { da
 function Stamps({ current, required, fresh = false }: { current: number; required: number; fresh?: boolean }) {
   const reduce = useReducedMotion();
   return (
-    <div className="rasp-stamps" role="img" aria-label={`${current} de ${required} tickets`} style={{ gridTemplateColumns: `repeat(${required}, 1fr)` }}>
+    <div className="rasp-stamps" role="img" aria-label={`${current} de ${required} tickets`} style={{ gridTemplateColumns: `repeat(${required}, minmax(0, 1fr))` }}>
       {Array.from({ length: required }, (_, i) => {
         const on = i < current;
         // El sello recién ganado cae en su lugar.
@@ -33,12 +33,18 @@ function Stamps({ current, required, fresh = false }: { current: number; require
         return (
           <motion.span
             key={`${i}-${on}`}
-            className={`rasp-stamp${on ? " on" : ""}`}
-            initial={pop ? { scale: 1.35, rotate: -12, opacity: 0 } : false}
+            className={`rasp-stamp${on ? " on" : ""}${pop ? " is-new" : ""}`}
+            aria-hidden="true"
+            initial={pop ? { scale: 0.65, rotate: -18, opacity: 0 } : false}
             animate={{ scale: 1, rotate: 0, opacity: 1 }}
-            transition={{ type: "spring", bounce: 0.45, duration: 0.55, delay: pop ? 0.5 : 0 }}
+            transition={{ type: "spring", bounce: 0.45, duration: 0.75, delay: pop ? 0.15 : 0 }}
           >
-            <Ticket aria-hidden="true" />
+            <span className="rasp-stamp-face">
+              {on && <span className="rasp-stamp-shine" style={{ animationDelay: `${i * 0.3}s` }} />}
+              <Ticket className="rasp-stamp-ticket" />
+              <span className="rasp-stamp-number">{String(i + 1).padStart(2, "0")}</span>
+            </span>
+            {on && <Sparkles className="rasp-stamp-spark" style={{ animationDelay: `${i * 0.3}s` }} />}
           </motion.span>
         );
       })}
@@ -189,7 +195,7 @@ function RaspaditoStage({ promo }: { promo: TicketPromo }) {
         )}
       </div>
 
-      <PromoSide promo={shown} fresh={revealed} />
+      <PromoSide promo={shown} fresh={revealed} completed={revealed && !!activation?.drawEntryEarned} />
     </div>
   );
 }
@@ -725,7 +731,7 @@ function TicketResult({ activation, onAnother }: { activation: TicketActivation;
           <h3>
             {promo.collection.required} tickets, <em>5 increíbles premios</em>
           </h3>
-          <Stamps current={promo.collection.required} required={promo.collection.required} />
+          <Stamps current={promo.collection.required} required={promo.collection.required} fresh />
           <p>¡Ya participas en el sorteo final! En vivo por Instagram el {longDate(promo.drawAt)}.</p>
         </div>
       ) : null}
@@ -896,13 +902,15 @@ function VirtualPrize({ chance }: { chance: TicketSecondChance }) {
   );
 }
 
-function PromoSide({ promo, fresh }: { promo: TicketPromo; fresh: boolean }) {
-  const { current, required } = promo.collection;
+function PromoSide({ promo, fresh, completed }: { promo: TicketPromo; fresh: boolean; completed: boolean }) {
+  const { required } = promo.collection;
+  // Mantener los cinco sellos al celebrar; la siguiente activación abre otra colección.
+  const current = completed ? required : promo.collection.current;
   const missing = required - current;
   const [big, ...rest] = promo.stock;
   return (
     <div className="rasp-side">
-      <section className="tile" aria-labelledby="rasp-coll">
+      <section className={`tile rasp-collection${current > 0 ? " has-tickets" : ""}${completed ? " is-complete" : ""}`} aria-labelledby="rasp-coll">
         <div className="rasp-head">
           <h2 id="rasp-coll">Tu avance para el sorteo</h2>
           <span className="rasp-label tab-nums">
@@ -910,8 +918,12 @@ function PromoSide({ promo, fresh }: { promo: TicketPromo; fresh: boolean }) {
           </span>
         </div>
         <Stamps current={current} required={required} fresh={fresh} />
+        <p className="rasp-collection-status" role="status" aria-atomic="true">
+          <Sparkles size={16} aria-hidden="true" />
+          <span>{completed || current >= required ? "¡Colección completa! Ya tienes una participación en el sorteo." : fresh ? "¡Un ticket más cerca del gran sorteo!" : current > 0 ? "Tus tickets ya brillan para el sorteo" : "Cada ticket te acerca al gran sorteo"}</span>
+        </p>
         <p className="muted-sm">
-          {current === 0 ? `Activa ${required} tickets y participa en el sorteo de 5 increíbles premios.` : `Te ${missing === 1 ? "falta 1 ticket" : `faltan ${missing} tickets`} para sumar una participación en el sorteo de 5 increíbles premios.`}
+          {completed || current >= required ? `Activa otros ${required} tickets para sumar una nueva participación por 5 increíbles premios.` : current === 0 ? `Activa ${required} tickets y participa en el sorteo de 5 increíbles premios.` : `Te ${missing === 1 ? "falta 1 ticket" : `faltan ${missing} tickets`} para sumar una participación en el sorteo de 5 increíbles premios.`}
         </p>
       </section>
 
