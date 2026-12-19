@@ -6,7 +6,9 @@ import {
   formatHour,
   INITIAL_WHEN,
   laterDates,
+  coversToday,
   maxForToday,
+  pickupSoldOutToday,
   offeredHours,
   pickupStoresFor,
   slotOf,
@@ -125,9 +127,30 @@ test("para hoy se pide hasta lo disponible; el agotado manual manda", () => {
 });
 
 test("«Hoy» dice por qué está cerrado", () => {
-  assert.equal(todayBlockedReason({ sameDayOpen: false }, [bread(40)]), "Ya no recibimos pedidos para hoy.");
-  assert.equal(todayBlockedReason({ sameDayOpen: true }, [bread(0), bread(40, true)]), "Por hoy se agotó el pan.");
-  assert.equal(todayBlockedReason({ sameDayOpen: true }, [bread(0), bread(1)]), null);
+  assert.equal(todayBlockedReason({ sameDayOpen: false }, [bread(40)], "delivery"), "Ya no recibimos pedidos para hoy.");
+  assert.equal(todayBlockedReason({ sameDayOpen: true }, [bread(0), bread(40, true)], "delivery"), "Por hoy se agotó el pan.");
+  assert.equal(todayBlockedReason({ sameDayOpen: true }, [bread(0), bread(1)], "delivery"), null);
   // Mientras carga el catálogo no se dice que se agotó.
-  assert.equal(todayBlockedReason({ sameDayOpen: true }, []), null);
+  assert.equal(todayBlockedReason({ sameDayOpen: true }, [], "delivery"), null);
+});
+
+test("con retiro, un local sin pan no cierra «Hoy»: puede haber en otro o por delivery", () => {
+  assert.equal(todayBlockedReason({ sameDayOpen: true }, [bread(0)], "retiro"), null);
+  assert.equal(todayBlockedReason({ sameDayOpen: false }, [bread(4)], "retiro"), "Ya no recibimos pedidos para hoy.");
+  assert.equal(
+    pickupSoldOutToday([bread(0), bread(4, true)], "Bodega 3", true),
+    "En Bodega 3 se agotó el pan por hoy. Elige otro local, delivery u otro día.",
+  );
+  assert.equal(pickupSoldOutToday([bread(0)], "Bodega 3", false), "En Bodega 3 se agotó el pan por hoy. Elige otro local u otro día.");
+  assert.equal(pickupSoldOutToday([bread(0), bread(1)], "Bodega 3", true), null);
+  // Sin catálogo todavía no se sabe.
+  assert.equal(pickupSoldOutToday([], "Bodega 3", true), null);
+});
+
+test("se ofrece delivery solo si alcanza todo el carrito, sumando las líneas repetidas", () => {
+  const products = [{ id: "a", ...bread(3) }, { id: "b", ...bread(1) }];
+  const line = (productId, quantity) => ({ productId, quantity });
+  assert.equal(coversToday([line("a", 3), line("b", 1)], products), true);
+  assert.equal(coversToday([line("a", 2), line("a", 2)], products), false);
+  assert.equal(coversToday([line("z", 1)], products), false);
 });

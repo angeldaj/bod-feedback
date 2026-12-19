@@ -50,11 +50,35 @@ export function pickupStoresFor(
   return { stores: peak ? stores.filter((store) => store.id === home.peakPickupStoreId) : stores, peak };
 }
 
-/** Por qué no se puede pedir para hoy; `null` si se puede o aún no se sabe. */
-export function todayBlockedReason(home: Pick<HamBreadHome, "sameDayOpen">, products: readonly Product[]): string | null {
+const soldOutToday = (products: readonly Product[]) => products.length > 0 && products.every((product) => maxForToday(product) === 0);
+
+/**
+ * Por qué no se puede pedir para hoy; `null` si se puede o aún no se sabe. Con
+ * retiro, `products` es solo lo de un local: ver `pickupSoldOutToday`.
+ */
+export function todayBlockedReason(
+  home: Pick<HamBreadHome, "sameDayOpen">,
+  products: readonly Product[],
+  mode: "delivery" | "retiro",
+): string | null {
   if (!home.sameDayOpen) return "Ya no recibimos pedidos para hoy.";
-  if (products.length > 0 && products.every((product) => maxForToday(product) === 0)) return "Por hoy se agotó el pan.";
-  return null;
+  return mode === "delivery" && soldOutToday(products) ? "Por hoy se agotó el pan." : null;
+}
+
+/** El local elegido ya no tiene pan para hoy, pero puede haber en otro o por delivery. */
+export function pickupSoldOutToday(products: readonly Product[], storeName: string, canDeliver: boolean): string | null {
+  if (!soldOutToday(products)) return null;
+  return `En ${storeName} se agotó el pan por hoy. Elige otro local${canDeliver ? ", delivery" : ""} u otro día.`;
+}
+
+/** ¿Alcanza para hoy todo lo del carrito? */
+export function coversToday(items: readonly { productId: string; quantity: number }[], products: readonly Product[]): boolean {
+  const units = new Map<string, number>();
+  for (const { productId, quantity } of items) units.set(productId, (units.get(productId) ?? 0) + quantity);
+  return [...units].every(([id, quantity]) => {
+    const product = products.find((p) => p.id === id);
+    return product !== undefined && quantity <= maxForToday(product);
+  });
 }
 
 export const maxForToday = (product: Product) => (product.soldOut ? 0 : Math.max(0, product.availableToday ?? 0));
