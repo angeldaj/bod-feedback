@@ -32,10 +32,10 @@ El `plan.md` de `la-bodega-api` 199.
 
 ## Tareas
 
-- [ ] `mode` en el cliente y caché por local y modo.
-- [ ] Marcar en el carrito lo que no alcanza al cambiar de modo o de local.
-- [ ] Mensaje de `STOCK_INSUFFICIENT` por modo, con la sugerencia de delivery.
-- [ ] Lint, tipos, pruebas y grep de voseo.
+- [x] `mode` en el cliente y caché por local y modo.
+- [x] Marcar en el carrito lo que no alcanza al cambiar de modo o de local.
+- [x] Mensaje de `STOCK_INSUFFICIENT` por modo, con la sugerencia de delivery.
+- [x] Lint, tipos, pruebas y grep de voseo.
 
 ## Despliegue
 
