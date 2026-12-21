@@ -1,3 +1,4 @@
+import type { PaymentAccount } from "@/lib/pedidos-api";
 import type { CartItem } from "./use-cart";
 
 const usd = new Intl.NumberFormat("es-VE", {
@@ -7,6 +8,19 @@ const usd = new Intl.NumberFormat("es-VE", {
 
 export const formatUsd = (value: number) => `$${usd.format(value)}`;
 export const formatBs = (value: number) => `Bs ${usd.format(value)}`;
+
+/**
+ * Datos del pago móvil para pegar en la app del banco, uno por línea: código del
+ * banco, RIF y teléfono sin separadores, y monto con punto decimal.
+ */
+export function formatPagoMovil(account: Pick<PaymentAccount, "bank" | "phone" | "rif"> & { bankCode?: string }, totalBs: number): string {
+  return [
+    account.bankCode || account.bank,
+    account.rif.replace(/[^a-z0-9]/gi, "").toUpperCase(),
+    account.phone.replace(/\D/g, "").replace(/^58(?=\d{10}$)/, "0"),
+    totalBs.toFixed(2),
+  ].join("\n");
+}
 
 export type OrderSummary = {
   /** Código que asigna el servidor al crear el pedido (`P-000123`). */

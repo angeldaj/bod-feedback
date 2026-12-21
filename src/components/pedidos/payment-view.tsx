@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AlertTriangle, Check, Copy, LoaderCircle } from "lucide-react";
 import { BrandTextField } from "@/components/satisfaccion/brand-field";
 import type { PaymentAccount, PaymentInfo } from "@/lib/pedidos-api";
-import { formatBs, formatUsd, type OrderSummary } from "./format";
+import { formatBs, formatPagoMovil, formatUsd, type OrderSummary } from "./format";
 import { cls, StepHeader } from "./shared";
 
 export function PaymentView({
@@ -141,6 +141,7 @@ export function PaymentAccountCard({
             <CopyRow label="Titular" value={account.holder} />
             <CopyRow label="Monto" value={totalBs.toFixed(2).replace(".", ",")} display={formatBs(totalBs)} />
           </dl>
+          <CopyAllButton text={formatPagoMovil(account, totalBs)} />
           {exactAmountNotice && (
             <div role="note" className="flex items-start gap-3 rounded-[16px] border border-gold bg-[rgba(217,169,74,0.12)] px-4 py-3">
               <AlertTriangle size={20} className="mt-0.5 shrink-0 text-gold" aria-hidden="true" />
@@ -164,6 +165,36 @@ function Row({ label, value }: { label: string; value: string }) {
       <span className="text-muted-ink">{label}</span>
       <span className="text-cream">{value}</span>
     </div>
+  );
+}
+
+/** Copia todos los datos juntos, en el formato que los bancos reconocen al pegar. */
+export function CopyAllButton({ text }: { text: string }) {
+  const [status, setStatus] = useState<"idle" | "copied" | "failed">("idle");
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setStatus("copied");
+    } catch {
+      setStatus("failed");
+    }
+    setTimeout(() => setStatus("idle"), 2000);
+  };
+  return (
+    <button
+      type="button"
+      onClick={copy}
+      className="inline-flex min-h-12 w-full items-center justify-center gap-2.5 rounded-full border border-gold px-6 py-3 text-[16px] font-semibold text-cream transition-colors hover:bg-[rgba(217,169,74,0.12)]"
+    >
+      {status === "copied" ? (
+        <Check size={18} className="text-gold" aria-hidden="true" />
+      ) : (
+        <Copy size={18} className="text-gold" aria-hidden="true" />
+      )}
+      <span aria-live="polite">
+        {status === "copied" ? "¡Datos copiados!" : status === "failed" ? "No se pudo copiar, hazlo a mano" : "Copiar todos los datos"}
+      </span>
+    </button>
   );
 }
 
