@@ -30,9 +30,10 @@ import {
 import { AnimatePresence, motion, useReducedMotion, type Variants } from "motion/react";
 
 type Theme = "day" | "night";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Photo } from "./photo";
 import { companyLine } from "@/lib/company";
+import { cn } from "@/lib/utils";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -379,6 +380,45 @@ function Hero() {
               </Button>
             </motion.div>
       </motion.div>
+    </section>
+  );
+}
+
+/* ------------------------------------------------------ Pan de jamón ---- */
+/** Bloque de temporada: todo el bloque lleva a la tienda de pan de jamón. */
+function PanDeJamon() {
+  return (
+    <section id="pan-de-jamon" className="mx-auto max-w-7xl scroll-mt-24 px-5 pt-16 max-[560px]:px-4 max-[560px]:pt-10">
+      <Reveal>
+        <motion.div variants={rise}>
+          <Link
+            href="/pan-de-jamon"
+            className="group relative flex flex-col overflow-hidden rounded-[32px] bg-[#170e09] outline-none focus-visible:ring-3 focus-visible:ring-gold md:min-h-[440px] md:justify-center"
+          >
+            <div className="relative aspect-[16/10] overflow-hidden md:absolute md:inset-0 md:aspect-auto">
+              <Photo
+                id="/club/pan-de-jamon/hero.webp"
+                alt="Pan de jamón de La Bodega cortado en rebanadas, con jamón, aceitunas y pasas"
+                sizes="(max-width: 1280px) 100vw, 1280px"
+                className="object-right transition-transform duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:scale-[1.03]"
+              />
+              <div className="absolute inset-0 bg-[linear-gradient(180deg,transparent_60%,#170e09_100%)] md:bg-[linear-gradient(90deg,rgba(23,14,9,0.92)_0%,rgba(23,14,9,0.7)_38%,transparent_62%)]" />
+            </div>
+            <div className="relative flex flex-col items-start gap-5 p-6 pt-3 md:max-w-[52%] md:p-12">
+              <h2 className="text-[clamp(38px,5.6vw,68px)] font-semibold uppercase leading-[0.9] tracking-[0.01em] text-[#fff6ec] text-balance">
+                Pide tu pan de jamón acá
+              </h2>
+              <p className="max-w-[38ch] text-[18px] leading-[1.5] text-[rgba(255,244,232,0.88)] text-pretty">
+                Elige el día y tus panes. Te lo llevamos o lo retiras en el local.
+              </p>
+              <span className={cn(buttonVariants({ variant: "pop", size: "popLg" }), "gap-2 max-[560px]:w-full")}>
+                Pedir pan de jamón
+                <ArrowRight aria-hidden="true" />
+              </span>
+            </div>
+          </Link>
+        </motion.div>
+      </Reveal>
     </section>
   );
 }
@@ -918,6 +958,7 @@ export function Landing() {
         <main>
           <Hero />
           <Marquee />
+          <PanDeJamon />
           <Carta />
           <Especialidad />
           <Historia />
