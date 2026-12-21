@@ -3,17 +3,16 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { BrandTextField } from "@/components/satisfaccion/brand-field";
 import { PedidosApiError } from "@/lib/pedidos-api";
 import { discardHamBreadOrder, fetchHamBreadOrder, reportHamBreadPayment, type PublicHamBreadOrder } from "@/lib/pan-de-jamon-api";
 import { formatBs, formatUsd } from "@/components/pedidos/format";
 import { PaymentAccountCard } from "@/components/pedidos/payment-view";
+import { INCOMPLETE_REFERENCE, isCompleteReference, ReferenceField } from "@/components/pedidos/reference-field";
 import { cls } from "@/components/pedidos/shared";
 import { PayerFields } from "./ham-bread-fields";
 import { payableFromPublic, rememberReference, type PayableOrder } from "./payable-order";
 import { PaymentCountdown, useRemaining } from "./payment-countdown";
 
-const MIN_REFERENCE_DIGITS = 6;
 /** Con el tiempo en cero manda el servidor: se le pregunta hasta que responda. */
 const EXPIRED_RETRY_MS = 5_000;
 
@@ -77,9 +76,8 @@ export function HamBreadPayment({
   }, [expired, refresh]);
 
   const report = async () => {
-    const digits = reference.replace(/\s/g, "");
-    if (!/^\d+$/.test(digits) || digits.length < MIN_REFERENCE_DIGITS) {
-      setError(`Escribe la referencia del pago: solo números, al menos ${MIN_REFERENCE_DIGITS}.`);
+    if (!isCompleteReference(reference)) {
+      setError(INCOMPLETE_REFERENCE);
       return;
     }
     if (!bank) {
@@ -88,9 +86,9 @@ export function HamBreadPayment({
     }
     setBusy("reporting");
     setError(null);
-    rememberReference(token, digits);
+    rememberReference(token, reference);
     try {
-      onReported(await reportHamBreadPayment(token, { paymentReference: digits, payerBank: bank, payerPhone: phone.trim() || undefined }), digits);
+      onReported(await reportHamBreadPayment(token, { paymentReference: reference, payerBank: bank, payerPhone: phone.trim() || undefined }), reference);
     } catch (err) {
       if (err instanceof PedidosApiError && err.code === "PAYMENT_WINDOW_EXPIRED") {
         onGone("expired");
@@ -136,6 +134,7 @@ export function HamBreadPayment({
           <PaymentAccountCard
             account={order.account}
             totalBs={order.totalBs}
+            totalUsd={order.totalUsd}
             instruction="y registra aquí la referencia antes de que se acabe el tiempo."
             exactAmountNotice
             missingAccount="No encontramos los datos de Pago Móvil de este local. Escríbenos por WhatsApp."
@@ -167,13 +166,7 @@ export function HamBreadPayment({
             void report();
           }}
         >
-          <BrandTextField
-            label="Referencia del pago"
-            inputMode="numeric"
-            value={reference}
-            onChange={setReference}
-            placeholder="Al menos los últimos 6 dígitos"
-          />
+          <ReferenceField value={reference} onChange={setReference} />
           <PayerFields bank={bank} onBank={setBank} phone={phone} onPhone={setPhone} />
           {error && (
             <p role="alert" className={cls.error}>

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { AnimatePresence, motion, MotionConfig } from "motion/react";
 import { Check, LoaderCircle, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { BrandTextArea, BrandTextField } from "@/components/satisfaccion/brand-field";
+import { BrandTextArea } from "@/components/satisfaccion/brand-field";
 import { PedidosApiError } from "@/lib/pedidos-api";
 import {
   acceptEncargo,
@@ -17,6 +17,7 @@ import {
 } from "@/lib/encargos-api";
 import { formatBs, formatPagoMovil, formatUsd } from "@/components/pedidos/format";
 import { CopyAllButton, CopyRow } from "@/components/pedidos/payment-view";
+import { INCOMPLETE_REFERENCE, isCompleteReference, ReferenceField } from "@/components/pedidos/reference-field";
 import { cls } from "@/components/pedidos/shared";
 import { formatWhen, MAX_NOTE_LENGTH, statusLabel } from "./encargo-format";
 
@@ -314,11 +315,11 @@ function QuoteActions({ token, encargo, onChange }: { token: string; encargo: En
   }
 
   function accept() {
-    if (needsDeposit && !reference.trim()) {
-      setError("Escribe la referencia del pago móvil del abono.");
+    if (needsDeposit && !isCompleteReference(reference)) {
+      setError(INCOMPLETE_REFERENCE);
       return;
     }
-    void run(() => acceptEncargo(token, reference.trim() || undefined));
+    void run(() => acceptEncargo(token, reference || undefined));
   }
 
   function sendChanges() {
@@ -372,7 +373,8 @@ function QuoteActions({ token, encargo, onChange }: { token: string; encargo: En
               <>
                 <p className="text-[15px] leading-snug text-body">
                   Para confirmar tu encargo, paga el abono de{" "}
-                  <strong className="text-cream">{depositBs !== null ? formatBs(depositBs) : formatUsd(quote.depositUsd)}</strong> por
+                  <strong className="text-cream">{depositBs !== null ? formatBs(depositBs) : formatUsd(quote.depositUsd)}</strong>
+                  {depositBs !== null && ` (equivale a ${formatUsd(quote.depositUsd)})`} por
                   Pago Móvil y escribe la referencia.
                 </p>
                 {encargo.payment ? (
@@ -391,14 +393,7 @@ function QuoteActions({ token, encargo, onChange }: { token: string; encargo: En
                 ) : (
                   <p className="text-[15px] text-body">Escríbenos por WhatsApp y te pasamos los datos de pago.</p>
                 )}
-                <BrandTextField
-                  label="Referencia del pago"
-                  inputMode="numeric"
-                  value={reference}
-                  onChange={setReference}
-                  placeholder="Últimos dígitos de la referencia"
-                  maxLength={40}
-                />
+                <ReferenceField value={reference} onChange={setReference} />
               </>
             ) : (
               <p className="text-[15px] leading-snug text-body">
