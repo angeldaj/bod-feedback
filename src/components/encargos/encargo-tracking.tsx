@@ -15,8 +15,8 @@ import {
   type Encargo,
   type EncargoStatus,
 } from "@/lib/encargos-api";
-import { formatBs, formatUsd } from "@/components/pedidos/format";
-import { CopyRow } from "@/components/pedidos/payment-view";
+import { formatBs, formatPagoMovil, formatUsd } from "@/components/pedidos/format";
+import { CopyAllButton, CopyRow } from "@/components/pedidos/payment-view";
 import { cls } from "@/components/pedidos/shared";
 import { formatWhen, MAX_NOTE_LENGTH, statusLabel } from "./encargo-format";
 
@@ -376,15 +376,18 @@ function QuoteActions({ token, encargo, onChange }: { token: string; encargo: En
                   Pago Móvil y escribe la referencia.
                 </p>
                 {encargo.payment ? (
-                  <dl className="flex flex-col divide-y divide-hair-div">
-                    <CopyRow label="Banco" value={encargo.payment.bank} />
-                    <CopyRow label="Teléfono" value={encargo.payment.phone} />
-                    <CopyRow label="RIF" value={encargo.payment.rif} />
-                    <CopyRow label="Titular" value={encargo.payment.holder} />
-                    {depositBs !== null && (
-                      <CopyRow label="Monto" value={depositBs.toFixed(2).replace(".", ",")} display={formatBs(depositBs)} />
-                    )}
-                  </dl>
+                  <>
+                    <dl className="flex flex-col divide-y divide-hair-div">
+                      <CopyRow label="Banco" value={encargo.payment.bankCode ? `${encargo.payment.bank} (${encargo.payment.bankCode})` : encargo.payment.bank} />
+                      <CopyRow label="Teléfono" value={encargo.payment.phone} />
+                      <CopyRow label="RIF" value={encargo.payment.rif} />
+                      <CopyRow label="Titular" value={encargo.payment.holder} />
+                      {depositBs !== null && (
+                        <CopyRow label="Monto" value={depositBs.toFixed(2).replace(".", ",")} display={formatBs(depositBs)} />
+                      )}
+                    </dl>
+                    {depositBs !== null && <CopyAllButton text={formatPagoMovil(encargo.payment, depositBs)} />}
+                  </>
                 ) : (
                   <p className="text-[15px] text-body">Escríbenos por WhatsApp y te pasamos los datos de pago.</p>
                 )}
