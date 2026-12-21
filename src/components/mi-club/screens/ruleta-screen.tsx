@@ -66,7 +66,7 @@ function ClubRuletaScreen() {
 }
 
 function RuletaStage({ spins, wheel }: { spins: SpinState; wheel: SpinWheel }) {
-  const { card, spin, reload, reloadSpins, href } = useClub();
+  const { card, member, demo, spin, buySpin, reload, reloadSpins, href } = useClub();
   const reduce = useReducedMotion();
   const segments = sortedSegments(wheel);
   const rotorRef = useRef<HTMLDivElement>(null);
@@ -80,6 +80,72 @@ function RuletaStage({ spins, wheel }: { spins: SpinState; wheel: SpinWheel }) {
   const [result, setResult] = useState<SpinResult | null>(null);
   const [message, setMessage] = useState<string | null>(null);
   const [status, setStatus] = useState("");
+  const [buying, setBuying] = useState(false);
+  const [confirmBuy, setConfirmBuy] = useState(false);
+  const [purchaseMessage, setPurchaseMessage] = useState("");
+  const purchaseAttempt = useRef<{ key: string; wheelVersionId: string; pointsPerSpin: number } | null>(null);
+  const [retryPurchase, setRetryPurchase] = useState(false);
+  const storageKey = `club-spin-purchase:${demo ? "demo" : member?.id ?? "member"}`;
+  const price = wheel.pointsPerSpin ?? 0;
+  const canBuy = wheel.pointsPurchaseEnabled && price > 0;
+
+  useEffect(() => {
+    try {
+      const saved = sessionStorage.getItem(storageKey);
+      if (!saved) return;
+      const parsed = JSON.parse(saved) as { key?: unknown; wheelVersionId?: unknown; pointsPerSpin?: unknown };
+      if (typeof parsed.key !== "string" || typeof parsed.wheelVersionId !== "string" || typeof parsed.pointsPerSpin !== "number") return;
+      purchaseAttempt.current = { key: parsed.key, wheelVersionId: parsed.wheelVersionId, pointsPerSpin: parsed.pointsPerSpin };
+      // Restore a pending user operation from this tab after navigation.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setRetryPurchase(true);
+    } catch { /* Unavailable or invalid tab storage does not block buying. */ }
+  }, [storageKey]);
+
+  async function handleBuy() {
+    if (busy.current) return;
+    busy.current = true;
+    setBuying(true);
+    setPurchaseMessage("");
+    // Restore an uncertain request after navigation or refresh; never charge a retry twice.
+    let attempt = purchaseAttempt.current;
+    if (!attempt) {
+      try {
+        const saved = sessionStorage.getItem(storageKey);
+        if (saved) {
+          const parsed = JSON.parse(saved) as { key: string; wheelVersionId: string; pointsPerSpin: number } | null;
+          if (parsed && typeof parsed.key === "string" && typeof parsed.wheelVersionId === "string" && Number.isInteger(parsed.pointsPerSpin)) attempt = parsed;
+        }
+      } catch { /* Storage can be unavailable in private browsing. */ }
+    }
+    attempt ??= { key: newAttemptKey(), wheelVersionId: wheel.versionId, pointsPerSpin: price };
+    purchaseAttempt.current = attempt;
+    try { sessionStorage.setItem(storageKey, JSON.stringify(attempt)); } catch { /* The mounted view still retains its key. */ }
+    try {
+      const result = await buySpin(attempt.key, { wheelVersionId: attempt.wheelVersionId, pointsPerSpin: attempt.pointsPerSpin });
+      purchaseAttempt.current = null;
+      try { sessionStorage.removeItem(storageKey); } catch { /* Optional persistence. */ }
+      setConfirmBuy(false);
+      setRetryPurchase(false);
+      setPurchaseMessage(`Tirada comprada por ${fmtPts(result.pointsSpent)} puntos. Ya puedes girar.`);
+      await reload().catch(() => undefined);
+    } catch (error) {
+      if (error instanceof ClubApiError && [400, 401, 403, 404, 409, 422].includes(error.status)) {
+        purchaseAttempt.current = null;
+        try { sessionStorage.removeItem(storageKey); } catch { /* Optional persistence. */ }
+        setConfirmBuy(false);
+        setRetryPurchase(false);
+        setPurchaseMessage(error.message);
+        await reload().catch(() => undefined);
+      } else {
+        setRetryPurchase(true);
+        setPurchaseMessage("No pudimos confirmar la compra. Reintenta para consultar el mismo intento sin otro cobro.");
+      }
+    } finally {
+      setBuying(false);
+      busy.current = false;
+    }
+  }
 
   const available = spins.available;
   const winner = phase === "revealed" && result ? result.segmentId : null;
@@ -145,7 +211,7 @@ function RuletaStage({ spins, wheel }: { spins: SpinState; wheel: SpinWheel }) {
   }
 
   const spinning = phase === "spinning";
-  const canSpin = available > 0 && !spinning;
+  const canSpin = available > 0 && !spinning && !buying;
   const label = spinning ? "Girando…" : phase === "error" ? "Reintentar tirada" : phase === "revealed" ? "Girar otra vez" : "Girar";
 
   return (
@@ -200,6 +266,29 @@ function RuletaStage({ spins, wheel }: { spins: SpinState; wheel: SpinWheel }) {
       </div>
 
       <div className="ruleta-side">
+        {(canBuy || retryPurchase || purchaseMessage) && (
+          <section className="tile" aria-labelledby="ru-buy-title" aria-busy={buying}>
+            <h2 id="ru-buy-title">Más tiradas con tus puntos</h2>
+            {canBuy && <p className="muted-sm">Una tirada por {fmtPts(price)} puntos. Tienes {fmtPts(card?.balance ?? 0)} puntos disponibles.</p>}
+            {purchaseMessage && <p role="status">{purchaseMessage}</p>}
+            {(canBuy || retryPurchase) && (confirmBuy || retryPurchase ? (
+              <div>
+                {!retryPurchase && <p>¿Usar {fmtPts(price)} puntos para comprar una tirada?</p>}
+                <button type="button" className="btn btn-pop" disabled={buying || spinning} onClick={() => void handleBuy()}>
+                  {buying ? "Procesando…" : retryPurchase ? "Reintentar compra" : `Confirmar compra · ${fmtPts(price)} pts`}
+                </button>
+                {!retryPurchase && <button type="button" className="btn btn-soft" disabled={buying} onClick={() => setConfirmBuy(false)}>Cancelar</button>}
+              </div>
+            ) : (
+              <>
+                <button type="button" className="btn btn-soft" disabled={buying || spinning || (card?.balance ?? 0) < price} onClick={() => setConfirmBuy(true)}>
+                  Comprar 1 tirada por {fmtPts(price)} puntos
+                </button>
+                {(card?.balance ?? 0) < price && <p className="muted-sm">Te faltan {fmtPts(price - (card?.balance ?? 0))} puntos disponibles.</p>}
+              </>
+            ))}
+          </section>
+        )}
         {available > 0 ? (
           <div className="tile">
             <SpinProgress current={spins.progress.current} required={spins.progress.required} />
