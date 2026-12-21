@@ -87,7 +87,7 @@ export type Encargo = {
   quote: EncargoQuote | null;
   bs: EncargoBs | null;
   /** Cuenta a la que se paga el abono; null si no hay abono. */
-  payment: { bank: string; phone: string; rif: string; holder: string } | null;
+  payment: { bank: string; bankCode?: string; phone: string; rif: string; holder: string } | null;
   depositReference: string | null;
   balancePaid: boolean;
   events: { status: EncargoStatus; at: string }[];
