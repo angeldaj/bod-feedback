@@ -19,6 +19,7 @@ export function WhenStep({
   when,
   onWhen,
   todayBlocked,
+  storeSoldOut,
   mode,
   onMode,
   canDeliver,
@@ -34,6 +35,8 @@ export function WhenStep({
   onWhen: (when: When) => void;
   /** Por qué no se puede pedir para hoy. */
   todayBlocked: string | null;
+  /** El local elegido no tiene pan para hoy. */
+  storeSoldOut: string | null;
   mode: Mode;
   onMode: (mode: Mode) => void;
   canDeliver: boolean;
@@ -49,9 +52,10 @@ export function WhenStep({
   const [tried, setTried] = useState(false);
   const later = laterDates(home);
   const modes = [...(canDeliver ? [MODES.delivery] : []), ...(pickupStores.length > 0 ? [MODES.retiro] : [])];
+  const soldOutHere = when.kind === "today" && mode === "retiro" && pickupStore ? storeSoldOut : null;
   const ready =
     slotOf(when, home) !== null &&
-    !(when.kind === "today" && todayBlocked) &&
+    !(when.kind === "today" && (todayBlocked || soldOutHere)) &&
     (mode === "delivery" ? canDeliver : pickupStore !== null);
 
   const submit = () => {
@@ -137,6 +141,11 @@ export function WhenStep({
               <PickupStoreChoice stores={pickupStores} store={pickupStore} onStore={onPickupStore} />
               {peak && pickupStore && (
                 <p className="m-0 -mt-2 text-[15px] leading-snug text-body">Ese día el retiro es solo en {pickupStore.name}.</p>
+              )}
+              {soldOutHere && (
+                <p role="alert" className={cls.error}>
+                  {soldOutHere}
+                </p>
               )}
               {tried && !pickupStore && (
                 <p role="alert" className={cls.error}>

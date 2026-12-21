@@ -38,8 +38,9 @@ export function fetchHamBreadHome(): Promise<HamBreadHome> {
 
 type ApiProduct = { id: string; name: string; description: string; priceUsd: number; imageUrl: string | null; soldOut: boolean; availableToday: number };
 
-export async function fetchHamBreadProducts(storeId: string): Promise<Product[]> {
-  const catalog = await request<{ products: ApiProduct[] }>(`/storefront/ham-bread/stores/${storeId}/catalog`, {
+/** `availableToday` es lo de ese local para retiro, o lo de todos para delivery (la-bodega-api spec 199). */
+export async function fetchHamBreadProducts(storeId: string, mode: "delivery" | "pickup"): Promise<Product[]> {
+  const catalog = await request<{ products: ApiProduct[] }>(`/storefront/ham-bread/stores/${storeId}/catalog?mode=${mode}`, {
     cache: "no-store",
   });
   return catalog.products.map((p) => ({
