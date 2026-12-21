@@ -688,7 +688,9 @@ test("la referencia exige 6 números y el banco antes de registrar el pago", asy
     await page.getByText(/solo números, los últimos 6/).waitFor();
     assert.equal(await page.getByText(/Faltan dígitos/).count(), reference ? 1 : 0);
   }
-  await page.getByLabel("Referencia del pago").fill("123456");
+  await page.getByLabel("Referencia del pago").fill("");
+  await page.getByLabel("Referencia del pago").pressSequentially("123456789");
+  assert.equal(await page.getByLabel("Referencia del pago").inputValue(), "123456", "el séptimo dígito no entra");
   await submit.click();
   await page.getByText("Elige el banco desde el que pagaste.").waitFor();
   assert.equal(api.reported.length, 0);
