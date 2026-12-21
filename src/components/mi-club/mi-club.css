@@ -242,10 +242,10 @@
   .rc { position: relative; display: flex; flex-direction: column; background: var(--surface); border-radius: 22px; overflow: hidden; box-shadow: var(--lift); transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease); }
   .rc:hover { transform: translateY(-4px); box-shadow: var(--lift-hover); }
   .rc:hover .ph-glyph { transform: scale(1.12) rotate(-4deg); }
-  .rc-media { position: relative; aspect-ratio: 4 / 3; }
+  .rc-media { position: relative; aspect-ratio: 4 / 3; overflow: hidden; }
   .rc-media .ph-img { position: absolute; inset: 0; }
-  .rc-cost { position: absolute; top: 10px; right: 10px; z-index: 2; display: inline-flex; align-items: baseline; gap: 4px; min-height: 30px; padding: 3px 11px 0; border-radius: 999px; background: rgba(26, 14, 6, 0.82); color: #f7e4c0; font-family: var(--serif); font-size: 1.1rem; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
-  .rc-cost small { font-family: var(--sans); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
+  .rc-cost { position: absolute; top: 10px; right: 10px; z-index: 2; display: inline-flex; align-items: baseline; justify-content: center; gap: 4px; min-height: 28px; padding: 5px 11px; border-radius: 999px; background: rgba(26, 14, 6, 0.84); color: #f7e4c0; font-family: var(--serif); font-size: 1.05rem; font-weight: 600; line-height: 1; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+  .rc-cost small { font-family: var(--sans); font-size: 0.72rem; line-height: 1; letter-spacing: 0.08em; text-transform: uppercase; }
   .rc-body { display: flex; flex-direction: column; gap: 4px; padding: 12px; flex: 1; }
   .rc-cat { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
   .rc h3 { font-size: 1.12rem; font-weight: 600; text-transform: uppercase; line-height: 1.05; }
@@ -268,7 +268,8 @@
     .rc.feat p { -webkit-line-clamp: 3; }
     .rc-body { padding: 11px; }
     .rc h3 { font-size: 1.05rem; }
-    .rc-cost { top: 8px; right: 8px; padding: 2px 9px 0; min-height: 26px; font-size: 0.98rem; }
+    .rc-cost { top: 8px; right: 8px; padding: 5px 9px; min-height: 24px; font-size: 0.94rem; }
+    .rc.feat .rc-cost { top: 8px; right: 8px; left: auto; }
   }
   @media (max-width: 340px) {
     .rc-grid { grid-template-columns: minmax(0, 1fr); }

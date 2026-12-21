@@ -37,6 +37,7 @@ import "./essential-bento-art.css";
 import "./club-cinematic.css";
 import { ClubBackdrop } from "./club-backdrop";
 import { PanDeJamonPreload } from "./pan-de-jamon-launch";
+import { WelcomeSpinDialog } from "./welcome-spin-dialog";
 
 const TABS = [
   { sub: "", label: "Inicio", icon: House },
@@ -221,6 +222,7 @@ function EssentialFrame({ children }: { children: React.ReactNode }) {
         ))}
       </nav>
       <ClubOverlays />
+      <WelcomeSpinDialog />
       {preferences && (
         <EssentialPreferences
           onClose={() => setPreferences(false)}
