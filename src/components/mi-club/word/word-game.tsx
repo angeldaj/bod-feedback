@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { ClubApiError } from "@/lib/club-api";
 import {
+  DEFAULT_WORD_POINTS_BY_ATTEMPT,
   normalizeWord,
   publicGames,
   type GamesApi,
@@ -44,6 +45,7 @@ type Game = {
   answer: string | null;
   streak: { current: number; best: number } | null;
   pointsPerWin: number;
+  pointsByAttempt: number[];
   bonuses: WordBonus[];
 };
 
@@ -113,12 +115,45 @@ function shareText(g: Game) {
   return `Palabra Bodega #${g.number} · ${score}/${g.maxGuesses}${fire}\n${g.guesses.map((x) => x.result.map((r) => sq[r]).join("")).join("\n")}\nlabodega-ve.com/palabra`;
 }
 
+function resolvePointsByAttempt(
+  pointsByAttempt: number[] | undefined,
+  maxGuesses: number,
+  fallbackPerWin?: number,
+): number[] {
+  if (pointsByAttempt && pointsByAttempt.length === maxGuesses) {
+    return pointsByAttempt;
+  }
+  if (typeof fallbackPerWin === "number") {
+    return Array.from({ length: maxGuesses }, () => fallbackPerWin);
+  }
+  return [...DEFAULT_WORD_POINTS_BY_ATTEMPT];
+}
+
+function pointsSummary(pointsByAttempt: number[]): {
+  min: number;
+  max: number;
+  varies: boolean;
+} {
+  const min = Math.min(...pointsByAttempt);
+  const max = Math.max(...pointsByAttempt);
+  return { min, max, varies: min !== max };
+}
+
 async function fetchGame(source: WordSource): Promise<Game> {
   if (source.kind === "member") {
     const w = await source.api.getWord();
-    return { ...w, bonuses: w.streakBonuses };
+    const pointsByAttempt = resolvePointsByAttempt(
+      w.pointsByAttempt,
+      w.maxGuesses,
+      w.pointsPerWin,
+    );
+    return { ...w, pointsByAttempt, bonuses: w.streakBonuses };
   }
   const w = await publicGames.getWord();
+  const pointsByAttempt = resolvePointsByAttempt(
+    w.pointsByAttempt,
+    w.maxGuesses,
+  );
   const guesses = readGuest(w.date);
   const solved = guesses.some((g) => g.result.every((r) => r === "ok"));
   const finished = solved || guesses.length >= w.maxGuesses;
@@ -137,7 +172,8 @@ async function fetchGame(source: WordSource): Promise<Game> {
         : readGuestAnswer(w.date)
       : null,
     streak: null,
-    pointsPerWin: 5,
+    pointsPerWin: Math.max(...pointsByAttempt),
+    pointsByAttempt,
     bonuses: [],
   };
 }
@@ -206,7 +242,15 @@ export function WordGame({
       let next: Game;
       if (source.kind === "member") {
         const r = await source.api.guessWord(cur);
-        next = { ...r, bonuses: r.streakBonuses };
+        next = {
+          ...r,
+          pointsByAttempt: resolvePointsByAttempt(
+            r.pointsByAttempt,
+            r.maxGuesses,
+            r.pointsPerWin,
+          ),
+          bonuses: r.streakBonuses,
+        };
         if (r.awarded && (r.awarded.points || r.awarded.bonus)) {
           setAward(r.awarded);
           onPointsChanged?.();
@@ -522,8 +566,20 @@ export function WordGame({
             <div className="pw-week guest">
               <p>
                 Juegas como invitado.{" "}
-                <b>Los socios suman +{game.pointsPerWin} pts</b> por acierto y
-                bonos por racha.
+                {(() => {
+                  const s = pointsSummary(game.pointsByAttempt);
+                  return s.varies ? (
+                    <>
+                      <b>Los socios suman hasta +{s.max} pts</b> según el
+                      intento y bonos por racha.
+                    </>
+                  ) : (
+                    <>
+                      <b>Los socios suman +{s.max} pts</b> por acierto y bonos
+                      por racha.
+                    </>
+                  );
+                })()}
               </p>
               <Link className="pw-link" href={joinHref}>
                 Unirme
@@ -586,7 +642,13 @@ export function WordGame({
                     {game.solved ? (
                       <>
                         Si fueras socio de Bodega Club habrías ganado{" "}
-                        <b>+{game.pointsPerWin} pts</b> y empezado tu racha.
+                        <b>
+                          +
+                          {game.pointsByAttempt[game.guesses.length - 1] ??
+                            game.pointsPerWin}{" "}
+                          pts
+                        </b>{" "}
+                        y empezado tu racha.
                       </>
                     ) : (
                       "Mañana hay otra. Los socios de Bodega Club ganan puntos cada vez que aciertan."
@@ -647,6 +709,7 @@ export function WordGame({
 
 /** Ejemplos y reglas: en el diálogo de ayuda y, en escritorio, fijos al lado del tablero. */
 function Rules({ game }: { game: Game }) {
+  const s = pointsSummary(game.pointsByAttempt);
   return (
     <>
       <div className="ex">
@@ -665,13 +728,14 @@ function Rules({ game }: { game: Game }) {
       </div>
       <ul>
         <li>Cada día a las 12:00 a. m. hay una palabra nueva.</li>
-        {game.bonuses.length ? (
+        {s.max > 0 ? (
           <li>
-            Acertar suma +{game.pointsPerWin} pts.{" "}
-            {game.bonuses
-              .map((b) => `${b.days} días seguidos dan +${b.points}`)
-              .join(" y ")}
-            .
+            {s.varies
+              ? `Puntos por acierto: ${game.pointsByAttempt.map((p, i) => `${i + 1}.º +${p}`).join(" · ")}.`
+              : `Acertar suma +${s.max} pts.`}
+            {game.bonuses.length
+              ? ` ${game.bonuses.map((b) => `${b.days} días seguidos dan +${b.points}`).join(" y ")}.`
+              : ""}
           </li>
         ) : null}
         <li>Las tildes no cuentan; la Ñ sí es una letra.</li>

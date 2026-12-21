@@ -40,13 +40,20 @@ export function PalabraTile() {
     };
   }, [games]);
   if (!word) return null;
+  const pts = word.pointsByAttempt?.length
+    ? word.pointsByAttempt
+    : [word.pointsPerWin];
+  const minPts = Math.min(...pts);
+  const maxPts = Math.max(...pts);
   const status = word.finished
     ? word.solved
       ? `Resuelta en ${word.guesses.length}. Vuelve mañana.`
       : "Hoy no salió. Mañana hay otra."
     : word.guesses.length
       ? `Vas por el intento ${word.guesses.length + 1} de ${word.maxGuesses}.`
-      : `Acierta y gana +${word.pointsPerWin} pts.`;
+      : minPts !== maxPts
+        ? `Acierta y gana hasta +${maxPts} pts.`
+        : `Acierta y gana +${maxPts} pts.`;
   return (
     <Link href={href("palabra")} className="tile pw-tile-home">
       <span className="pt-tiles" aria-hidden="true">
