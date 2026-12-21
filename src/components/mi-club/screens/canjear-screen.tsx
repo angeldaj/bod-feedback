@@ -121,13 +121,14 @@ export function CanjearScreen() {
   );
 
   return (
-    <div className="view">
-      <div className="v-head v-head-row">
-        <div>
-          <h1>Canjear</h1>
-          <p>Cambia tus puntos por algo rico. El voucher se guarda en tu Wallet por 24 horas.</p>
-        </div>
-        <span className="bal">
+    <div className="view view-canjear">
+      <div className="v-head">
+        <h1>Canjear</h1>
+        <p>Cambia tus puntos por algo rico. El voucher se guarda en tu Wallet por 24 horas.</p>
+      </div>
+
+      <div className="bal-sticky">
+        <span className="bal" aria-live="polite">
           <Wallet aria-hidden="true" />
           <span>
             Tienes <span className="tab-nums">{fmtPts(balance)}</span> pts
