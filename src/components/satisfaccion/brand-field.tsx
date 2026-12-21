@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, type Ref } from "react";
+import { useId, type ReactNode, type Ref } from "react";
 import { cn } from "cn";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,7 +22,7 @@ type BaseProps = {
   /** Marca el campo como opcional junto a la etiqueta. */
   optional?: boolean;
   /** Ayuda persistente bajo el campo. */
-  hint?: string;
+  hint?: ReactNode;
   /** Error bajo el campo (reemplaza la ayuda mientras exista). */
   error?: string | null;
   maxLength?: number;
@@ -39,7 +39,7 @@ function FieldLabel({ id, label, optional, hidden }: { id: string; label: string
   );
 }
 
-function FieldNote({ id, hint, error }: { id: string; hint?: string; error?: string | null }) {
+function FieldNote({ id, hint, error }: { id: string; hint?: ReactNode; error?: string | null }) {
   if (error) {
     return (
       <p id={id} role="alert" className="text-[14px] font-medium leading-[1.4] text-coral">

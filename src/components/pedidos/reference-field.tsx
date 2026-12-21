@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { AlertTriangle } from "lucide-react";
 import { BrandTextField } from "@/components/satisfaccion/brand-field";
 
 export const REFERENCE_DIGITS = 6;
@@ -10,9 +11,8 @@ export const INCOMPLETE_REFERENCE = `Escribe la referencia del pago: solo númer
 export const isCompleteReference = (value: string) => value.length === REFERENCE_DIGITS;
 
 /**
- * Referencia del pago móvil. El servidor la compara con el final de la del
- * banco: de un número más largo se conservan los últimos 6 dígitos, no los
- * primeros.
+ * Referencia del pago móvil. Con 6 dígitos no entra ninguno más. El servidor la
+ * compara con el final de la del banco: si se pega completa, quedan los últimos 6.
  */
 export function ReferenceField({
   value,
@@ -25,6 +25,12 @@ export function ReferenceField({
 }) {
   const [touched, setTouched] = useState(false);
   const incomplete = value.length > 0 && !isCompleteReference(value);
+  const change = (next: string) => {
+    const digits = next.replace(/\D/g, "");
+    if (digits.length <= REFERENCE_DIGITS) onChange(digits);
+    // Más de un dígito de golpe es un pegado; uno solo, una tecla de más.
+    else if (digits.length - value.length > 1) onChange(digits.slice(-REFERENCE_DIGITS));
+  };
   return (
     <BrandTextField
       label="Referencia del pago"
@@ -32,11 +38,18 @@ export function ReferenceField({
       inputMode="numeric"
       autoComplete="off"
       value={value}
-      onChange={(next) => onChange(next.replace(/\D/g, "").slice(-REFERENCE_DIGITS))}
+      onChange={change}
       onBlur={() => setTouched(true)}
-      placeholder="Ej.: 123456"
-      hint={`Los últimos ${REFERENCE_DIGITS} dígitos de la referencia.`}
-      error={touched && incomplete ? `Faltan dígitos: deben ser ${REFERENCE_DIGITS} y llevas ${value.length}.` : null}
+      placeholder={`Últimos ${REFERENCE_DIGITS} dígitos`}
+      hint={
+        <span className="flex items-start gap-2 text-[17px] font-bold leading-snug text-coral">
+          <AlertTriangle size={20} className="mt-0.5 shrink-0" aria-hidden="true" />
+          <span>
+            Escribe solo los <span className="uppercase underline underline-offset-4">últimos {REFERENCE_DIGITS} dígitos</span> de la referencia
+          </span>
+        </span>
+      }
+      error={touched && incomplete ? `Faltan dígitos: deben ser los últimos ${REFERENCE_DIGITS} y llevas ${value.length}.` : null}
     />
   );
 }
