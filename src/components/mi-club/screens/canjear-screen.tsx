@@ -27,8 +27,8 @@ function RewardCard({
 }) {
   const reduce = useReducedMotion();
   const ok = balance >= reward.points;
-  const missing = reward.points - balance;
-  const pct = Math.min(100, Math.round((balance / reward.points) * 100));
+  const missing = Math.max(0, reward.points - balance);
+  const pct = reward.points > 0 ? Math.max(0, Math.min(100, Math.round((balance / reward.points) * 100))) : 0;
   return (
     <motion.article
       initial={false}
@@ -59,9 +59,12 @@ function RewardCard({
         {ok ? null : (
           <div className="rc-prog">
             <div className="track" role="progressbar" aria-label={`Progreso hacia ${reward.name}`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={pct}>
-              <span style={{ width: `${pct}%` }} />
+              <span style={{ width: `${pct}%`, minWidth: pct > 0 ? 6 : 0 }} />
             </div>
-            <small>Te faltan {fmtPts(missing)} pts</small>
+            <div className="rc-prog-meta">
+              <small>Te faltan {fmtPts(missing)} pts</small>
+              <span className="rc-prog-pct tab-nums">{pct}%</span>
+            </div>
           </div>
         )}
         <button

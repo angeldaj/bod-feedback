@@ -82,6 +82,8 @@ export type LetterResult = "ok" | "near" | "miss";
 export type WordGuess = { word: string; result: LetterResult[] };
 export type WordBonus = { days: number; points: number };
 
+export const DEFAULT_WORD_POINTS_BY_ATTEMPT = [15, 12, 10, 8, 6, 5] as const;
+
 export type WordToday = {
   date: string;
   number: number;
@@ -94,6 +96,7 @@ export type WordToday = {
   streak: { current: number; best: number };
   nextAt: string;
   pointsPerWin: number;
+  pointsByAttempt?: number[];
   streakBonuses: WordBonus[];
 };
 
@@ -107,6 +110,7 @@ export type GuestWordToday = {
   hint: string | null;
   maxGuesses: number;
   nextAt: string;
+  pointsByAttempt?: number[];
 };
 export type GuestGuessResult = {
   result: LetterResult[];
@@ -552,7 +556,8 @@ export function createMockGames(wallet: MockWallet): GamesApi {
       answer: finished ? ANSWER : null,
       streak: { current: word.streak, best: word.best },
       nextAt: midnight.toISOString(),
-      pointsPerWin: 5,
+      pointsPerWin: Math.max(...DEFAULT_WORD_POINTS_BY_ATTEMPT),
+      pointsByAttempt: [...DEFAULT_WORD_POINTS_BY_ATTEMPT],
       streakBonuses: [
         { days: 7, points: 25 },
         { days: 30, points: 100 },
@@ -703,15 +708,17 @@ export function createMockGames(wallet: MockWallet): GamesApi {
       if (g === ANSWER) {
         word.streak += 1;
         word.best = Math.max(word.best, word.streak);
+        const winPoints =
+          DEFAULT_WORD_POINTS_BY_ATTEMPT[word.guesses.length - 1] ?? 5;
         const bonus = [7, 30].includes(word.streak)
           ? { days: word.streak, points: word.streak === 7 ? 25 : 100 }
           : null;
         wallet.move(
-          5 + (bonus?.points ?? 0),
+          winPoints + (bonus?.points ?? 0),
           "Acertaste la Palabra del día",
           "Palabra del día #42",
         );
-        awarded = { points: 5, bonus };
+        awarded = { points: winPoints, bonus };
       } else if (word.guesses.length >= 6) {
         word.streak = 0;
       }

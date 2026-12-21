@@ -25,23 +25,23 @@
   --hi: rgba(255, 236, 205, 0.07); --gold-line: color-mix(in oklab, var(--gold) 55%, transparent);
   --surface-grad: linear-gradient(180deg, color-mix(in oklab, var(--surface) 100%, #fff 2%), color-mix(in oklab, var(--surface) 92%, var(--gold) 8%));
   --lift-wallet: inset 0 1px 0 rgba(255, 236, 205, 0.06), 0 22px 40px -26px rgba(0, 0, 0, 0.9);
+}
 
-  &.day {
-    /* día: harina, papel y luz de mañana */
-    --ground: #fff3e4; --surface: #fffaf2; --surface-2: #fff4e6; --ink: #2a1a11; --body: #6a5142; --muted: #7e6150;
-    --oven-glow: rgba(240, 160, 70, 0.14);
-    --glow-gold: rgba(232, 178, 82, 0.26); --glow-ember: rgba(240, 130, 70, 0.14); --glow-honey: rgba(255, 214, 150, 0.32);
-    --engrave: rgba(169, 118, 26, 0.3); --vignette: rgba(150, 95, 40, 0.1);
-    --spot: rgba(255, 214, 150, 0.42); --sheen: rgba(255, 226, 170, 0.45); --glint: rgba(255, 252, 240, 0.7);
-    --hi: rgba(255, 255, 255, 0.9); --gold-line: color-mix(in oklab, var(--gold) 70%, transparent);
-    --bezel: rgba(170, 110, 50, 0.055); --bezel-line: rgba(170, 110, 50, 0.1);
-    --paper: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .36  0 0 0 0 .18  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
-    --brick: #a4502a; --brick-joint: rgba(70, 25, 8, 0.32); --peel: #8a5532; --steam: rgba(255, 255, 255, 0.9);
-    --field-hill-b: #f0d9a8; --field-hill-f: #e4c48a; --field-l0: #d9b46c; --field-l1: #c48d38; --field-grass: #7f8a3c; --field-grass-2: #67742f;
-    --lift: 0 1px 2px rgba(74, 43, 22, 0.06), 0 2px 6px -2px rgba(74, 43, 22, 0.1);
-    --lift-wallet: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 18px 36px -24px rgba(130, 70, 20, 0.45);
-    --lift-hover: 0 1px 2px rgba(74, 43, 22, 0.06), 0 6px 8px -4px rgba(74, 43, 22, 0.16);
-  }
+.mc2.day {
+  /* día: harina, papel y luz de mañana */
+  --ground: #fff3e4; --surface: #fffaf2; --surface-2: #fff4e6; --ink: #2a1a11; --body: #6a5142; --muted: #7e6150;
+  --oven-glow: rgba(240, 160, 70, 0.14);
+  --glow-gold: rgba(232, 178, 82, 0.26); --glow-ember: rgba(240, 130, 70, 0.14); --glow-honey: rgba(255, 214, 150, 0.32);
+  --engrave: rgba(169, 118, 26, 0.3); --vignette: rgba(150, 95, 40, 0.1);
+  --spot: rgba(255, 214, 150, 0.42); --sheen: rgba(255, 226, 170, 0.45); --glint: rgba(255, 252, 240, 0.7);
+  --hi: rgba(255, 255, 255, 0.9); --gold-line: color-mix(in oklab, var(--gold) 70%, transparent);
+  --bezel: rgba(170, 110, 50, 0.055); --bezel-line: rgba(170, 110, 50, 0.1);
+  --paper: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .55  0 0 0 0 .36  0 0 0 0 .18  0 0 0 .07 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  --brick: #a4502a; --brick-joint: rgba(70, 25, 8, 0.32); --peel: #8a5532; --steam: rgba(255, 255, 255, 0.9);
+  --field-hill-b: #f0d9a8; --field-hill-f: #e4c48a; --field-l0: #d9b46c; --field-l1: #c48d38; --field-grass: #7f8a3c; --field-grass-2: #67742f;
+  --lift: 0 1px 2px rgba(74, 43, 22, 0.06), 0 2px 6px -2px rgba(74, 43, 22, 0.1);
+  --lift-wallet: inset 0 1px 0 rgba(255, 255, 255, 0.95), 0 18px 36px -24px rgba(130, 70, 20, 0.45);
+  --lift-hover: 0 1px 2px rgba(74, 43, 22, 0.06), 0 6px 8px -4px rgba(74, 43, 22, 0.16);
 }
 
 /* ---------- fondo: luz de horno que deriva, grabado guilloché y grano ---------- */
@@ -165,7 +165,7 @@
 
 /* progreso: una línea dorada */
 .mc2 .track { background: var(--div); box-shadow: none; }
-.mc2 .track > span, .mc2 .spin-prog .track > span { background: var(--gold); }
+.mc2 .track > span, .mc2 .spin-prog .track > span { background: linear-gradient(90deg, var(--gold), var(--gold-hi)); }
 .mc2 .pill { background: transparent; box-shadow: inset 0 0 0 1px var(--div-strong); }
 
 /* ---------- navegación ---------- */
