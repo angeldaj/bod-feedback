@@ -217,7 +217,7 @@ export type SpinSegment = {
   order: number;
 };
 
-export type SpinWheel = { versionId: string; segments: SpinSegment[] };
+export type SpinWheel = { pointsPurchaseEnabled?: boolean; pointsPerSpin?: number | null; versionId: string; segments: SpinSegment[] };
 
 export type SpinRecord = {
   id: string;
@@ -550,7 +550,7 @@ type MockStore = {
   designId: string;
   vouchers: Voucher[];
   activity: ActivityItem[];
-  spins: { available: number; pending: number; recent: SpinRecord[]; byKey: Map<string, SpinResult> };
+  spins: { purchases: Map<string, SpinPurchaseResult>; available: number; pending: number; recent: SpinRecord[]; byKey: Map<string, SpinResult> };
   social: SocialCampaign[];
   tickets: { collection: number; entries: number; used: Set<string>; attemptsLeft: number; lockedUntil: number; stock: TicketStock[] };
 };
@@ -605,7 +605,7 @@ function seedStore(member: Member | null): MockStore {
       { id: "a8", type: "purchase", occurredAt: isoDaysAgo(36, 8), title: "Panadería para llevar", branch: "Sede Alta Vista", channel: "Para llevar", payment: "Efectivo", amount: 9.8, points: 9, lines: [{ name: "Pan francés", qty: 4, amount: 4 }, { name: "Acemita", qty: 1, amount: 2.6 }, { name: "Pan dulce", qty: 1, amount: 3.2 }] },
     ],
     // Bienvenida + tirada de lanzamiento, y una compra hacia la próxima.
-    spins: { available: 2, pending: 1, recent: [], byKey: new Map() },
+    spins: { purchases: new Map(), available: 2, pending: 1, recent: [], byKey: new Map() },
     tickets: { collection: 3, entries: 0, used: new Set(), attemptsLeft: TICKET_MAX_ATTEMPTS, lockedUntil: 0, stock: TICKET_STOCK.map((x) => ({ ...x })) },
     social: [
       {
@@ -726,6 +726,8 @@ function buildSpinState(s: MockStore): SpinState {
     available: s.spins.available,
     progress: { current: s.spins.pending, required: PURCHASES_PER_SPIN },
     wheel: {
+      pointsPurchaseEnabled: true,
+      pointsPerSpin: 50,
       versionId: "ruleta-v1",
       segments: MOCK_WHEEL.map(({ id, label, prizeType, color, icon, order }) => ({ id, label, prizeType, color, icon, order })),
     },
@@ -886,6 +888,9 @@ export type ClubDemoActions = {
   socialComment: () => SocialCampaign | null;
 };
 
+export type SpinPurchaseInput = { wheelVersionId: string; pointsPerSpin: number };
+export type SpinPurchaseResult = { purchaseId: string; pointsSpent: number; available: number; availablePoints: number; replayed: boolean };
+
 export interface ClubAdapter {
   getCard(): Promise<ClubCard>;
   listDesigns(): Promise<CardDesign[]>;
@@ -899,6 +904,7 @@ export interface ClubAdapter {
   getSpins(): Promise<SpinState>;
   /** Una tirada. Misma `idempotencyKey` → la misma tirada, sin descontar otra. */
   spin(idempotencyKey: string): Promise<SpinResult>;
+  buySpin(idempotencyKey: string, input: SpinPurchaseInput): Promise<SpinPurchaseResult>;
   /** Campañas de Instagram vigentes y las que el socio empezó hace poco. */
   listSocialCampaigns(): Promise<SocialCampaign[]>;
   /** Código personal para la campaña. Idempotente: siempre el mismo. */
@@ -936,6 +942,7 @@ export function createLiveClubAdapter(authed: AuthedRequest): ClubAdapter {
       ).then((r) => r.voucher),
     getActivity: () => authed((t) => request<ClubActivity>("/loyalty/me/timeline", t)),
     syncPurchases: () => authed((t) => request<SyncPurchasesResult>("/loyalty/me/sync", t, { method: "POST" })),
+    buySpin: (idempotencyKey, input) => authed((t) => request<SpinPurchaseResult>("/loyalty/me/spins/purchases", t, { method: "POST", headers: { "Idempotency-Key": idempotencyKey }, body: JSON.stringify(input) })),
     getSpins: () => authed((t) => request<SpinState>("/loyalty/me/spins", t)),
     spin: (idempotencyKey) =>
       authed((t) =>
@@ -1014,6 +1021,19 @@ export function createMockClubAdapter(member: Member): ClubAdapter {
         retryAfterSeconds: 0,
       }, 450),
     getSpins: () => delay(buildSpinState(s())),
+    async buySpin(key, input) {
+      const store = s();
+      const previous = store.spins.purchases.get(key);
+      if (previous) return delay({ ...previous, replayed: true, available: store.spins.available, availablePoints: store.balance });
+      if (input.wheelVersionId !== "ruleta-v1" || input.pointsPerSpin !== 50) throw new ClubApiError("El precio cambió. Revisa el costo.", 409, "SPIN_PRICE_CHANGED");
+      if (store.balance < 50) throw new ClubApiError("No tienes suficientes puntos disponibles.", 409, "INSUFFICIENT_POINTS");
+      store.balance -= 50;
+      store.spins.available += 1;
+      const result = { purchaseId: `purchase-${key}`, pointsSpent: 50, available: store.spins.available, availablePoints: store.balance, replayed: false };
+      store.spins.purchases.set(key, result);
+      store.activity.unshift({ id: `a-spin-purchase-${key}`, type: "game", occurredAt: new Date().toISOString(), title: "Compraste una tirada de la ruleta", detail: "Compra de una tirada por 50 puntos", points: -50, category: null });
+      return delay(result);
+    },
     async spin(idempotencyKey) {
       const store = s();
       // Mismo orden que el backend: el replay por clave va antes que el saldo.

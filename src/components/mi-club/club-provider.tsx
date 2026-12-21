@@ -25,6 +25,8 @@ import type {
   InstagramPost,
   SocialCampaign,
   SpinResult,
+  SpinPurchaseInput,
+  SpinPurchaseResult,
   SpinState,
   SyncPurchasesResult,
   TicketActivation,
@@ -84,6 +86,7 @@ type ClubValue = ClubData & {
   reloadSpins: () => Promise<SpinState | null>;
   /** Tirada; no toca `spins` ni la tarjeta: la pantalla refresca al revelar el premio. */
   spin: (idempotencyKey: string) => Promise<SpinResult>;
+  buySpin: (idempotencyKey: string, input: SpinPurchaseInput) => Promise<SpinPurchaseResult>;
   /** Campañas de Instagram (087). Vacío si no hay, si falla o si el backend aún no las tiene. */
   socialCampaigns: SocialCampaign[];
   /** Feed de Instagram en Inicio: `null` mientras carga; vacío si falla o no hay conexión. */
@@ -433,6 +436,8 @@ export function ClubProvider({
     }
   }, [adapter, load, loadSocial]);
 
+  const buySpin = useCallback((key: string, input: SpinPurchaseInput) => adapter.buySpin(key, input), [adapter]);
+
   const spin = useCallback((idempotencyKey: string) => adapter.spin(idempotencyKey), [adapter]);
 
   const activateTicket = useCallback(
@@ -625,6 +630,7 @@ export function ClubProvider({
     spins,
     spinsLoaded,
     reloadSpins: loadSpins,
+    buySpin,
     spin,
     socialCampaigns,
     instagramFeed,
