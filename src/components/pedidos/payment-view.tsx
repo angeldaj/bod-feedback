@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { AlertTriangle, Check, Copy, LoaderCircle } from "lucide-react";
-import { BrandTextField } from "@/components/satisfaccion/brand-field";
 import type { PaymentAccount, PaymentInfo } from "@/lib/pedidos-api";
 import { formatBs, formatPagoMovil, formatUsd, type OrderSummary } from "./format";
+import { isCompleteReference, ReferenceField } from "./reference-field";
 import { cls, StepHeader } from "./shared";
 
 export function PaymentView({
@@ -29,6 +29,8 @@ export function PaymentView({
 }) {
   // Vista previa: el total definitivo lo calcula el servidor al confirmar.
   const totalBs = order.totalBs;
+  // La referencia es opcional, pero a medias no sirve para ubicar el pago.
+  const incompleteReference = reference !== "" && !isCompleteReference(reference);
 
   return (
     <div className="flex flex-col gap-6 pt-6">
@@ -71,17 +73,12 @@ export function PaymentView({
           <PaymentAccountCard
             account={payment.account}
             totalBs={totalBs}
+            totalUsd={order.total}
             instruction="y luego confirma tu pedido."
             missingAccount="Este local todavía no publicó sus datos de Pago Móvil. Confirma el pedido y te los enviamos por WhatsApp."
           />
 
-          <BrandTextField
-            label="Referencia del pago (opcional)"
-            inputMode="numeric"
-            value={reference}
-            onChange={onReference}
-            placeholder="Últimos dígitos de la referencia"
-          />
+          <ReferenceField value={reference} onChange={onReference} optional />
 
           {error && (
             <p role="alert" className={cls.error}>
@@ -91,8 +88,8 @@ export function PaymentView({
           <button
             type="button"
             onClick={onConfirm}
-            disabled={submitting}
-            className="lb-shine inline-flex w-full items-center justify-center gap-3 rounded-full bg-[#1f9d55] px-9 py-[16px] text-[17px] font-semibold text-white shadow-[0_10px_30px_-10px_rgba(37,211,102,0.6)] transition hover:brightness-110 disabled:cursor-wait disabled:opacity-70"
+            disabled={submitting || incompleteReference}
+            className={`lb-shine inline-flex w-full items-center justify-center gap-3 rounded-full bg-[#1f9d55] px-9 py-[16px] text-[17px] font-semibold text-white shadow-[0_10px_30px_-10px_rgba(37,211,102,0.6)] transition hover:brightness-110 disabled:opacity-70 ${submitting ? "disabled:cursor-wait" : "disabled:cursor-not-allowed"}`}
           >
             {submitting ? <LoaderCircle size={22} className="animate-spin" aria-hidden="true" /> : <WhatsappIcon />}
             {submitting ? "Registrando tu pedido…" : "Confirmar pedido"}
@@ -110,12 +107,15 @@ export function PaymentView({
 export function PaymentAccountCard({
   account,
   totalBs,
+  totalUsd,
   instruction,
   missingAccount,
   exactAmountNotice = false,
 }: {
   account: PaymentAccount | null;
   totalBs: number;
+  /** Equivalente que se muestra junto al monto; nunca se copia. */
+  totalUsd: number;
   /** Qué hacer después de transferir; sigue a «Transfiere Bs X a estos datos». */
   instruction: string;
   /** Texto cuando el local no tiene cuenta. */
@@ -132,7 +132,7 @@ export function PaymentAccountCard({
       {account ? (
         <>
           <p className="text-[15px] leading-snug text-body">
-            Transfiere <strong className="text-cream">{formatBs(totalBs)}</strong> a estos datos {instruction}
+            Transfiere <strong className="text-cream">{formatBs(totalBs)}</strong> (equivale a {formatUsd(totalUsd)}) a estos datos {instruction}
           </p>
           <dl className="flex flex-col divide-y divide-hair-div">
             <CopyRow label="Banco" value={account.bankCode ? `${account.bank} (${account.bankCode})` : account.bank} />

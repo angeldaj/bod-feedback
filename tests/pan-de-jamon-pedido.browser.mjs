@@ -338,11 +338,13 @@ test("hoy: se aparta sin hora ni referencia, tiene 15 minutos y al pagar se vac�
   assert.deepEqual(body.items, [{ productId: "p1", quantity: 3 }]);
   await assertAbout(page, 15 * 60);
   assert.ok(JSON.parse(await stored(page, CART_KEY)).length > 0, "apartar no vacía el carrito");
+  await page.getByText(/equivale a \$/).waitFor();
   await fits(page, "pagar");
 
+  // De la referencia completa quedan los últimos 6 dígitos.
   await pay(page);
   await page.getByText(/fue validado/).waitFor();
-  assert.deepEqual(api.reported, [{ paymentReference: "123456789", payerBank: "Banesco" }]);
+  assert.deepEqual(api.reported, [{ paymentReference: "456789", payerBank: "Banesco" }]);
   assert.equal(await stored(page, CART_KEY), "[]");
   assert.equal(await stored(page, PENDING_KEY), null);
   await fits(page, "validado");
@@ -683,7 +685,8 @@ test("la referencia exige 6 números y el banco antes de registrar el pago", asy
   for (const reference of ["", "12345", "1234 5", "12345a"]) {
     await page.getByLabel("Referencia del pago").fill(reference);
     await submit.click();
-    await page.getByText(/solo números, al menos 6/).waitFor();
+    await page.getByText(/solo números, los últimos 6/).waitFor();
+    assert.equal(await page.getByText(/Faltan dígitos/).count(), reference ? 1 : 0);
   }
   await page.getByLabel("Referencia del pago").fill("123456");
   await submit.click();
