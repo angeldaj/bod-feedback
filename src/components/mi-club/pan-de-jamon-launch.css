@@ -8,11 +8,23 @@
   --ink: #fff3df;
   --body: #e0c9b4;
   --muted: #cfb39a;
+  --gold: #d9a94a;
+  --gold-hi: #f0c274;
   --gold-text: #e8bd76;
+  --gold-soft: #e8bd761c;
+  --gold-line: color-mix(in oklab, var(--gold) 55%, transparent);
   --coral: #ffac87;
+  --coral-fill: #ff6a3d;
+  --coral-hi: #ff8a5f;
+  --coral-soft: rgba(255, 138, 95, 0.15);
   --div: #ebc38a29;
   --div-strong: #ebc38a52;
-  --gold-soft: #e8bd761c;
+  --track: rgba(255, 243, 223, 0.14);
+  --scrim: rgba(0, 0, 0, 0.66);
+  --hi: rgba(255, 236, 205, 0.08);
+  --sheen: rgba(255, 214, 150, 0.14);
+  --lift: inset 0 1px 0 rgba(255, 236, 205, 0.05), 0 2px 6px -2px rgba(0, 0, 0, 0.5);
+  --lift-hover: inset 0 1px 0 rgba(255, 236, 205, 0.07), 0 6px 8px -4px rgba(0, 0, 0, 0.55);
   color: var(--ink);
   color-scheme: dark;
 }
@@ -20,6 +32,22 @@
   --ground: #481b22;
   --surface: #381a1d;
   --surface-2: #492329;
+}
+.essential-root.day.new-club.ham-campaign .bal > span,
+.essential-root.day.new-club.ham-campaign .bal .tab-nums,
+.essential-root.day.new-club.ham-campaign .am-pts {
+  color: var(--gold-text);
+}
+.essential-root.ham-campaign .launch-rank-pill {
+  background: rgba(224, 180, 92, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(224, 180, 92, 0.34);
+  color: #f4d38b;
+}
+.essential-root.ham-campaign .launch-rank-pill svg {
+  color: var(--gold-hi);
+}
+.essential-root.ham-campaign .dock-current {
+  box-shadow: inset 0 1px 0 rgba(255, 243, 223, 0.24);
 }
 .essential-root.ham-campaign .studio-dialog {
   background: var(--surface);
