@@ -8,6 +8,7 @@
     "start": "next start",
     "lint": "eslint",
     "test:onboarding": "node --test tests/club-onboarding.test.mjs",
+    "test:password-reset": "node --test tests/password-reset.test.mjs",
     "test:social": "node --test tests/social-verification.test.mjs tests/social-campaigns.test.mjs",
     "test:pan-de-jamon": "node --test tests/pan-de-jamon-scene.test.mjs tests/pan-de-jamon-plazo.test.mjs",
     "test:launch": "node --test tests/club-launch.test.mjs"

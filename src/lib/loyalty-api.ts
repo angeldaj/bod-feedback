@@ -23,10 +23,21 @@ export class LoyaltyApiError extends Error {
   }
 }
 
+export type PasswordChangeChallenge = { changeToken: string; expiresAt: string };
+export class PasswordChangeRequiredError extends LoyaltyApiError {
+  constructor(public readonly challenge: PasswordChangeChallenge) {
+    super("Debes cambiar tu contraseña para continuar.", 403);
+    this.name = "PasswordChangeRequiredError";
+  }
+}
+
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(`${API_BASE_URL}${path}`, init);
   if (!response.ok) {
     const body: unknown = await response.json().catch(() => null);
+    if (response.status === 403 && body && typeof body === "object" && "code" in body && body.code === "PASSWORD_CHANGE_REQUIRED" && "changeToken" in body && typeof body.changeToken === "string" && "expiresAt" in body && typeof body.expiresAt === "string") {
+      throw new PasswordChangeRequiredError({ changeToken: body.changeToken, expiresAt: body.expiresAt });
+    }
     const message =
       body && typeof body === "object" && "message" in body
         ? String((body as { message: unknown }).message)
@@ -542,7 +553,16 @@ export async function logout(refreshToken: string): Promise<void> {
 }
 
 export async function requestPasswordReset(email: string): Promise<void> {
-  await request<void>("/loyalty/auth/password-reset/request", jsonInit("POST", { email }));
+  const response = await fetch(`${API_BASE_URL}/loyalty/auth/password-reset/request`, jsonInit("POST", { email }));
+  // El endpoint devuelve 202 sin cuerpo, incluso para correos sin cuenta.
+  if (!response.ok) {
+    throw new LoyaltyApiError(
+      response.status === 429
+        ? "Has hecho varios intentos. Espera unos minutos y vuelve a intentar."
+        : "No pudimos enviar el correo. Inténtalo de nuevo.",
+      response.status,
+    );
+  }
 }
 
 export async function confirmPasswordReset(token: string, password: string): Promise<void> {
@@ -550,6 +570,10 @@ export async function confirmPasswordReset(token: string, password: string): Pro
     "/loyalty/auth/password-reset/confirm",
     jsonInit("POST", { token, password }),
   );
+}
+
+export async function changeRecoveryPassword(changeToken: string, password: string): Promise<void> {
+  await request<void>("/loyalty/auth/password-change", jsonInit("POST", { changeToken, password }));
 }
 
 // ---------------------------------------------------------------------------

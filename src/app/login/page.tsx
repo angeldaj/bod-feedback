@@ -7,6 +7,7 @@ export const metadata: Metadata = {
     "Entra al área de socios de Bodega Club para ver tus puntos, recompensas y actividad en La Bodega.",
 };
 
-export default function LoginPage() {
-  return <LoginExperience />;
+export default async function LoginPage({ searchParams }: { searchParams: Promise<{ forgot?: string }> }) {
+  const { forgot } = await searchParams;
+  return <LoginExperience initialForgotOpen={forgot === "1"} />;
 }
