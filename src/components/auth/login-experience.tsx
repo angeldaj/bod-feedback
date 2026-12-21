@@ -29,7 +29,9 @@ import {
 import { Photo } from "@/components/landing/photo";
 import { useClubTheme } from "@/components/mi-club/use-club-theme";
 import { useMember } from "@/lib/member-session";
-import { requestPasswordReset } from "@/lib/loyalty-api";
+import { PasswordChangeRequiredError, requestPasswordReset } from "@/lib/loyalty-api";
+import { ResetPasswordForm } from "./reset-password-form";
+import { MandatoryPasswordChangeForm } from "./mandatory-password-change-form";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -145,11 +147,12 @@ function isEmail(value: string) {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 }
 
-export function LoginExperience() {
+export function LoginExperience({ resetToken, initialForgotOpen = false }: { resetToken?: string | null; initialForgotOpen?: boolean }) {
   const router = useRouter();
   const reduce = useReducedMotion();
   const { theme, toggleTheme } = useClubTheme();
-  const { login } = useMember();
+  const { login, passwordChange } = useMember();
+  const [recoveryNotice, setRecoveryNotice] = useState("");
   const formRef = useRef<HTMLFormElement>(null);
 
   const [identifier, setIdentifier] = useState("");
@@ -159,7 +162,7 @@ export function LoginExperience() {
   const [status, setStatus] = useState<"idle" | "submitting">("idle");
   const [serverError, setServerError] = useState("");
 
-  const [forgotOpen, setForgotOpen] = useState(false);
+  const [forgotOpen, setForgotOpen] = useState(initialForgotOpen);
   const [forgotEmail, setForgotEmail] = useState("");
   const [forgotError, setForgotError] = useState("");
   const [forgotStatus, setForgotStatus] = useState<"idle" | "submitting" | "sent">("idle");
@@ -171,6 +174,7 @@ export function LoginExperience() {
     if (password.trim().length < 4) next.password = "Tu contraseña necesita al menos 4 caracteres.";
     setErrors(next);
     setServerError("");
+    setRecoveryNotice("");
     if (Object.keys(next).length) {
       requestAnimationFrame(() =>
         formRef.current?.querySelector<HTMLElement>("[aria-invalid='true']")?.focus(),
@@ -183,6 +187,7 @@ export function LoginExperience() {
       router.push(returnToPath());
     } catch (error) {
       setStatus("idle");
+      if (error instanceof PasswordChangeRequiredError) return;
       setServerError(
         error instanceof Error
           ? error.message
@@ -199,6 +204,7 @@ export function LoginExperience() {
 
   async function submitForgotPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (forgotStatus === "submitting") return;
     if (!isEmail(forgotEmail)) {
       setForgotError("Escribe un correo válido.");
       return;
@@ -259,15 +265,21 @@ export function LoginExperience() {
           >
             <p className="mc-eyebrow mb-2">Bodega Club</p>
             <h1 className="text-[clamp(2rem,5vw,3rem)] font-semibold uppercase leading-[0.92] tracking-[-0.02em] text-cream text-balance">
-              {forgotOpen ? "Recupera tu clave." : "Inicia sesión."}
+              {passwordChange ? "Cambia tu contraseña." : resetToken !== undefined ? "Crea tu nueva clave." : forgotOpen ? "Recupera tu clave." : "Inicia sesión."}
             </h1>
             <p className="mt-3 text-base leading-relaxed text-body">
-              {forgotOpen
+              {passwordChange ? "Tu acceso está listo para elegir una clave personal."
+                : resetToken !== undefined
+                ? "Elige una contraseña nueva para volver a entrar a Bodega Club."
+                : forgotOpen
                 ? "Escribe tu correo y te mandamos un enlace para elegir una contraseña nueva."
                 : "Entra con tu cédula, correo o usuario para ver tus puntos, recompensas y actividad."}
             </p>
 
-            {forgotOpen ? (
+            {passwordChange ? <MandatoryPasswordChangeForm onComplete={() => {
+              setPassword(""); setStatus("idle"); setServerError(""); setForgotOpen(false);
+              setRecoveryNotice("Tu contraseña se actualizó. Inicia sesión con tu nueva clave.");
+            }} onCancel={() => { setPassword(""); setServerError(""); setStatus("idle"); }} /> : resetToken !== undefined ? <ResetPasswordForm token={resetToken} /> : forgotOpen ? (
               forgotStatus === "sent" ? (
                 <div className="mt-7 grid gap-6" aria-live="polite">
                   <div className="club-success-mark flex size-14 items-center justify-center rounded-full">
@@ -318,6 +330,9 @@ export function LoginExperience() {
                       </p>
                     ) : null}
                   </div>
+                  <p className="text-sm leading-relaxed text-body">
+                    Usa el correo que guardaste en tu perfil. Si tu cuenta no tiene correo, solicita ayuda en La Bodega para recuperar el acceso.
+                  </p>
 
                   <button type="submit" disabled={forgotStatus === "submitting"} className="btn3d btn3d--coral mt-1 w-full text-base">
                     {forgotStatus === "submitting" ? (
@@ -331,6 +346,7 @@ export function LoginExperience() {
                   </button>
                   <button
                     type="button"
+                    disabled={forgotStatus === "submitting"}
                     onClick={() => setForgotOpen(false)}
                     className="text-center text-sm font-medium text-coral hover:underline"
                   >
@@ -341,6 +357,7 @@ export function LoginExperience() {
             ) : (
               <>
                 <form ref={formRef} noValidate onSubmit={submit} className="mt-7 grid gap-5">
+                  {recoveryNotice && <p role="status" className="text-sm text-body">{recoveryNotice}</p>}
                   <div className="grid gap-2">
                     <label htmlFor="login-identifier" className="text-sm font-semibold text-cream">
                       Cédula, correo o usuario

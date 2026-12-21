@@ -30,6 +30,9 @@ import type { Member, UpdateMemberPayload } from "./loyalty-api";
 const REFRESH_STORAGE_KEY = "bodega-club-refresh-token";
 
 type MemberSessionContextValue = {
+  passwordChange: loyaltyApi.PasswordChangeChallenge | null;
+  cancelPasswordChange: () => void;
+  completePasswordChange: (password: string) => Promise<void>;
   member: Member | null;
   accessToken: string | null;
   /** true mientras se intenta recuperar la sesión guardada al cargar. */
@@ -57,6 +60,7 @@ type MemberSessionContextValue = {
 const MemberSessionContext = createContext<MemberSessionContextValue | null>(null);
 
 export function MemberSessionProvider({ children }: { children: ReactNode }) {
+  const [passwordChange, setPasswordChange] = useState<loyaltyApi.PasswordChangeChallenge | null>(null);
   const [member, setMember] = useState<Member | null>(null);
   const [accessToken, setAccessToken] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -174,15 +178,33 @@ export function MemberSessionProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (identifier: string, password: string) => {
-      const tokens = await loyaltyApi.login(identifier, password);
+      let tokens: loyaltyApi.AuthTokens;
+      try {
+        tokens = await loyaltyApi.login(identifier, password);
+      } catch (error) {
+        if (error instanceof loyaltyApi.PasswordChangeRequiredError) {
+          clearSession();
+          setPasswordChange(error.challenge);
+        }
+        throw error;
+      }
+      setPasswordChange(null);
       persistRefreshToken(tokens.refreshToken);
       setAccess(tokens.accessToken);
       const me = await loyaltyApi.getMe(tokens.accessToken);
       setMember(me);
       return me;
     },
-    [persistRefreshToken, setAccess],
+    [clearSession, persistRefreshToken, setAccess],
   );
+
+  const cancelPasswordChange = useCallback(() => setPasswordChange(null), []);
+  const completePasswordChange = useCallback(async (password: string) => {
+    if (!passwordChange) throw new Error("Vuelve a iniciar sesión para cambiar tu contraseña.");
+    await loyaltyApi.changeRecoveryPassword(passwordChange.changeToken, password);
+    clearSession();
+    setPasswordChange(null);
+  }, [passwordChange, clearSession]);
 
   const adoptSession = useCallback(
     (session: { accessToken: string; refreshToken: string; member: Member }) => {
@@ -236,6 +258,9 @@ export function MemberSessionProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<MemberSessionContextValue>(
     () => ({
+      passwordChange,
+      cancelPasswordChange,
+      completePasswordChange,
       member,
       accessToken,
       loading,
@@ -247,7 +272,7 @@ export function MemberSessionProvider({ children }: { children: ReactNode }) {
       setAvatar,
       authedRequest,
     }),
-    [member, accessToken, loading, login, logout, adoptSession, refreshMember, updateProfile, setAvatar, authedRequest],
+    [passwordChange, cancelPasswordChange, completePasswordChange, member, accessToken, loading, login, logout, adoptSession, refreshMember, updateProfile, setAvatar, authedRequest],
   );
 
   return <MemberSessionContext.Provider value={value}>{children}</MemberSessionContext.Provider>;

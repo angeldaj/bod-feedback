@@ -12,9 +12,10 @@ import { BrandTextField } from "@/components/satisfaccion/brand-field";
 import { isCedula } from "@/components/auth/login-experience";
 import { submitClubRegistration } from "@/components/bodega-club/submit-registration";
 import { useMember } from "@/lib/member-session";
-import type { Member } from "@/lib/loyalty-api";
+import { PasswordChangeRequiredError, type Member } from "@/lib/loyalty-api";
 import { toPhoneE164 } from "@/lib/phone-ve";
 import { cls } from "@/components/pedidos/shared";
+import { MandatoryPasswordChangeForm } from "@/components/auth/mandatory-password-change-form";
 
 /**
  * Inicio de sesión y registro de Bodega Club dentro de la tienda de pan de
@@ -58,8 +59,17 @@ export function ClubAuthSheet({
   title?: string;
   description?: ReactNode;
 }) {
+  const { cancelPasswordChange } = useMember();
   return (
-    <Dialog open={open} onOpenChange={(next) => !next && onClose()}>
+    <Dialog
+      open={open}
+      onOpenChange={(next) => {
+        if (!next) {
+          cancelPasswordChange();
+          onClose();
+        }
+      }}
+    >
       <DialogContent
         overlayClassName="bg-[#090604]/70 backdrop-blur-sm"
         className="pedidos-scroll top-auto bottom-0 left-0 flex max-h-[92dvh] w-full max-w-full translate-x-0 translate-y-0 flex-col gap-0 overflow-y-auto rounded-t-[28px] rounded-b-none border border-hair-div bg-[#120e0a] p-0 text-cream ring-0 data-open:slide-in-from-bottom-10 data-open:zoom-in-100 sm:top-1/2 sm:bottom-auto sm:left-1/2 sm:max-w-[520px] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[28px]"
@@ -178,7 +188,8 @@ function LoginForm({
   onIdentifier: (value: string) => void;
   onAuthenticated: (member: Member) => void;
 }) {
-  const { login } = useMember();
+  const { login, passwordChange } = useMember();
+  const [recoveryNotice, setRecoveryNotice] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -193,6 +204,7 @@ function LoginForm({
     try {
       onAuthenticated(await login(identifier.trim(), password));
     } catch (e) {
+      if (e instanceof PasswordChangeRequiredError) return;
       const status =
         e instanceof Error && "status" in e
           ? (e as { status?: number }).status
@@ -206,6 +218,13 @@ function LoginForm({
       setBusy(false);
     }
   };
+
+  if (passwordChange) return (
+    <section>
+      <h3 className="text-xl font-semibold text-cream">Cambia tu contraseña</h3>
+      <MandatoryPasswordChangeForm onComplete={() => { setPassword(""); setError(null); setRecoveryNotice("Tu contraseña se actualizó. Inicia sesión con tu nueva clave para seguir con el pedido."); }} onCancel={() => { setPassword(""); setError(null); }} />
+    </section>
+  );
 
   return (
     <form
@@ -222,6 +241,7 @@ function LoginForm({
         autoComplete="username"
         placeholder="V12345678"
       />
+      {recoveryNotice && <p role="status" className="text-sm text-body">{recoveryNotice}</p>}
       <BrandTextField
         label="Contraseña"
         type="password"
