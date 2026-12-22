@@ -225,6 +225,37 @@ function RuletaStage({ spins, wheel }: { spins: SpinState; wheel: SpinWheel }) {
         </p>
       </div>
 
+      <div className="ruleta-earn">
+        <section className="ruleta-progress" aria-labelledby="ru-progress-title">
+          <h2 id="ru-progress-title">Cada {spins.progress.required} {spins.progress.required === 1 ? "compra" : "compras"}, una tirada gratis</h2>
+          <p>Llevas <strong>{spins.progress.current} de {spins.progress.required} compras</strong> para tu próxima tirada.</p>
+          <SpinProgress current={spins.progress.current} required={spins.progress.required} />
+        </section>
+        {(canBuy || retryPurchase || purchaseMessage) && (
+          <section className="ruleta-buy" aria-labelledby="ru-buy-title" aria-busy={buying}>
+            <h2 id="ru-buy-title">Compra tiradas con tus puntos</h2>
+            {canBuy && <p className="ruleta-price"><strong>1 tirada = {fmtPts(price)} puntos</strong><span>Tu saldo: {fmtPts(card?.balance ?? 0)} puntos disponibles.</span></p>}
+            {purchaseMessage && <p role="status">{purchaseMessage}</p>}
+            {(canBuy || retryPurchase) && (confirmBuy || retryPurchase ? (
+              <div className="ruleta-buy-actions">
+                {!retryPurchase && <p>¿Usar {fmtPts(price)} puntos para comprar una tirada?</p>}
+                <button type="button" className="btn btn-pop" disabled={buying || spinning} onClick={() => void handleBuy()}>
+                  {buying ? "Procesando…" : retryPurchase ? "Reintentar compra" : `Confirmar compra · ${fmtPts(price)} pts`}
+                </button>
+                {!retryPurchase && <button type="button" className="btn btn-soft" disabled={buying} onClick={() => setConfirmBuy(false)}>Cancelar</button>}
+              </div>
+            ) : (
+              <>
+                <button type="button" className="btn ruleta-buy-btn" disabled={buying || spinning || (card?.balance ?? 0) < price} onClick={() => setConfirmBuy(true)}>
+                  Comprar 1 tirada · {fmtPts(price)} pts
+                </button>
+                {(card?.balance ?? 0) < price && <p className="muted-sm">Te faltan {fmtPts(price - (card?.balance ?? 0))} puntos disponibles.</p>}
+              </>
+            ))}
+          </section>
+        )}
+      </div>
+
       <div className="ruleta-stage">
         <div className={`wheel-wrap${reduce && phase === "revealed" ? " rm-swap" : ""}`}>
           <Wheel segments={segments} winnerId={winner} rotorRef={rotorRef} pointerRef={pointerRef} />
@@ -260,41 +291,12 @@ function RuletaStage({ spins, wheel }: { spins: SpinState; wheel: SpinWheel }) {
         ) : (
           <div className="tile spin-empty">
             <b>Sin tiradas por ahora</b>
-            <SpinProgress current={spins.progress.current} required={spins.progress.required} />
+            <p>{canBuy ? "Completa tus compras o usa tus puntos para volver a girar." : "Completa tus compras para ganar tu próxima tirada."}</p>
           </div>
         )}
       </div>
 
       <div className="ruleta-side">
-        {(canBuy || retryPurchase || purchaseMessage) && (
-          <section className="tile" aria-labelledby="ru-buy-title" aria-busy={buying}>
-            <h2 id="ru-buy-title">Más tiradas con tus puntos</h2>
-            {canBuy && <p className="muted-sm">Una tirada por {fmtPts(price)} puntos. Tienes {fmtPts(card?.balance ?? 0)} puntos disponibles.</p>}
-            {purchaseMessage && <p role="status">{purchaseMessage}</p>}
-            {(canBuy || retryPurchase) && (confirmBuy || retryPurchase ? (
-              <div>
-                {!retryPurchase && <p>¿Usar {fmtPts(price)} puntos para comprar una tirada?</p>}
-                <button type="button" className="btn btn-pop" disabled={buying || spinning} onClick={() => void handleBuy()}>
-                  {buying ? "Procesando…" : retryPurchase ? "Reintentar compra" : `Confirmar compra · ${fmtPts(price)} pts`}
-                </button>
-                {!retryPurchase && <button type="button" className="btn btn-soft" disabled={buying} onClick={() => setConfirmBuy(false)}>Cancelar</button>}
-              </div>
-            ) : (
-              <>
-                <button type="button" className="btn btn-soft" disabled={buying || spinning || (card?.balance ?? 0) < price} onClick={() => setConfirmBuy(true)}>
-                  Comprar 1 tirada por {fmtPts(price)} puntos
-                </button>
-                {(card?.balance ?? 0) < price && <p className="muted-sm">Te faltan {fmtPts(price - (card?.balance ?? 0))} puntos disponibles.</p>}
-              </>
-            ))}
-          </section>
-        )}
-        {available > 0 ? (
-          <div className="tile">
-            <SpinProgress current={spins.progress.current} required={spins.progress.required} />
-          </div>
-        ) : null}
-
         <section className="rc-sec" aria-labelledby="ru-prizes">
           <div className="sec-head">
             <h2 id="ru-prizes">Lo que puede salir</h2>

@@ -1,7 +1,7 @@
 /** Shared audio bus for native games and optional UI feedback. No downloads. */
 let context: AudioContext | null = null;
 let master: GainNode | null = null;
-let enabled = false;
+let enabled = true;
 let volume = 0.34;
 let initialized = false;
 
@@ -9,7 +9,7 @@ function preferences() {
   if (initialized || typeof window === "undefined") return;
   initialized = true;
   try {
-    enabled = localStorage.getItem("club-sound") === "on";
+    enabled = localStorage.getItem("club-sound") !== "off";
     const saved = localStorage.getItem("club-sound-volume");
     const parsed = saved === null ? NaN : Number(saved);
     if (Number.isFinite(parsed)) volume = Math.min(0.7, Math.max(0, parsed));
