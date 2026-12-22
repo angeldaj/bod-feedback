@@ -11,9 +11,9 @@ import {
   CircleAlert,
   Eye,
   EyeOff,
+  IdCard,
   LoaderCircle,
   Lock,
-  Mail,
   Moon,
   Sparkles,
   Sun,
@@ -29,7 +29,7 @@ import {
 import { Photo } from "@/components/landing/photo";
 import { useClubTheme } from "@/components/mi-club/use-club-theme";
 import { useMember } from "@/lib/member-session";
-import { PasswordChangeRequiredError, requestPasswordReset } from "@/lib/loyalty-api";
+import { PasswordChangeRequiredError, simplePasswordReset } from "@/lib/loyalty-api";
 import { ResetPasswordForm } from "./reset-password-form";
 import { MandatoryPasswordChangeForm } from "./mandatory-password-change-form";
 
@@ -143,10 +143,6 @@ function LoginAside() {
   );
 }
 
-function isEmail(value: string) {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
-}
-
 export function LoginExperience({ resetToken, initialForgotOpen = false }: { resetToken?: string | null; initialForgotOpen?: boolean }) {
   const router = useRouter();
   const reduce = useReducedMotion();
@@ -163,9 +159,13 @@ export function LoginExperience({ resetToken, initialForgotOpen = false }: { res
   const [serverError, setServerError] = useState("");
 
   const [forgotOpen, setForgotOpen] = useState(initialForgotOpen);
-  const [forgotEmail, setForgotEmail] = useState("");
+  const [forgotIdentifier, setForgotIdentifier] = useState("");
+  const [forgotCedulaLast4, setForgotCedulaLast4] = useState("");
+  const [forgotPassword, setForgotPassword] = useState("");
+  const [forgotConfirm, setForgotConfirm] = useState("");
+  const [showForgotPassword, setShowForgotPassword] = useState(false);
   const [forgotError, setForgotError] = useState("");
-  const [forgotStatus, setForgotStatus] = useState<"idle" | "submitting" | "sent">("idle");
+  const [forgotStatus, setForgotStatus] = useState<"idle" | "submitting">("idle");
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -205,19 +205,48 @@ export function LoginExperience({ resetToken, initialForgotOpen = false }: { res
   async function submitForgotPassword(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (forgotStatus === "submitting") return;
-    if (!isEmail(forgotEmail)) {
-      setForgotError("Escribe un correo válido.");
+    const id = forgotIdentifier.trim();
+    const last4 = forgotCedulaLast4.replace(/\D/g, "");
+    if (id.length < 3) {
+      setForgotError("Escribe tu usuario, correo o teléfono.");
+      return;
+    }
+    if (!/^\d{4}$/.test(last4)) {
+      setForgotError("Escribe los últimos 4 dígitos de tu cédula.");
+      return;
+    }
+    if (forgotPassword.length < 6 || new TextEncoder().encode(forgotPassword).length > 72) {
+      setForgotError("Usa entre 6 y 72 caracteres para tu nueva contraseña.");
+      return;
+    }
+    if (forgotConfirm !== forgotPassword) {
+      setForgotError("Las contraseñas no coinciden.");
       return;
     }
     setForgotError("");
     setForgotStatus("submitting");
     try {
-      await requestPasswordReset(forgotEmail.trim());
-      setForgotStatus("sent");
+      await simplePasswordReset({
+        identifier: id,
+        cedulaLast4: last4,
+        password: forgotPassword,
+      });
+      if (!identifier.trim()) setIdentifier(id);
+      setForgotOpen(false);
+      setForgotStatus("idle");
+      setForgotIdentifier("");
+      setForgotCedulaLast4("");
+      setForgotPassword("");
+      setForgotConfirm("");
+      setPassword("");
+      setServerError("");
+      setRecoveryNotice("Tu contraseña se actualizó. Inicia sesión con tu nueva clave.");
     } catch (error) {
       setForgotStatus("idle");
       setForgotError(
-        error instanceof Error ? error.message : "No pudimos enviar el correo. Inténtalo de nuevo.",
+        error instanceof Error
+          ? error.message
+          : "No pudimos cambiar tu contraseña. Revisa tus datos e inténtalo de nuevo.",
       );
     }
   }
@@ -272,7 +301,7 @@ export function LoginExperience({ resetToken, initialForgotOpen = false }: { res
                 : resetToken !== undefined
                 ? "Elige una contraseña nueva para volver a entrar a Bodega Club."
                 : forgotOpen
-                ? "Escribe tu correo y te mandamos un enlace para elegir una contraseña nueva."
+                ? "Escribe tu usuario, correo o teléfono y los últimos 4 dígitos de tu cédula para elegir una contraseña nueva."
                 : "Entra con tu cédula, correo o usuario para ver tus puntos, recompensas y actividad."}
             </p>
 
@@ -280,80 +309,121 @@ export function LoginExperience({ resetToken, initialForgotOpen = false }: { res
               setPassword(""); setStatus("idle"); setServerError(""); setForgotOpen(false);
               setRecoveryNotice("Tu contraseña se actualizó. Inicia sesión con tu nueva clave.");
             }} onCancel={() => { setPassword(""); setServerError(""); setStatus("idle"); }} /> : resetToken !== undefined ? <ResetPasswordForm token={resetToken} /> : forgotOpen ? (
-              forgotStatus === "sent" ? (
-                <div className="mt-7 grid gap-6" aria-live="polite">
-                  <div className="club-success-mark flex size-14 items-center justify-center rounded-full">
-                    <Check className="size-6" aria-hidden="true" />
+              <form noValidate onSubmit={submitForgotPassword} className="mt-7 grid gap-4">
+                <div className="grid gap-2">
+                  <label htmlFor="forgot-identifier" className="text-sm font-semibold text-cream">
+                    Usuario, correo o teléfono
+                  </label>
+                  <div className="relative">
+                    <UserRound className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-ink" aria-hidden="true" />
+                    <input
+                      id="forgot-identifier"
+                      type="text"
+                      autoComplete="username"
+                      value={forgotIdentifier}
+                      onChange={(event) => setForgotIdentifier(event.target.value)}
+                      className="mc-field pl-10"
+                      placeholder="mariaperez o 04121234567"
+                      disabled={forgotStatus === "submitting"}
+                    />
                   </div>
-                  <p className="text-base leading-relaxed text-body">
-                    Si <span className="font-semibold text-cream">{forgotEmail}</span> tiene una cuenta,
-                    llegará un correo con el enlace para cambiar tu contraseña.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setForgotOpen(false);
-                      setForgotStatus("idle");
-                      setForgotEmail("");
-                    }}
-                    className="btn3d btn3d--soft w-full text-[15px]"
-                  >
-                    <ArrowLeft aria-hidden="true" />
-                    Volver a iniciar sesión
-                  </button>
                 </div>
-              ) : (
-                <form noValidate onSubmit={submitForgotPassword} className="mt-7 grid gap-5">
-                  <div className="grid gap-2">
-                    <label htmlFor="forgot-email" className="text-sm font-semibold text-cream">
-                      Correo de tu cuenta
-                    </label>
-                    <div className="relative">
-                      <Mail className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-ink" aria-hidden="true" />
-                      <input
-                        id="forgot-email"
-                        type="email"
-                        autoComplete="email"
-                        value={forgotEmail}
-                        onChange={(event) => setForgotEmail(event.target.value)}
-                        aria-invalid={Boolean(forgotError)}
-                        aria-describedby={forgotError ? "forgot-email-error" : undefined}
-                        className="mc-field pl-10"
-                        placeholder="tú@correo.com"
-                        disabled={forgotStatus === "submitting"}
-                      />
-                    </div>
-                    {forgotError ? (
-                      <p id="forgot-email-error" className="club-field-error flex items-center gap-1.5 text-sm" role="alert">
-                        <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
-                        {forgotError}
-                      </p>
-                    ) : null}
-                  </div>
-                  <p className="text-sm leading-relaxed text-body">
-                    Usa el correo que guardaste en tu perfil. Si tu cuenta no tiene correo, solicita ayuda en La Bodega para recuperar el acceso.
-                  </p>
 
-                  <button type="submit" disabled={forgotStatus === "submitting"} className="btn3d btn3d--coral mt-1 w-full text-base">
-                    {forgotStatus === "submitting" ? (
-                      <>
-                        <LoaderCircle className="animate-spin" aria-hidden="true" />
-                        Enviando
-                      </>
-                    ) : (
-                      "Enviar enlace"
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={forgotStatus === "submitting"}
-                    onClick={() => setForgotOpen(false)}
-                    className="text-center text-sm font-medium text-coral hover:underline"
-                  >
-                    Volver a iniciar sesión
-                  </button>
-                </form>
-              )
+                <div className="grid gap-2">
+                  <label htmlFor="forgot-cedula-last4" className="text-sm font-semibold text-cream">
+                    Últimos 4 dígitos de tu cédula
+                  </label>
+                  <div className="relative">
+                    <IdCard className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-ink" aria-hidden="true" />
+                    <input
+                      id="forgot-cedula-last4"
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={4}
+                      value={forgotCedulaLast4}
+                      onChange={(event) => setForgotCedulaLast4(event.target.value.replace(/\D/g, "").slice(0, 4))}
+                      className="mc-field pl-10 tracking-[0.2em]"
+                      placeholder="1234"
+                      disabled={forgotStatus === "submitting"}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-2">
+                  <label htmlFor="forgot-new-password" className="text-sm font-semibold text-cream">
+                    Nueva contraseña
+                  </label>
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-ink" aria-hidden="true" />
+                    <input
+                      id="forgot-new-password"
+                      type={showForgotPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      minLength={6}
+                      maxLength={72}
+                      value={forgotPassword}
+                      onChange={(event) => setForgotPassword(event.target.value)}
+                      className="mc-field pl-10 pr-12"
+                      placeholder="Al menos 6 caracteres"
+                      disabled={forgotStatus === "submitting"}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowForgotPassword((value) => !value)}
+                      aria-label={showForgotPassword ? "Ocultar contraseña" : "Mostrar contraseña"}
+                      className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-muted-ink transition-colors hover:text-cream"
+                    >
+                      {showForgotPassword ? <EyeOff className="size-4" aria-hidden="true" /> : <Eye className="size-4" aria-hidden="true" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid gap-2">
+                  <label htmlFor="forgot-confirm-password" className="text-sm font-semibold text-cream">
+                    Confirmar contraseña
+                  </label>
+                  <div className="relative">
+                    <Lock className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted-ink" aria-hidden="true" />
+                    <input
+                      id="forgot-confirm-password"
+                      type={showForgotPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      maxLength={72}
+                      value={forgotConfirm}
+                      onChange={(event) => setForgotConfirm(event.target.value)}
+                      className="mc-field pl-10"
+                      placeholder="Repite tu nueva contraseña"
+                      disabled={forgotStatus === "submitting"}
+                    />
+                  </div>
+                </div>
+
+                {forgotError ? (
+                  <p className="club-field-error flex items-center gap-1.5 text-sm" role="alert">
+                    <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
+                    {forgotError}
+                  </p>
+                ) : null}
+
+                <button type="submit" disabled={forgotStatus === "submitting"} className="btn3d btn3d--coral mt-1 w-full text-base">
+                  {forgotStatus === "submitting" ? (
+                    <>
+                      <LoaderCircle className="animate-spin" aria-hidden="true" />
+                      Guardando
+                    </>
+                  ) : (
+                    "Cambiar contraseña"
+                  )}
+                </button>
+                <button
+                  type="button"
+                  disabled={forgotStatus === "submitting"}
+                  onClick={() => setForgotOpen(false)}
+                  className="text-center text-sm font-medium text-coral hover:underline"
+                >
+                  Volver a iniciar sesión
+                </button>
+              </form>
             ) : (
               <>
                 <form ref={formRef} noValidate onSubmit={submit} className="mt-7 grid gap-5">

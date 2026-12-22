@@ -579,6 +579,17 @@ export async function confirmPasswordReset(token: string, password: string): Pro
   );
 }
 
+export async function simplePasswordReset(input: {
+  identifier: string;
+  cedulaLast4: string;
+  password: string;
+}): Promise<void> {
+  await request<void>(
+    "/loyalty/auth/password-reset/simple",
+    jsonInit("POST", input),
+  );
+}
+
 export async function changeRecoveryPassword(changeToken: string, password: string): Promise<void> {
   await request<void>("/loyalty/auth/password-change", jsonInit("POST", { changeToken, password }));
 }
