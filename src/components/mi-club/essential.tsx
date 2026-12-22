@@ -309,22 +309,22 @@ export function EssentialGames() {
       copy: spins?.available
         ? `${spins.available} ${spins.available === 1 ? "tirada disponible" : "tiradas disponibles"}`
         : "Consulta tus próximas tiradas.",
-      photo: "coffee",
-      alt: "Café y pastelería bajo el sol",
+      photo: "ruleta-game",
+      alt: "Ruleta artesanal de madera y latón de Bodega Club",
     },
     {
       route: "palabra",
       title: "Palabra del día",
       copy: "Cinco letras. Seis intentos. Un reto cada día.",
-      photo: "bread",
-      alt: "Panes artesanales recién horneados",
+      photo: "palabra-game",
+      alt: "Fichas de madera y cerámica formando la palabra HORNO",
     },
     {
       route: "bodingo",
       title: "Bodingo",
       copy: "La tómbola, tu cartón y toda la mesa.",
-      photo: "games",
-      alt: "Juegos de mesa para compartir",
+      photo: "bodingo-game",
+      alt: "Tómbola de latón, bolillas numeradas y cartón de Bodingo",
     },
   ];
   return (

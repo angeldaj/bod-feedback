@@ -211,6 +211,13 @@ export function PanDeJamonLaunch() {
                 ? "La activación no está disponible por ahora. Si tienes un ticket, también puedes consultarlo en caja."
                 : "Raspa el código de tu ticket y actívalo aquí. Si ganas, tu premio queda en la Wallet."}
           </p>
+          {(state === "active" || state === "loading") && (
+            <p>
+              Tus tickets activados también cuentan para participar en el{" "}
+              <strong>sorteo final de 5 increíbles premios</strong>. Lo haremos el{" "}
+              <strong>6 de enero, en vivo por Instagram</strong>.
+            </p>
+          )}
           <Link className="ham-action ham-action-ticket ham-ticket-cta" href={scratchHref}>
             <span className="ham-ticket-badge" aria-hidden="true">
               <Ticket size={20} className="ham-ticket-ic" />
@@ -247,7 +254,7 @@ export function PanDeJamonLaunch() {
                 {collection.required === 1
                   ? "ticket activado"
                   : "tickets activados"}
-                , participas en el sorteo final de 5 increíbles premios.
+                , sumas una participación en el sorteo final.
               </p>
             </div>
           )}

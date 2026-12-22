@@ -127,6 +127,7 @@ export type Member = {
   preferences: string[];
   acceptsMarketing: boolean;
   memberSince: string; // etiqueta: "Marzo 2025"
+  createdAt?: string;
   tier: MemberTier | null;
   points: { balance: number; lifetime: number };
   referralCode: string;
@@ -378,6 +379,7 @@ function mapMember(dto: MemberDto): Member {
     preferences: dto.preferences ?? [],
     acceptsMarketing: dto.acceptsMarketing,
     memberSince: formatMemberSince(dto.createdAt),
+    createdAt: dto.createdAt,
     tier,
     points,
     referralCode: dto.referralCode,

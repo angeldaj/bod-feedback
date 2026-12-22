@@ -242,10 +242,10 @@
   .rc { position: relative; display: flex; flex-direction: column; background: var(--surface); border-radius: 22px; overflow: hidden; box-shadow: var(--lift); transition: transform 0.35s var(--ease), box-shadow 0.35s var(--ease); }
   .rc:hover { transform: translateY(-4px); box-shadow: var(--lift-hover); }
   .rc:hover .ph-glyph { transform: scale(1.12) rotate(-4deg); }
-  .rc-media { position: relative; aspect-ratio: 4 / 3; }
+  .rc-media { position: relative; aspect-ratio: 4 / 3; overflow: hidden; }
   .rc-media .ph-img { position: absolute; inset: 0; }
-  .rc-cost { position: absolute; top: 10px; right: 10px; z-index: 2; display: inline-flex; align-items: baseline; gap: 4px; min-height: 30px; padding: 3px 11px 0; border-radius: 999px; background: rgba(26, 14, 6, 0.82); color: #f7e4c0; font-family: var(--serif); font-size: 1.1rem; font-weight: 600; font-variant-numeric: lining-nums tabular-nums; }
-  .rc-cost small { font-family: var(--sans); font-size: 0.75rem; letter-spacing: 0.08em; text-transform: uppercase; }
+  .rc-cost { position: absolute; top: 10px; right: 10px; z-index: 2; display: inline-flex; align-items: baseline; justify-content: center; gap: 4px; min-height: 28px; padding: 5px 11px; border-radius: 999px; background: rgba(26, 14, 6, 0.84); color: #f7e4c0; font-family: var(--serif); font-size: 1.05rem; font-weight: 600; line-height: 1; white-space: nowrap; font-variant-numeric: lining-nums tabular-nums; }
+  .rc-cost small { font-family: var(--sans); font-size: 0.72rem; line-height: 1; letter-spacing: 0.08em; text-transform: uppercase; }
   .rc-body { display: flex; flex-direction: column; gap: 4px; padding: 12px; flex: 1; }
   .rc-cat { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
   .rc h3 { font-size: 1.12rem; font-weight: 600; text-transform: uppercase; line-height: 1.05; }
@@ -268,7 +268,8 @@
     .rc.feat p { -webkit-line-clamp: 3; }
     .rc-body { padding: 11px; }
     .rc h3 { font-size: 1.05rem; }
-    .rc-cost { top: 8px; right: 8px; padding: 2px 9px 0; min-height: 26px; font-size: 0.98rem; }
+    .rc-cost { top: 8px; right: 8px; padding: 5px 9px; min-height: 24px; font-size: 0.94rem; }
+    .rc.feat .rc-cost { top: 8px; right: 8px; left: auto; }
   }
   @media (max-width: 340px) {
     .rc-grid { grid-template-columns: minmax(0, 1fr); }
@@ -711,6 +712,30 @@
 .mc2 .spin-prog .track > span { display: block; height: 100%; border-radius: inherit; background: linear-gradient(90deg, var(--gold), var(--coral-hi)); }
 .mc2 .spin-prog small { color: var(--muted); font-size: 0.9rem; font-weight: 600; }
 
+.mc2 .ruleta-earn { grid-column: 1 / -1; display: grid; overflow: hidden; border: 2px solid var(--gold); border-radius: 16px; background: var(--surface); }
+.mc2 .ruleta-progress, .mc2 .ruleta-buy { min-width: 0; padding: 20px; display: grid; gap: 10px; align-content: start; }
+.mc2 .ruleta-progress { background: var(--gold); color: #2a1608; }
+.mc2 .ruleta-earn h2 { font-size: 1.5rem; font-weight: 700; line-height: 1.15; }
+.mc2 .ruleta-progress p { font-size: 1.05rem; }
+.mc2 .ruleta-progress .spin-prog { margin-top: 2px; gap: 8px; }
+.mc2 .ruleta-progress .marks { flex-wrap: wrap; gap: 8px; }
+.mc2 .ruleta-progress .marks i { width: 24px; height: 12px; border-radius: 999px; background: rgba(42, 22, 8, 0.12); box-shadow: inset 0 0 0 1px rgba(42, 22, 8, 0.55); }
+.mc2 .ruleta-progress .marks i[data-on], .mc2 .ruleta-progress .track > span { background: #2a1608; box-shadow: none; }
+.mc2 .ruleta-progress .track { background: rgba(42, 22, 8, 0.18); }
+.mc2 .ruleta-progress .spin-prog small { color: #2a1608; font-size: 1rem; }
+.mc2 .ruleta-buy { gap: 12px; }
+.mc2 .ruleta-price { display: grid; gap: 2px; color: var(--body); font-size: 1rem; }
+.mc2 .ruleta-price strong { color: var(--ink); font-size: 1.15rem; }
+.mc2 .ruleta-buy-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.mc2 .ruleta-buy-actions p { flex-basis: 100%; }
+.mc2 .ruleta-buy .btn { min-width: 0; max-width: 100%; white-space: normal; padding: 12px 18px; line-height: 1.25; letter-spacing: 0.02em; }
+.mc2 .ruleta-buy-btn { justify-self: start; background: var(--gold); color: #2a1608; }
+.mc2 .ruleta-buy .btn:disabled { opacity: 1; background: var(--track); color: var(--body); box-shadow: none; }
+.mc2 .ruleta-buy .muted-sm { color: var(--body); }
+@media (min-width: 700px) {
+  .mc2 .ruleta-earn:has(.ruleta-buy) { grid-template-columns: 1fr 1.2fr; }
+  .mc2 .ruleta-progress, .mc2 .ruleta-buy { padding: 24px; }
+}
 .mc2 .ruleta-stage { display: grid; gap: 18px; justify-items: center; padding-top: 8px; }
 .mc2 .wheel-wrap { width: 100%; padding-top: 4%; }
 .mc2 .spin-btn { min-width: min(100%, 280px); min-height: 58px; font-size: 1.15rem; }

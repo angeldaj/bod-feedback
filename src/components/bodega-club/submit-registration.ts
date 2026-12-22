@@ -3,6 +3,7 @@ import {
   type Member,
   type RegisterPayload,
 } from "@/lib/loyalty-api";
+import { markWelcomeSpinPending } from "@/components/mi-club/welcome-spin-dialog";
 
 export type ClubRegistrationPayload = {
   name: string;
@@ -43,6 +44,7 @@ export async function submitClubRegistration(
   };
 
   const result = await registerMember(registerPayload);
+  markWelcomeSpinPending(result.member.id);
 
   return {
     status: "accepted",
