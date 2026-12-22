@@ -78,6 +78,7 @@ const SECTION_LINKS = [
 ];
 
 const NAV_LINKS = [
+  { href: "/pan-de-jamon", label: "Pan de jamón" },
   ...SECTION_LINKS,
   { href: "/bodega-club", label: "Bodega Club" },
 ];
@@ -106,12 +107,12 @@ function Nav({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => void
           </span>
         </a>
 
-        <div className="hidden items-center gap-1 md:flex">
+        <div className="hidden items-center gap-1 lg:flex">
           {NAV_LINKS.map((l) => (
             <Link
               key={l.href}
               href={l.href}
-              className="rounded-full px-3.5 py-2 text-[14px] font-medium text-body transition-colors hover:bg-[color-mix(in_oklab,var(--lb-cream)_8%,transparent)] hover:text-cream"
+              className="whitespace-nowrap rounded-full px-2.5 py-2 text-[14px] xl:px-3.5 font-medium text-body transition-colors hover:bg-[color-mix(in_oklab,var(--lb-cream)_8%,transparent)] hover:text-cream"
             >
               {l.label}
             </Link>
@@ -143,7 +144,7 @@ function Nav({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => void
 
           <Link
             href="/login"
-            className="hidden h-10 items-center gap-1.5 rounded-full border border-hair-div px-3.5 text-[13.5px] font-semibold uppercase tracking-[0.06em] text-cream transition-colors hover:border-gold hover:text-gold-accent md:inline-flex"
+            className="hidden h-10 items-center gap-1.5 rounded-full border border-hair-div px-3.5 text-[13.5px] font-semibold uppercase tracking-[0.06em] text-cream transition-colors hover:border-gold hover:text-gold-accent lg:inline-flex"
           >
             <LogIn size={15} strokeWidth={2} aria-hidden="true" />
             Iniciar sesión
@@ -152,7 +153,7 @@ function Nav({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => void
           <Button
             variant="pop"
             size="popSm"
-            className="hidden gap-1.5 md:inline-flex"
+            className="hidden gap-1.5 lg:inline-flex"
             render={<Link href="/feedback" />}
           >
             Deja tu opinión
@@ -164,7 +165,7 @@ function Nav({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => void
             onClick={() => setMenuOpen(true)}
             aria-label="Abrir menú de navegación"
             aria-expanded={menuOpen}
-            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-hair-div bg-[color-mix(in_oklab,var(--lb-cream)_6%,transparent)] px-3.5 text-[13px] font-semibold uppercase tracking-[0.08em] text-cream transition-colors hover:border-gold active:scale-[0.97] md:hidden"
+            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-hair-div bg-[color-mix(in_oklab,var(--lb-cream)_6%,transparent)] px-3.5 text-[13px] font-semibold uppercase tracking-[0.08em] text-cream transition-colors hover:border-gold active:scale-[0.97] lg:hidden"
           >
             <Menu size={18} strokeWidth={2.2} aria-hidden="true" />
             Menú
@@ -196,7 +197,7 @@ function Nav({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => void
                     transition={{ duration: 0.28, ease: EASE }}
                   />
                 }
-                className={`${themeClass} fixed inset-y-0 right-0 z-50 flex w-[min(88vw,340px)] flex-col overflow-y-auto border-l border-hair-div bg-ground px-5 pb-[calc(24px+env(safe-area-inset-bottom,0px))] pt-4 text-cream shadow-[-18px_0_48px_-20px_rgba(0,0,0,0.55)] outline-none`}
+                className={`${themeClass} fixed inset-y-0 right-0 z-50 flex w-[min(88vw,340px)] flex-col overflow-y-auto border-l border-hair-div bg-[var(--lb-ground)] px-5 pb-[calc(24px+env(safe-area-inset-bottom,0px))] pt-4 text-cream shadow-[-18px_0_48px_-20px_rgba(0,0,0,0.55)] outline-none`}
               >
                 <div className="flex items-center justify-between gap-3 border-b border-hair-div pb-4">
                   <div className="flex items-center gap-2.5">
@@ -257,6 +258,14 @@ function Nav({ theme, onToggleTheme }: { theme: Theme; onToggleTheme: () => void
                   <span className="px-2 pb-1 text-[11px] font-semibold uppercase tracking-[0.16em] text-label">
                     Explorar
                   </span>
+                  <Link
+                    href="/pan-de-jamon"
+                    onClick={closeMenu}
+                    className="flex min-h-[48px] items-center justify-between rounded-[14px] px-3 text-[17px] font-semibold uppercase tracking-[0.03em] text-cream transition-colors hover:bg-[color-mix(in_oklab,var(--lb-cream)_8%,transparent)]"
+                  >
+                    Pan de jamón
+                    <ArrowRight size={16} className="text-label" aria-hidden="true" />
+                  </Link>
                   {SECTION_LINKS.map((l) => (
                     <a
                       key={l.href}
