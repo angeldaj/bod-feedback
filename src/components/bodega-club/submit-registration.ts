@@ -11,6 +11,7 @@ export type ClubRegistrationPayload = {
   cedula: string; // solo dígitos
   password: string;
   username: string;
+  whatsapp: string;
   referralCode?: string;
 };
 
@@ -40,6 +41,7 @@ export async function submitClubRegistration(
     cedula: payload.cedula,
     password: payload.password,
     username: payload.username,
+    whatsapp: payload.whatsapp,
     referralCode: payload.referralCode,
   };
 

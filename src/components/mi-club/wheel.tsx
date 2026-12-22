@@ -341,7 +341,7 @@ export function SpinProgress({ current, required }: { current: number; required:
         </span>
       )}
       <small aria-hidden="true">
-        {left === 1 ? "Te falta 1 compra" : `Te faltan ${left} compras`} para la próxima
+        {left === 1 ? "Te falta 1 compra mayor a $3" : `Te faltan ${left} compras mayores a $3`} para la próxima
       </small>
     </div>
   );

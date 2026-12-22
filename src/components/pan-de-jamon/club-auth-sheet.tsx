@@ -13,7 +13,7 @@ import { isCedula } from "@/components/auth/login-experience";
 import { submitClubRegistration } from "@/components/bodega-club/submit-registration";
 import { useMember } from "@/lib/member-session";
 import { PasswordChangeRequiredError, type Member } from "@/lib/loyalty-api";
-import { toPhoneE164 } from "@/lib/phone-ve";
+import { nationalDigits, toPhoneE164 } from "@/lib/phone-ve";
 import { cls } from "@/components/pedidos/shared";
 import { MandatoryPasswordChangeForm } from "@/components/auth/mandatory-password-change-form";
 
@@ -268,7 +268,7 @@ function LoginForm({
 }
 
 type RegisterErrors = Partial<
-  Record<"name" | "cedula" | "username" | "password" | "confirmPassword", string>
+  Record<"name" | "cedula" | "whatsapp" | "username" | "password" | "confirmPassword", string>
 >;
 
 function RegisterForm({
@@ -281,12 +281,13 @@ function RegisterForm({
   /** Cédula o correo ya registrados: se pasa a iniciar sesión (RF-4). */
   onExisting: (message: string, identifier: string | null) => void;
 }) {
-  const { adoptSession, updateProfile } = useMember();
+  const { adoptSession } = useMember();
   const [name, setName] = useState(prefill.name);
   const [nationality, setNationality] = useState<"V" | "E">(
     prefill.nationality,
   );
   const [cedula, setCedula] = useState(prefill.cedula);
+  const [phone, setPhone] = useState(nationalDigits(prefill.phone));
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -302,8 +303,9 @@ function RegisterForm({
     if (!/^[a-zA-Z0-9._-]{3,40}$/.test(username.trim()))
       next.username =
         "Usa al menos 3 letras, números, puntos o guiones, sin espacios.";
-    if (password.length < 8)
-      next.password = "Tu contraseña necesita al menos 8 caracteres.";
+    if (!toPhoneE164(phone)) next.whatsapp = "Escribe los 10 dígitos de tu teléfono, sin el 0 inicial.";
+    if (password.length < 6)
+      next.password = "Tu contraseña necesita al menos 6 caracteres.";
     if (confirmPassword !== password)
       next.confirmPassword = "Las contraseñas no coinciden.";
     return next;
@@ -321,18 +323,11 @@ function RegisterForm({
         nationality,
         cedula,
         username: username.trim(),
+        whatsapp: phone,
         password,
       });
       adoptSession(result.session);
-      let member = result.session.member;
-      // El registro no pide WhatsApp: se completa con el del pedido.
-      const whatsapp = prefill.phone ? toPhoneE164(prefill.phone) : null;
-      if (whatsapp && !member.whatsapp) {
-        member = await updateProfile({ whatsapp })
-          .then((r) => r.member)
-          .catch(() => member);
-      }
-      onAuthenticated(member);
+      onAuthenticated(result.session.member);
     } catch (e) {
       const message = e instanceof Error ? e.message : "";
       const status =
@@ -402,6 +397,18 @@ function RegisterForm({
         </div>
       </div>
       <BrandTextField
+        label="Teléfono"
+        prefix="+58"
+        type="tel"
+        inputMode="numeric"
+        autoComplete="tel-national"
+        value={phone}
+        onChange={(value) => setPhone(nationalDigits(value))}
+        placeholder="4121234567"
+        hint="Venezuela (+58). Escribe 10 dígitos, sin el 0 inicial."
+        error={errors.whatsapp}
+      />
+      <BrandTextField
         label="Usuario"
         value={username}
         onChange={setUsername}
@@ -415,7 +422,7 @@ function RegisterForm({
         value={password}
         onChange={setPassword}
         autoComplete="new-password"
-        hint="Al menos 8 caracteres."
+        hint="Al menos 6 caracteres."
         error={errors.password}
       />
       <BrandTextField

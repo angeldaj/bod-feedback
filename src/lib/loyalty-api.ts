@@ -9,6 +9,7 @@
 //
 // Los DTOs siguen los endpoints documentados en el módulo loyalty de bodega-api.
 
+import { nationalDigits, toPhoneE164 } from "./phone-ve";
 import type { ClubEvent, PointsPoint, Purchase, Reward } from "@/components/mi-club/data";
 
 const API_BASE_URL =
@@ -143,6 +144,7 @@ export type RegisterPayload = {
   cedula: string; // solo dígitos
   password: string;
   username: string;
+  whatsapp: string;
   referralCode?: string;
 };
 
@@ -517,6 +519,8 @@ function mapNotification(dto: NotificationDto): MemberNotification {
 // ---------------------------------------------------------------------------
 
 export async function register(payload: RegisterPayload): Promise<RegisterResult> {
+  const whatsapp = toPhoneE164(nationalDigits(payload.whatsapp));
+  if (!whatsapp) throw new LoyaltyApiError("Escribe un teléfono venezolano válido de 10 dígitos.", 400);
   const body = {
     name: payload.name.trim(),
     nationality: payload.nationality,
@@ -525,6 +529,7 @@ export async function register(payload: RegisterPayload): Promise<RegisterResult
     ci: Number(payload.cedula),
     password: payload.password,
     username: payload.username,
+    whatsapp,
     referralCode: payload.referralCode || undefined,
   };
   const dto = await request<{

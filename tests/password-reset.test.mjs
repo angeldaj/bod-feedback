@@ -79,7 +79,7 @@ test("confirmación valida claves y envía token y contraseña una sola vez", as
   });
   await fillPasswords(page, "corta");
   await page.getByRole("button", { name: "Guardar nueva contraseña" }).click();
-  await page.getByText("Usa entre 8 y 72 caracteres.", { exact: true }).waitFor();
+  await page.getByText("Usa entre 6 y 72 caracteres.", { exact: true }).waitFor();
   await fillPasswords(page, "nueva-clave-123", "otra-clave");
   await page.getByRole("button", { name: "Guardar nueva contraseña" }).click();
   await page.getByText("Las contraseñas no coinciden.", { exact: true }).waitFor();
@@ -144,7 +144,7 @@ test("cambio obligatorio tras 403 PASSWORD_CHANGE_REQUIRED valida, guarda y vuel
 
   await fillPasswords(page, "corta");
   await page.getByRole("button", { name: "Guardar nueva contraseña" }).click();
-  await page.getByRole("alert").filter({ hasText: "al menos 8 caracteres" }).waitFor();
+  await page.getByRole("alert").filter({ hasText: "al menos 6 caracteres" }).waitFor();
 
   await fillPasswords(page, "nueva-clave-123", "otra-clave");
   await page.getByRole("button", { name: "Guardar nueva contraseña" }).click();

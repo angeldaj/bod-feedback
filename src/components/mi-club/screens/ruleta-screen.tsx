@@ -221,14 +221,14 @@ function RuletaStage({ spins, wheel }: { spins: SpinState; wheel: SpinWheel }) {
         <p>
           {available > 0
             ? `Tienes ${spinsLabel(available)}. Cada tirada es un premio seguro.`
-            : `Cada ${spins.progress.required} compras ganas una tirada.`}
+            : `Cada ${spins.progress.required} compras mayores a $3 ganas una tirada.`}
         </p>
       </div>
 
       <div className="ruleta-earn">
         <section className="ruleta-progress" aria-labelledby="ru-progress-title">
           <h2 id="ru-progress-title">Cada {spins.progress.required} {spins.progress.required === 1 ? "compra" : "compras"}, una tirada gratis</h2>
-          <p>Llevas <strong>{spins.progress.current} de {spins.progress.required} compras</strong> para tu próxima tirada.</p>
+          <p>Llevas <strong>{spins.progress.current} de {spins.progress.required} compras</strong> mayores a <strong>$3</strong> para tu próxima tirada.</p>
           <SpinProgress current={spins.progress.current} required={spins.progress.required} />
         </section>
         {(canBuy || retryPurchase || purchaseMessage) && (
