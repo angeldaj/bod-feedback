@@ -11,6 +11,8 @@ import { cls } from "@/components/pedidos/shared";
 import { HamBreadOrderSteps } from "./ham-bread-order-steps";
 import { HamBreadPayment } from "./ham-bread-payment";
 import { OrderGone } from "./order-gone";
+import { PaymentCheck } from "./payment-check";
+import type { ReportedPayment } from "./reported-payment";
 import { finishPending, payableFromPublic } from "./payable-order";
 import { formatDeliverySlot } from "./when";
 import { PickupPass } from "./pickup-pass";
@@ -37,6 +39,8 @@ const pickedUpAt = new Intl.DateTimeFormat("es-VE", {
  */
 export function HamBreadOrderTracking({ token }: { token: string }) {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
+  /** Recién pagado aquí: se busca y, si no aparece, se revisan los datos (spec 206). */
+  const [checking, setChecking] = useState<ReportedPayment | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -104,11 +108,23 @@ export function HamBreadOrderTracking({ token }: { token: string }) {
             </Button>
           </Message>
         )}
-        {state.kind === "ready" && <OrderView
+        {state.kind === "ready" && checking && (
+          <PaymentCheck
+            token={token}
+            payment={checking}
+            onDone={(result) => {
+              if (result.order) setState({ kind: "ready", order: result.order });
+              setChecking(null);
+              void load();
+            }}
+          />
+        )}
+        {state.kind === "ready" && !checking && <OrderView
             order={state.order}
             token={token}
-            onOrder={(order) => {
+            onOrder={(order, payment) => {
               finishPending(token);
+              if (order.payment !== "verified") setChecking(payment);
               setState({ kind: "ready", order });
             }}
             onGone={() => void load()}
@@ -127,7 +143,7 @@ function OrderView({
   order: PublicHamBreadOrder;
   token: string;
   /** El pago quedó registrado. */
-  onOrder: (order: PublicHamBreadOrder) => void;
+  onOrder: (order: PublicHamBreadOrder, payment: ReportedPayment | null) => void;
   onGone: () => void;
 }) {
   const date = order.scheduledDate ? formatDeliverySlot(order.scheduledDate, order.scheduledHour) : null;

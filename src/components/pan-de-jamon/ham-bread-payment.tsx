@@ -10,7 +10,8 @@ import { PaymentAccountCard } from "@/components/pedidos/payment-view";
 import { INCOMPLETE_REFERENCE, isCompleteReference, ReferenceField } from "@/components/pedidos/reference-field";
 import { cls } from "@/components/pedidos/shared";
 import { PayerFields } from "./ham-bread-fields";
-import { payableFromPublic, rememberReference, type PayableOrder } from "./payable-order";
+import { payableFromPublic, rememberPayment, type PayableOrder } from "./payable-order";
+import type { ReportedPayment } from "./reported-payment";
 import { PaymentCountdown, useRemaining } from "./payment-countdown";
 
 /** Con el tiempo en cero manda el servidor: se le pregunta hasta que responda. */
@@ -28,8 +29,8 @@ export function HamBreadPayment({
   onChangeOrder,
 }: {
   order: PayableOrder;
-  /** El pago quedó registrado (aquí o en otra pestaña). */
-  onReported: (order: PublicHamBreadOrder, reference: string) => void;
+  /** El pago quedó registrado; `payment` es `null` si fue desde otra pestaña. */
+  onReported: (order: PublicHamBreadOrder, payment: ReportedPayment | null) => void;
   /** Venció o lo cancelaron: ya no se puede pagar. */
   onGone: (reason: "expired" | "cancelled") => void;
   /** El cliente descartó el pedido para cambiarlo. */
@@ -56,7 +57,7 @@ export function HamBreadPayment({
     const payable = payableFromPublic(token, current);
     if (payable) setOrder(payable);
     else if (current.status === "expired" || current.status === "cancelled") handlers.current.onGone(current.status);
-    else handlers.current.onReported(current, "");
+    else handlers.current.onReported(current, null);
   }, [token]);
 
   useEffect(() => {
@@ -86,9 +87,10 @@ export function HamBreadPayment({
     }
     setBusy("reporting");
     setError(null);
-    rememberReference(token, reference);
+    const payment = { reference, bank, phone };
+    rememberPayment(token, payment);
     try {
-      onReported(await reportHamBreadPayment(token, { paymentReference: reference, payerBank: bank, payerPhone: phone.trim() || undefined }), reference);
+      onReported(await reportHamBreadPayment(token, { paymentReference: reference, payerBank: bank, payerPhone: phone.trim() || undefined }), payment);
     } catch (err) {
       if (err instanceof PedidosApiError && err.code === "PAYMENT_WINDOW_EXPIRED") {
         onGone("expired");
