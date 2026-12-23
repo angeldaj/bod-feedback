@@ -11,7 +11,9 @@ import {
   Check,
   ChevronRight,
   CircleAlert,
+  Copy,
   FlaskConical,
+  Gift,
   HeartHandshake,
   IdCard,
   Layers,
@@ -22,6 +24,7 @@ import {
   Footprints,
   MessageCircleHeart,
   ShoppingBag,
+  Sparkles,
   Trash2,
 } from "lucide-react";
 import { useMember } from "@/lib/member-session";
@@ -138,9 +141,11 @@ export function PerfilScreen() {
   async function shareReferralCode() {
     const code = referral?.code ?? member?.referralCode ?? "";
     const link = `${window.location.origin}/bodega-club?ref=${encodeURIComponent(code)}`;
+    const message = `¡Hola! Te invito a unirte gratis a Bodega Club 🥖✨ Con este enlace te registras en segundos y empiezas a acumular puntos para canjear por premios en La Bodega:\n${link}`;
     try {
-      await navigator.clipboard.writeText(link);
-      setShareStatus("Enlace copiado");
+      await navigator.clipboard.writeText(message);
+      setShareStatus("¡Invitación copiada!");
+      window.setTimeout(() => setShareStatus(""), 2600);
     } catch {
       setShareStatus(link);
     }
@@ -308,6 +313,47 @@ export function PerfilScreen() {
         </div>
 
         <div className="view" style={{ gap: 16, alignContent: "start" }}>
+          <section id="invita-y-gana" className="tile referral-tile" aria-labelledby="pf-referral">
+            <div className="referral-head">
+              <span className="referral-ic" aria-hidden="true">
+                <Gift />
+              </span>
+              <div className="referral-title">
+                <span className="referral-badge">
+                  <Sparkles aria-hidden="true" />
+                  +{referral?.signupPoints ?? 30} pts por amigo
+                </span>
+                <h2 id="pf-referral">Invita y gana</h2>
+              </div>
+            </div>
+            <p className="referral-copy">
+              Comparte tu enlace y recibe <b>{referral?.signupPoints ?? 30} puntos</b> por cada amigo que se registre (hasta {referral?.maxReferrals ?? 3}) más el <b>{referral?.redemptionPercent ?? 5}%</b> de los puntos que canjee.
+            </p>
+            <div className="referral-code-box">
+              <span className="referral-code-label">Tu código de invitación</span>
+              <div className="referral-code" aria-label="Tu código de referido">{referral?.code ?? member.referralCode}</div>
+            </div>
+            <button type="button" className="btn btn-pop btn-block" onClick={shareReferralCode}>
+              {shareStatus ? <Check aria-hidden="true" /> : <Copy aria-hidden="true" />}
+              {shareStatus || "Copiar invitación"}
+            </button>
+            {referral ? (
+              <div className="referral-stats">
+                <div className="referral-stat">
+                  <small>Invitaciones</small>
+                  <strong>
+                    {referral.referredMembersCount}/{referral.maxReferrals ?? 3}
+                    {referral.referredMembersCount >= (referral.maxReferrals ?? 3) ? " · Límite" : ""}
+                  </strong>
+                </div>
+                <div className="referral-stat">
+                  <small>Puntos ganados</small>
+                  <strong>{referral.totalPointsEarned} pts</strong>
+                </div>
+              </div>
+            ) : null}
+          </section>
+
           <section className="tile" aria-labelledby="pf-inbox">
             <h2 id="pf-inbox">Buzón</h2>
             {inbox.length ? (
@@ -333,19 +379,6 @@ export function PerfilScreen() {
             ) : (
               <p className="muted-sm">Todavía no tienes avisos. Aquí aparecerán tus puntos, canjes y regalos.</p>
             )}
-          </section>
-
-          <section className="tile" aria-labelledby="pf-referral">
-            <h2 id="pf-referral">Invita y gana</h2>
-            <p className="muted-sm">Comparte tu enlace. Recibes {referral?.signupPoints ?? 30} puntos cuando alguien se registra (hasta {referral?.maxReferrals ?? 3} amigos) y {referral?.redemptionPercent ?? 5}% de los puntos que canjee.</p>
-            <div className="referral-code" aria-label="Tu código de referido">{referral?.code ?? member.referralCode}</div>
-            <button type="button" className="btn btn-ghost" onClick={shareReferralCode}><Check aria-hidden="true" />{shareStatus || "Copiar enlace de invitación"}</button>
-            {referral ? (
-              <p className="muted-sm" style={{ marginTop: 10 }}>
-                Invitaciones: {referral.referredMembersCount}/{referral.maxReferrals ?? 3}
-                {referral.referredMembersCount >= (referral.maxReferrals ?? 3) ? " (límite alcanzado)" : ""} · Puntos ganados: {referral.totalPointsEarned}
-              </p>
-            ) : null}
           </section>
 
           <section className="tile" aria-labelledby="pf-notif">

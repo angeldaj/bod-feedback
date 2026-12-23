@@ -44,29 +44,32 @@ async function fillPasswords(page, password = "nueva-clave-123", confirmation = 
   await page.getByLabel("Confirmar contraseña", { exact: true }).fill(confirmation);
 }
 
-test("solicitud valida correo y acepta 202 vacío sin revelar cuentas", async t => {
+test("recuperación simple valida datos y cambia contraseña con los últimos 4 dígitos de la cédula", async t => {
   const page = await openPage(t, "/login");
   const bodies = [];
-  await page.route(`${api}/request`, async route => {
+  await page.route(`${api}/simple`, async route => {
     bodies.push(route.request().postDataJSON());
-    await route.fulfill({ status: 202, body: "" });
+    await route.fulfill({ status: 204 });
   });
   await page.getByRole("button", { name: "¿La olvidaste?" }).click();
-  await page.getByRole("button", { name: "Enviar enlace", exact: true }).click();
-  await page.getByText("Escribe un correo válido.", { exact: true }).waitFor();
+  await page.getByRole("button", { name: "Cambiar contraseña", exact: true }).click();
+  await page.getByText("Escribe tu usuario, correo o teléfono.", { exact: true }).waitFor();
   assert.equal(bodies.length, 0);
-  await page.getByLabel("Correo de tu cuenta").fill("ana@example.com");
-  await page.getByRole("button", { name: "Enviar enlace", exact: true }).click();
-  await page.getByText(/tiene una cuenta,/).waitFor();
-  assert.deepEqual(bodies, [{ email: "ana@example.com" }]);
+  await page.getByLabel("Usuario, correo o teléfono").fill("ana.prueba");
+  await page.getByLabel("Últimos 4 dígitos de tu cédula").fill("2551");
+  await page.getByLabel("Nueva contraseña", { exact: true }).fill("nueva6");
+  await page.getByLabel("Confirmar contraseña", { exact: true }).fill("nueva6");
+  await page.getByRole("button", { name: "Cambiar contraseña", exact: true }).click();
+  await page.getByRole("status").filter({ hasText: "Tu contraseña se actualizó" }).waitFor();
+  assert.deepEqual(bodies, [{ identifier: "ana.prueba", cedulaLast4: "2551", password: "nueva6" }]);
 });
 
-test("enlace incompleto permite solicitar otro", async t => {
+test("enlace incompleto permite ir a recuperación simple", async t => {
   const page = await openPage(t, "/reset-password");
   await page.getByRole("alert").filter({ hasText: "incompleto" }).waitFor();
   assert.equal(await page.getByRole("button", { name: "Guardar nueva contraseña" }).count(), 0);
   await page.getByRole("link", { name: "Solicitar otro enlace" }).click();
-  await page.getByLabel("Correo de tu cuenta").waitFor();
+  await page.getByLabel("Últimos 4 dígitos de tu cédula").waitFor();
 });
 
 test("confirmación valida claves y envía token y contraseña una sola vez", async t => {
@@ -79,7 +82,7 @@ test("confirmación valida claves y envía token y contraseña una sola vez", as
   });
   await fillPasswords(page, "corta");
   await page.getByRole("button", { name: "Guardar nueva contraseña" }).click();
-  await page.getByText("Usa entre 8 y 72 caracteres.", { exact: true }).waitFor();
+  await page.getByText("Usa entre 6 y 72 caracteres.", { exact: true }).waitFor();
   await fillPasswords(page, "nueva-clave-123", "otra-clave");
   await page.getByRole("button", { name: "Guardar nueva contraseña" }).click();
   await page.getByText("Las contraseñas no coinciden.", { exact: true }).waitFor();
@@ -102,7 +105,7 @@ test("token vencido muestra recuperación y no permite reenviar la clave", async
   await page.getByRole("button", { name: "Guardar nueva contraseña" }).click();
   await page.getByRole("alert").filter({ hasText: "expiró" }).waitFor();
   await page.getByRole("link", { name: "Solicitar otro enlace" }).click();
-  await page.getByLabel("Correo de tu cuenta").waitFor();
+  await page.getByLabel("Últimos 4 dígitos de tu cédula").waitFor();
 });
 
 test("fallos temporales permiten reintentar sin perder la contraseña", async t => {
@@ -144,7 +147,7 @@ test("cambio obligatorio tras 403 PASSWORD_CHANGE_REQUIRED valida, guarda y vuel
 
   await fillPasswords(page, "corta");
   await page.getByRole("button", { name: "Guardar nueva contraseña" }).click();
-  await page.getByRole("alert").filter({ hasText: "al menos 8 caracteres" }).waitFor();
+  await page.getByRole("alert").filter({ hasText: "al menos 6 caracteres" }).waitFor();
 
   await fillPasswords(page, "nueva-clave-123", "otra-clave");
   await page.getByRole("button", { name: "Guardar nueva contraseña" }).click();

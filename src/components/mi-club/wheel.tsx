@@ -324,7 +324,7 @@ export function useWheelSpin({
 // Progreso hacia la próxima tirada: una marca por compra (●●○).
 // ---------------------------------------------------------------------------
 
-export function SpinProgress({ current, required }: { current: number; required: number }) {
+export function SpinProgress({ current, required, compact = false }: { current: number; required: number; compact?: boolean }) {
   const left = Math.max(0, required - current);
   const label = `${current} de ${required} ${required === 1 ? "compra" : "compras"} para tu próxima tirada`;
   return (
@@ -340,8 +340,8 @@ export function SpinProgress({ current, required }: { current: number; required:
           <span style={{ width: `${(current / required) * 100}%` }} />
         </span>
       )}
-      <small aria-hidden="true">
-        {left === 1 ? "Te falta 1 compra" : `Te faltan ${left} compras`} para la próxima
+      <small aria-hidden={compact ? undefined : true}>
+        {left === 1 ? "Te falta 1 compra mayor a $3" : `Te faltan ${left} compras mayores a $3`}{!compact && " para la próxima"}
       </small>
     </div>
   );

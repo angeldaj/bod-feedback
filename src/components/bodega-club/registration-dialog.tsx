@@ -27,6 +27,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { isCedula } from "@/components/auth/login-experience";
+import { nationalDigits, toPhoneE164 } from "@/lib/phone-ve";
 import { useMember } from "@/lib/member-session";
 import {
   submitClubRegistration,
@@ -35,7 +36,7 @@ import {
 
 type FieldErrors = Partial<
   Record<
-    "name" | "cedula" | "username" | "password" | "confirmPassword",
+    "name" | "cedula" | "whatsapp" | "username" | "password" | "confirmPassword",
     string
   >
 >;
@@ -45,6 +46,7 @@ const EMPTY_FORM: FormState = {
   nationality: "V",
   cedula: "",
   username: "",
+  whatsapp: "",
   password: "",
   confirmPassword: "",
 };
@@ -60,9 +62,9 @@ function validateCedula(nationality: "V" | "E", cedula: string) {
     : "Escribe tu cédula: solo números, 6 a 9 dígitos.";
 }
 function validatePassword(value: string) {
-  return value.length >= 8 && new TextEncoder().encode(value).length <= 72
+  return value.length >= 6 && new TextEncoder().encode(value).length <= 72
     ? ""
-    : "Usa al menos 8 caracteres y un máximo de 72 bytes.";
+    : "Usa al menos 6 caracteres y un máximo de 72 bytes.";
 }
 function validateUsername(value: string) {
   return /^[a-zA-Z0-9._-]{3,40}$/.test(value.trim())
@@ -131,6 +133,7 @@ export function RegistrationDialog({
       ["name", validateName(form.name)],
       ["cedula", validateCedula(form.nationality, form.cedula)],
       ["username", validateUsername(form.username)],
+      ["whatsapp", toPhoneE164(form.whatsapp) ? "" : "Escribe los 10 dígitos de tu teléfono, sin el 0 inicial."],
       ["password", validatePassword(form.password)],
       [
         "confirmPassword",
@@ -163,6 +166,7 @@ export function RegistrationDialog({
         nationality: form.nationality,
         cedula: form.cedula.trim(),
         username: form.username.trim(),
+        whatsapp: form.whatsapp,
         password: form.password,
         referralCode,
       });
@@ -245,7 +249,7 @@ export function RegistrationDialog({
                 Únete gratis.
               </DialogTitle>
               <DialogDescription className="max-w-[44ch] text-base leading-relaxed text-body">
-                Regístrate con tu nombre, cédula, usuario y contraseña. Los demás
+                Regístrate con tu nombre, cédula, teléfono, usuario y contraseña. Los demás
                 datos puedes completarlos después en tu perfil.
               </DialogDescription>
             </DialogHeader>
@@ -353,6 +357,30 @@ export function RegistrationDialog({
                 </div>
               </div>
               <div className="grid gap-2">
+                <label htmlFor="club-phone" className="club-field-label">Teléfono</label>
+                <div className="relative">
+                  <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-0 z-10 flex items-center px-4 font-semibold text-cream">+58</span>
+                  <Input
+                    id="club-phone"
+                    name="whatsapp"
+                    type="tel"
+                    inputMode="numeric"
+                    autoComplete="tel-national"
+                    value={form.whatsapp}
+                    onChange={(event) => updateField("whatsapp", nationalDigits(event.target.value))}
+                    onBlur={() => setErrors((current) => ({ ...current, whatsapp: toPhoneE164(form.whatsapp) ? undefined : "Escribe los 10 dígitos de tu teléfono, sin el 0 inicial." }))}
+                    required
+                    aria-invalid={Boolean(errors.whatsapp)}
+                    aria-describedby={`club-phone-help${errors.whatsapp ? " club-phone-error" : ""}`}
+                    className="club-form-control rounded-[12px] pl-[68px] placeholder:text-body"
+                    placeholder="4121234567"
+                    disabled={status === "submitting"}
+                  />
+                </div>
+                <p id="club-phone-help" className="text-sm text-body">Venezuela (+58). Escribe 10 dígitos, sin el 0 inicial.</p>
+                <FieldError id="club-phone-error">{errors.whatsapp}</FieldError>
+              </div>
+              <div className="grid gap-2">
                 <label htmlFor="club-username" className="club-field-label">
                   Usuario
                 </label>
@@ -410,7 +438,7 @@ export function RegistrationDialog({
                         : "club-password-help"
                     }
                     className="club-form-control rounded-[12px] placeholder:text-body pr-10"
-                    placeholder="Al menos 8 caracteres"
+                    placeholder="Al menos 6 caracteres"
                     disabled={status === "submitting"}
                   />
                   <button
@@ -429,7 +457,7 @@ export function RegistrationDialog({
                   </button>
                 </div>
                 <p id="club-password-help" className="text-sm text-muted-ink">
-                  Usa al menos 8 caracteres para entrar a Mi Club.
+                  Usa al menos 6 caracteres para entrar a Mi Club.
                 </p>
                 <FieldError id="club-password-error">
                   {errors.password}

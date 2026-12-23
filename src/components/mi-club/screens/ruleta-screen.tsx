@@ -30,7 +30,7 @@ function buzz(pattern: number | number[]) {
 
 const spinsLabel = (n: number) => (n === 1 ? "1 tirada" : `${n} tiradas`);
 
-export function RuletaScreen() { return <><LaunchMemberCard /><ClubRuletaScreen /></>; }
+export function RuletaScreen() { return <><ClubRuletaScreen /><LaunchMemberCard compact /></>; }
 
 function ClubRuletaScreen() {
   const { spins, spinsLoaded, href } = useClub();
@@ -218,23 +218,18 @@ function RuletaStage({ spins, wheel }: { spins: SpinState; wheel: SpinWheel }) {
     <div className="view view-ruleta">
       <div className="v-head">
         <h1>Ruleta</h1>
-        <p>
-          {available > 0
-            ? `Tienes ${spinsLabel(available)}. Cada tirada es un premio seguro.`
-            : `Cada ${spins.progress.required} compras ganas una tirada.`}
-        </p>
+        {available > 0 && <p>Tienes {spinsLabel(available)}. Cada tirada es un premio seguro.</p>}
       </div>
 
       <div className="ruleta-earn">
         <section className="ruleta-progress" aria-labelledby="ru-progress-title">
           <h2 id="ru-progress-title">Cada {spins.progress.required} {spins.progress.required === 1 ? "compra" : "compras"}, una tirada gratis</h2>
-          <p>Llevas <strong>{spins.progress.current} de {spins.progress.required} compras</strong> para tu próxima tirada.</p>
-          <SpinProgress current={spins.progress.current} required={spins.progress.required} />
+          <SpinProgress current={spins.progress.current} required={spins.progress.required} compact />
         </section>
         {(canBuy || retryPurchase || purchaseMessage) && (
           <section className="ruleta-buy" aria-labelledby="ru-buy-title" aria-busy={buying}>
-            <h2 id="ru-buy-title">Compra tiradas con tus puntos</h2>
-            {canBuy && <p className="ruleta-price"><strong>1 tirada = {fmtPts(price)} puntos</strong><span>Tu saldo: {fmtPts(card?.balance ?? 0)} puntos disponibles.</span></p>}
+            <h2 id="ru-buy-title">Tiradas con puntos</h2>
+            {canBuy && <p className="ruleta-price">Tu saldo: {fmtPts(card?.balance ?? 0)} pts</p>}
             {purchaseMessage && <p role="status">{purchaseMessage}</p>}
             {(canBuy || retryPurchase) && (confirmBuy || retryPurchase ? (
               <div className="ruleta-buy-actions">
@@ -247,7 +242,7 @@ function RuletaStage({ spins, wheel }: { spins: SpinState; wheel: SpinWheel }) {
             ) : (
               <>
                 <button type="button" className="btn ruleta-buy-btn" disabled={buying || spinning || (card?.balance ?? 0) < price} onClick={() => setConfirmBuy(true)}>
-                  Comprar 1 tirada · {fmtPts(price)} pts
+                  <span className="ruleta-buy-label-full">Comprar 1 tirada</span><span className="ruleta-buy-label-short" aria-hidden="true">Comprar</span><span> · {fmtPts(price)} pts</span>
                 </button>
                 {(card?.balance ?? 0) < price && <p className="muted-sm">Te faltan {fmtPts(price - (card?.balance ?? 0))} puntos disponibles.</p>}
               </>

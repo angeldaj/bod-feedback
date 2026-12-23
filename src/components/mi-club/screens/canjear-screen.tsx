@@ -128,10 +128,11 @@ export function CanjearScreen() {
       </div>
 
       <div className="bal-sticky">
-        <span className="bal" aria-live="polite">
+        <span className="redeem-balance" role="status" aria-live="polite" aria-atomic="true">
           <Wallet aria-hidden="true" />
-          <span>
-            Tienes <span className="tab-nums">{fmtPts(balance)}</span> pts
+          <span className="redeem-balance-copy">
+            <span>Puntos disponibles</span>
+            <strong className="tab-nums">{loading ? "…" : fmtPts(balance)} <small>pts</small></strong>
           </span>
         </span>
       </div>
