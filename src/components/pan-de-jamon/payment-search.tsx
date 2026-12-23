@@ -8,8 +8,8 @@ import { cls } from "@/components/pedidos/shared";
 
 /** Cada cuánto se pregunta por el pedido. */
 const POLL_MS = 3_000;
-/** Espera máxima (decisión del usuario, spec 193): el correo suele llegar en menos de 1 min. */
-export const PAYMENT_SEARCH_MS = 120_000;
+/** Espera máxima (decisión del usuario, spec 206): el correo del banco llega casi al instante. */
+export const PAYMENT_SEARCH_MS = 30_000;
 /**
  * `in_review` se confirma en dos consultas seguidas: entre que el aviso se
  * enlaza y el sistema lo verifica pasan milisegundos, y no queremos cortar la
@@ -21,16 +21,16 @@ const MESSAGES = [
   "Buscando tu pago móvil en el sistema…",
   "Revisando los avisos del banco…",
   "Comparando la referencia y el monto…",
-  "Esto suele tardar menos de un minuto…",
+  "Esto suele tardar unos segundos…",
 ];
 
 export type PaymentSearchResult =
   | { kind: "verified"; order: PublicHamBreadOrder }
-  | { kind: "review" }
-  | { kind: "timeout" };
+  /** `order`: lo último que dijo el servidor; `null` si no respondió. */
+  | { kind: "review" | "timeout"; order: PublicHamBreadOrder | null };
 
 /**
- * Espera del pago (spec 193, RF-0a): consulta el pedido cada 3 s hasta 2 min
+ * Espera del pago (spec 193, RF-0a): consulta el pedido cada 3 s hasta 30 s
  * de tiempo visible. Con la pestaña oculta se detiene y el tiempo no corre.
  */
 export function PaymentSearch({ token, onDone }: { token: string; onDone: (result: PaymentSearchResult) => void }) {
@@ -48,6 +48,7 @@ export function PaymentSearch({ token, onDone }: { token: string; onDone: (resul
     let lastTick = Date.now();
     let reviews = 0;
     let inFlight = false;
+    let last: PublicHamBreadOrder | null = null;
 
     const finish = (result: PaymentSearchResult) => {
       if (finished) return;
@@ -60,9 +61,10 @@ export function PaymentSearch({ token, onDone }: { token: string; onDone: (resul
       inFlight = true;
       try {
         const order = await fetchHamBreadOrder(token);
+        last = order;
         if (order.payment === "verified") return finish({ kind: "verified", order });
         reviews = order.payment === "in_review" ? reviews + 1 : 0;
-        if (reviews >= REVIEW_CONFIRMATIONS) finish({ kind: "review" });
+        if (reviews >= REVIEW_CONFIRMATIONS) finish({ kind: "review", order });
       } catch {
         // Un fallo de red no corta la espera: se reintenta en la próxima vuelta.
       } finally {
@@ -75,7 +77,7 @@ export function PaymentSearch({ token, onDone }: { token: string; onDone: (resul
       if (document.visibilityState === "visible") visibleMs += now - lastTick;
       lastTick = now;
       setElapsed(Math.min(visibleMs, PAYMENT_SEARCH_MS));
-      if (visibleMs >= PAYMENT_SEARCH_MS) return finish({ kind: "timeout" });
+      if (visibleMs >= PAYMENT_SEARCH_MS) return finish({ kind: "timeout", order: last });
       if (document.visibilityState === "visible") void check();
     };
 

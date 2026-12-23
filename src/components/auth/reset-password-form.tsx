@@ -21,8 +21,8 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
     event.preventDefault();
     if (!token || pending.current || status === "done" || status === "invalid") return;
     const next = {
-      password: password.length < 8 || new TextEncoder().encode(password).length > 72
-        ? "Usa entre 8 y 72 caracteres."
+      password: password.length < 6 || new TextEncoder().encode(password).length > 72
+        ? "Usa entre 6 y 72 caracteres."
         : undefined,
       confirmation: confirmation !== password ? "Las contraseñas no coinciden." : undefined,
     };
@@ -83,12 +83,12 @@ export function ResetPasswordForm({ token }: { token: string | null }) {
       <div className="grid gap-2">
         <label htmlFor="reset-password" className="text-sm font-semibold text-cream">Nueva contraseña</label>
         <div className="relative">
-          <input id="reset-password" type={visible ? "text" : "password"} autoComplete="new-password" minLength={8} maxLength={72} value={password} onChange={(event) => setPassword(event.target.value)} disabled={submitting} aria-invalid={Boolean(errors.password)} aria-describedby="reset-password-help reset-password-error" className="mc-field pr-12" />
+          <input id="reset-password" type={visible ? "text" : "password"} autoComplete="new-password" minLength={6} maxLength={72} value={password} onChange={(event) => setPassword(event.target.value)} disabled={submitting} aria-invalid={Boolean(errors.password)} aria-describedby="reset-password-help reset-password-error" className="mc-field pr-12" />
           <button type="button" onClick={() => setVisible(!visible)} aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"} aria-pressed={visible} className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center rounded-full text-body">
             {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
           </button>
         </div>
-        <p id="reset-password-help" className="text-sm text-body">Entre 8 y 72 caracteres.</p>
+        <p id="reset-password-help" className="text-sm text-body">Entre 6 y 72 caracteres.</p>
         <p id="reset-password-error" role={errors.password ? "alert" : undefined} className="club-field-error text-sm">{errors.password}</p>
       </div>
       <div className="grid gap-2">

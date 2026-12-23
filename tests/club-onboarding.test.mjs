@@ -97,7 +97,7 @@ test("registro reducido valida contraseña y envía el código de referido autom
     1,
   );
   assert.equal(await page.getByLabel("Apellido", { exact: true }).count(), 0);
-  assert.equal(await page.getByLabel("WhatsApp", { exact: true }).count(), 0);
+  assert.equal(await page.getByLabel("Teléfono", { exact: true }).count(), 1);
   assert.equal(await page.getByLabel("Cumpleaños, opcional").count(), 0);
   assert.equal(await page.getByLabel("Correo").count(), 0);
   assert.equal(await page.getByLabel("Usuario").count(), 1);
@@ -108,12 +108,19 @@ test("registro reducido valida contraseña y envía el código de referido autom
     .fill("  Ana Pérez  ");
   await page.getByLabel("Cédula").fill("12345678");
   await page.getByLabel("Usuario").fill("ana.prueba");
+  await page.getByLabel("Teléfono", { exact: true }).fill("+58 412 123 4567");
+  assert.equal(await page.getByLabel("Teléfono", { exact: true }).inputValue(), "4121234567");
   await page.getByLabel("Contraseña", { exact: true }).fill("secreto123");
   await page.getByLabel("Confirmar contraseña").fill("otra-clave");
   await page.getByRole("button", { name: "Crear mi membresía" }).click();
   await page.getByText("Las contraseñas no coinciden.").waitFor();
   assert.equal(registrationBody, undefined);
   await page.getByLabel("Confirmar contraseña").fill("secreto123");
+  await page.getByLabel("Teléfono", { exact: true }).fill("412123");
+  await page.getByRole("button", { name: "Crear mi membresía" }).click();
+  await page.getByText("Escribe los 10 dígitos de tu teléfono, sin el 0 inicial.").waitFor();
+  assert.equal(registrationBody, undefined);
+  await page.getByLabel("Teléfono", { exact: true }).fill("04121234567");
   await page.getByRole("button", { name: "Crear mi membresía" }).click();
   await page.getByText("Registro completado").waitFor();
 
@@ -123,12 +130,13 @@ test("registro reducido valida contraseña y envía el código de referido autom
     ci: 12345678,
     password: "secreto123",
     username: "ana.prueba",
+    whatsapp: "+584121234567",
     referralCode: "ABCDEF123456",
   });
   await page.close();
 });
 
-test("el registro exige el nombre sin pedir teléfono ni cumpleaños", async () => {
+test("el registro exige el nombre y teléfono sin pedir cumpleaños", async () => {
   const page = await browser.newPage();
   let requests = 0;
   await page.route("**/api/loyalty/register", (route) => {
@@ -148,7 +156,7 @@ test("el registro exige el nombre sin pedir teléfono ni cumpleaños", async () 
       .getAttribute("aria-invalid"),
     "true",
   );
-  assert.equal(await page.getByLabel("WhatsApp", { exact: true }).count(), 0);
+  assert.equal(await page.getByLabel("Teléfono", { exact: true }).count(), 1);
   assert.equal(requests, 0);
   await page.close();
 });

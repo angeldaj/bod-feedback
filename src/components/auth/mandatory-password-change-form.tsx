@@ -24,8 +24,8 @@ export function MandatoryPasswordChangeForm({ onComplete, onCancel }: { onComple
       setError("El acceso de recuperación venció. Vuelve a iniciar sesión o solicita otro restablecimiento en La Bodega.");
       return;
     }
-    if (password.length < 8 || new TextEncoder().encode(password).length > 72) {
-      setError("Usa al menos 8 caracteres y un máximo de 72 bytes.");
+    if (password.length < 6 || new TextEncoder().encode(password).length > 72) {
+      setError("Usa al menos 6 caracteres y un máximo de 72 bytes.");
       inputRef.current?.focus();
       return;
     }
@@ -50,12 +50,12 @@ export function MandatoryPasswordChangeForm({ onComplete, onCancel }: { onComple
       <div className="grid gap-2">
         <label htmlFor="mandatory-password" className="text-sm font-semibold text-cream">Nueva contraseña</label>
         <div className="relative">
-          <input ref={inputRef} id="mandatory-password" autoComplete="new-password" type={visible ? "text" : "password"} value={password} onChange={event => setPassword(event.target.value)} disabled={busy || expired} minLength={8} maxLength={72} className="mc-field pr-12" aria-invalid={Boolean(error)} aria-describedby={error ? "mandatory-password-hint mandatory-error" : "mandatory-password-hint"} />
+          <input ref={inputRef} id="mandatory-password" autoComplete="new-password" type={visible ? "text" : "password"} value={password} onChange={event => setPassword(event.target.value)} disabled={busy || expired} minLength={6} maxLength={72} className="mc-field pr-12" aria-invalid={Boolean(error)} aria-describedby={error ? "mandatory-password-hint mandatory-error" : "mandatory-password-hint"} />
           <button type="button" aria-label={visible ? "Ocultar contraseña" : "Mostrar contraseña"} aria-pressed={visible} onClick={() => setVisible(!visible)} className="absolute right-2 top-1/2 flex size-8 -translate-y-1/2 items-center justify-center text-body">
             {visible ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
           </button>
         </div>
-        <p id="mandatory-password-hint" className="text-sm text-body">Al menos 8 caracteres. Usa una clave distinta a la de recuperación.</p>
+        <p id="mandatory-password-hint" className="text-sm text-body">Al menos 6 caracteres. Usa una clave distinta a la de recuperación.</p>
       </div>
       <div className="grid gap-2">
         <label htmlFor="mandatory-confirmation" className="text-sm font-semibold text-cream">Confirmar contraseña</label>

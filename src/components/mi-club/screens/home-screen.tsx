@@ -172,6 +172,19 @@ export function HomeScreen() {
           <ChevronRight size={18} aria-hidden="true" />
         </Link>
         <TierProgress card={card} />
+        <Link href={`${href("perfil")}#invita-y-gana`} className="tile invite-teaser">
+          <span className="it-ic" aria-hidden="true">
+            <Gift />
+          </span>
+          <span className="it-body">
+            <span className="it-top">
+              <b>Invita y gana</b>
+              <span className="it-badge">+30 pts</span>
+            </span>
+            <small>Comparte tu enlace y suma puntos por cada amigo.</small>
+          </span>
+          <ChevronRight className="it-chev" size={18} aria-hidden="true" />
+        </Link>
         <SpinTile />
         <BodingoTile />
         <PalabraTile />

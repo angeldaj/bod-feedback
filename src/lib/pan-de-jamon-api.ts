@@ -106,6 +106,8 @@ export type PublicHamBreadOrder = {
   scheduledHour: number | null;
   items: { name: string; quantity: number }[];
   payment: HamBreadPaymentState;
+  /** Todavía puede corregir los datos de su pago, una vez. Falta si el servidor es anterior a la spec 206. */
+  canCorrectPayment?: boolean;
   /** En delivery, `ready` = pagado. */
   status: "awaiting_payment" | "ready" | "picked_up" | "cancelled" | "expired";
   /** Solo retiro con el pago verificado y sin retirar. */
@@ -145,6 +147,18 @@ export function reportHamBreadPayment(
   input: { paymentReference: string; payerBank: string; payerPhone?: string },
 ): Promise<PublicHamBreadOrder> {
   return request<PublicHamBreadOrder>(`/storefront/ham-bread/orders/${encodeURIComponent(token)}/payment`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+}
+
+/** Corrige una vez los datos del pago (spec 206). Con `PAYMENT_NOT_CORRECTABLE` ya no se puede. */
+export function correctHamBreadPayment(
+  token: string,
+  input: { paymentReference: string; payerBank: string; payerPhone?: string },
+): Promise<PublicHamBreadOrder> {
+  return request<PublicHamBreadOrder>(`/storefront/ham-bread/orders/${encodeURIComponent(token)}/payment/correction`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
