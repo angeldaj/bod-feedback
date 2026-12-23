@@ -14,15 +14,19 @@ import { useReducedMotion } from "motion/react";
 import {
   CalendarClock,
   Check,
-  ChevronDown,
+  CheckCircle2,
   ChevronRight,
+  CircleHelp,
+  Clock3,
   Flame,
   FlaskConical,
   Info,
   Moon,
+  Sparkles,
   Sun,
   Ticket,
   TriangleAlert,
+  Trophy,
   Wallet,
 } from "lucide-react";
 import { ClubApiError } from "@/lib/club-api";
@@ -643,6 +647,7 @@ export function BodingoScreen() {
   const [fresh, setFresh] = useState<number | null>(null);
   const [fontClass, setFontClass] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
+  const helpRef = useRef<HTMLDialogElement>(null);
 
   useEffect(() => {
     ensureBodingoTextures();
@@ -813,6 +818,14 @@ export function BodingoScreen() {
             <span className="bdg-count">
               Bola <b className="num">{shownCount}</b> de 75
             </span>
+            <button
+              type="button"
+              className="bdg-how-trigger"
+              onClick={() => helpRef.current?.showModal()}
+            >
+              <CircleHelp aria-hidden="true" />
+              <span>¿Cómo jugar?</span>
+            </button>
             <ThemeToggle light={light} onToggle={toggleTheme} />
           </div>
           <div className="bdg-live">
@@ -868,7 +881,17 @@ export function BodingoScreen() {
         <>
           <div className="bdg-hero-wrap">
             <Hero edition={edition} />
-            <ThemeToggle light={light} onToggle={toggleTheme} />
+            <div className="bdg-hero-actions">
+              <button
+                type="button"
+                className="bdg-how-trigger"
+                onClick={() => helpRef.current?.showModal()}
+              >
+                <CircleHelp aria-hidden="true" />
+                <span>¿Cómo jugar?</span>
+              </button>
+              <ThemeToggle light={light} onToggle={toggleTheme} />
+            </div>
           </div>
           <div className="bdg-cols">
             <div className="bdg-col-main">
@@ -924,33 +947,19 @@ export function BodingoScreen() {
                   </p>
                 </div>
               ) : null}
-              <details className="bdg-rules">
-                <summary>
-                  Cómo se juega <ChevronDown aria-hidden="true" />
-                </summary>
-                <ol>
-                  <li>
-                    Compra hasta {edition.maxCardsPerMember} cartones con tus
-                    puntos antes de la hora de inicio.
-                  </li>
-                  <li>
-                    A esa hora cierra la venta y 45 segundos después sale la
-                    primera bola. Sale una cada {edition.ballIntervalSeconds}{" "}
-                    segundos.
-                  </li>
-                  <li>
-                    Tus cartones se marcan solos. No tienes que estar pendiente.
-                  </li>
-                  <li>
-                    Gana el primer cartón lleno. Si varios se llenan con la
-                    misma bola, todos ganan el premio completo.
-                  </li>
-                  <li>
-                    Si no llegamos a {edition.minPlayers} jugadores, se cancela
-                    y te devolvemos los puntos.
-                  </li>
-                </ol>
-              </details>
+              <section className="bdg-howto" aria-labelledby="bdg-howto-title">
+                <div className="bdg-howto-head">
+                  <span className="bdg-howto-badge">
+                    <Sparkles aria-hidden="true" /> 4 pasos fáciles
+                  </span>
+                  <h2 id="bdg-howto-title">¿Cómo se juega Bodingo?</h2>
+                  <p>
+                    Un bingo en vivo de la casa. Compras tu cartón con puntos y
+                    todo se marca automático.
+                  </p>
+                </div>
+                <BodingoSteps edition={edition} />
+              </section>
             </div>
             {deck}
           </div>
@@ -974,7 +983,89 @@ export function BodingoScreen() {
           walletHref={href("wallet")}
         />
       ) : null}
+
+      <dialog
+        ref={helpRef}
+        className={`bdg-how-dialog${light ? " bdg-light" : ""}`}
+        aria-labelledby="bdg-how-dialog-title"
+        onClick={(e) =>
+          e.target === helpRef.current && helpRef.current?.close()
+        }
+      >
+        <div className="bdg-howto-head">
+          <span className="bdg-howto-badge">
+            <Sparkles aria-hidden="true" /> Guía rápida
+          </span>
+          <h2 id="bdg-how-dialog-title">¿Cómo se juega Bodingo?</h2>
+          <p>
+            Participa con tus puntos, mira salir las bolas en vivo y gana sin
+            tener que marcar nada a mano.
+          </p>
+        </div>
+        <BodingoSteps edition={edition} />
+        <button
+          type="button"
+          className="bdg-btn gold"
+          onClick={() => helpRef.current?.close()}
+        >
+          ¡Entendido!
+        </button>
+      </dialog>
     </div>
+  );
+}
+
+function BodingoSteps({ edition }: { edition: BodingoEdition }) {
+  const steps = [
+    {
+      num: "01",
+      Icon: Ticket,
+      title: "Compra tu cartón",
+      text: `Puedes llevar hasta ${edition.maxCardsPerMember} cartones con tus puntos antes del inicio.`,
+    },
+    {
+      num: "02",
+      Icon: Clock3,
+      title: "Salen las bolas en vivo",
+      text: `45 s después de cerrar la venta sale una bola cada ${edition.ballIntervalSeconds} s desde la tómbola.`,
+    },
+    {
+      num: "03",
+      Icon: CheckCircle2,
+      title: "Se marca solo",
+      text: "Tus cartones se sellan automáticamente en pantalla. Solo relájate y disfrútalo.",
+    },
+    {
+      num: "04",
+      Icon: Trophy,
+      title: "¡Cartón lleno gana!",
+      text: "El primer cartón lleno se lleva el premio a su Wallet. Si empatan, ¡todos ganan!",
+    },
+  ];
+  return (
+    <>
+      <ol className="bdg-steps">
+        {steps.map(({ num, Icon, title, text }) => (
+          <li key={num} className="bdg-step">
+            <div className="bdg-step-top">
+              <span className="bdg-step-ic" aria-hidden="true">
+                <Icon />
+              </span>
+              <span className="bdg-step-num num">{num}</span>
+            </div>
+            <h3>{title}</h3>
+            <p>{text}</p>
+          </li>
+        ))}
+      </ol>
+      <p className="bdg-howto-foot">
+        <Info aria-hidden="true" />
+        <span>
+          Si no llegamos al mínimo de {edition.minPlayers} jugadores, la mesa se
+          cancela y te devolvemos tus puntos automáticamente.
+        </span>
+      </p>
+    </>
   );
 }
 

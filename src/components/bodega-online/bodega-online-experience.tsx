@@ -527,6 +527,29 @@ export function BodegaOnlineExperience() {
                         Elige el día, delivery o retiro en local y paga fácil con
                         pago móvil.
                       </p>
+
+                      {/* Ticket navideño incluido */}
+                      <div className={styles.panTicket}>
+                        <motion.div
+                          className={styles.panTicketThumb}
+                          animate={{ rotate: [-3, 2, -3], y: [0, -2, 0] }}
+                          transition={{
+                            duration: 4.5,
+                            repeat: Infinity,
+                            ease: "easeInOut",
+                          }}
+                        >
+                          {/* eslint-disable-next-line @next/next/no-img-element -- local static ticket visual */}
+                          <img
+                            src="/club/essential/raspadito-ticket.webp"
+                            alt="Ticket navideño raspadito de La Bodega"
+                          />
+                        </motion.div>
+                        <div className={styles.panTicketCopy}>
+                          <strong>Incluye Ticket Navideño</strong>
+                          <span>Raspa y gana premios en cada pan.</span>
+                        </div>
+                      </div>
                     </div>
 
                     <div className={styles.panFooter}>

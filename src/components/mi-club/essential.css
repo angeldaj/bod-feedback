@@ -741,7 +741,7 @@
     padding-top: 0;
   }
   .essential-root .view-ruleta .wheel-wrap {
-    width: min(100%, clamp(112px, calc(100svh - 470px - env(safe-area-inset-bottom, 0px)), 360px));
+    width: min(100%, clamp(260px, calc(100svh - 420px - env(safe-area-inset-bottom, 0px)), 410px));
     padding-top: 8px;
   }
   .essential-root .view-ruleta .spin-btn {
