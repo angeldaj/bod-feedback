@@ -10,10 +10,22 @@ import { ImageSlot, Skeleton } from "../pieces";
 
 const ALL = "Todo";
 
+function categoryFallbackPhoto(category: string): string {
+  const c = category.toLowerCase();
+  if (c.includes("postre") || c.includes("dulce") || c.includes("torta")) {
+    return "/club/essential/dessert.webp";
+  }
+  if (c.includes("bebida") || c.includes("caf") || c.includes("jugo")) {
+    return "/club/essential/coffee.webp";
+  }
+  return "/club/essential/bread.webp";
+}
+
 function RewardCard({
   reward,
   balance,
   featured,
+  priority,
   armed,
   busy,
   onPress,
@@ -21,6 +33,7 @@ function RewardCard({
   reward: ClubReward;
   balance: number;
   featured: boolean;
+  priority: boolean;
   armed: boolean;
   busy: boolean;
   onPress: (reward: ClubReward, el: HTMLButtonElement) => void;
@@ -39,7 +52,15 @@ function RewardCard({
       data-locked={!ok}
     >
       <div className="rc-media">
-        <ImageSlot tone={categoryTone(reward.category)} icon={rewardIcon(reward.name, reward.category)} caption={reward.name.toLowerCase()} src={reward.imageUrl || `/club/essential/${reward.category === "Postres" ? "dessert" : reward.category === "Bebidas" ? "coffee" : "bread"}.webp`} />
+        <ImageSlot
+          tone={categoryTone(reward.category)}
+          icon={rewardIcon(reward.name, reward.category)}
+          caption={reward.name.toLowerCase()}
+          src={reward.imageUrl}
+          fallbackSrc={categoryFallbackPhoto(reward.category)}
+          eager
+          priority={priority}
+        />
         <span className="rc-cost">
           {fmtPts(reward.points)}
           <small>pts</small>
@@ -112,10 +133,19 @@ export function CanjearScreen() {
     setBusyId(null);
   }
 
-  const renderGrid = (items: ClubReward[]) => (
+  const renderGrid = (items: ClubReward[], prioritizeTop = false) => (
     <div className="rc-grid">
-      {items.map((r) => (
-        <RewardCard key={r.id} reward={r} balance={balance} featured={r.id === featuredId} armed={armedId === r.id} busy={busyId === r.id} onPress={handlePress} />
+      {items.map((r, i) => (
+        <RewardCard
+          key={r.id}
+          reward={r}
+          balance={balance}
+          featured={r.id === featuredId}
+          priority={prioritizeTop && i < 4}
+          armed={armedId === r.id}
+          busy={busyId === r.id}
+          onPress={handlePress}
+        />
       ))}
     </div>
   );
@@ -162,7 +192,7 @@ export function CanjearScreen() {
                   {canSorted.length} {canSorted.length === 1 ? "opción" : "opciones"}
                 </span>
               </div>
-              {renderGrid(canSorted)}
+              {renderGrid(canSorted, true)}
             </section>
           ) : null}
           {later.length ? (
