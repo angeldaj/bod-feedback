@@ -511,7 +511,7 @@ export function BodegaOnlineExperience() {
                     <div className={styles.panTop}>
                       <span className={styles.panBadge}>
                         <span className={styles.panBadgeDot} aria-hidden="true" />
-                        01 · Recién horneado · Encargos hoy
+                        01 · Pedidos de Pan de Jamón · Encargos hoy
                       </span>
                       <span className={styles.panTopArrow} aria-hidden="true">
                         <ArrowUpRight size={20} />
@@ -520,12 +520,12 @@ export function BodegaOnlineExperience() {
 
                     <div className={styles.panBody}>
                       <h2 className={styles.panTitle}>
-                        PAN DE
-                        <em>Jamón.</em>
+                        VENTA
+                        <em>Online.</em>
                       </h2>
                       <p className={styles.panDesc}>
-                        Elige el día, delivery o retiro en local y paga fácil con
-                        pago móvil.
+                        Pedidos online de pan de jamón: elige el día, delivery o
+                        retiro en local y paga fácil con pago móvil.
                       </p>
 
                       {/* Ticket navideño incluido */}
@@ -554,7 +554,7 @@ export function BodegaOnlineExperience() {
 
                     <div className={styles.panFooter}>
                       <span className={styles.panCta}>
-                        <span>Pedir mi pan de jamón</span>
+                        <span>Pedir pan de jamón</span>
                         <span className={styles.panCtaIcon} aria-hidden="true">
                           <ArrowUpRight size={17} />
                         </span>
@@ -624,7 +624,7 @@ export function BodegaOnlineExperience() {
                         <MessageCircle size={19} strokeWidth={1.65} />
                       </span>
                       <span className={styles.feedbackEyebrow}>
-                        03 · Queremos escucharte
+                        03 · Módulo de quejas
                       </span>
                       <ArrowUpRight
                         className={styles.feedbackArrow}
@@ -635,10 +635,11 @@ export function BodegaOnlineExperience() {
 
                     <div className={styles.feedbackMain}>
                       <h2 className={styles.feedbackTitle}>
-                        ¿Algo no salió bien?
+                        Quejas
                       </h2>
                       <p className={styles.feedbackDesc}>
-                        Déjanos tu queja. Te respondemos directo para resolverlo.
+                        ¿Algo no salió bien? Déjanos tu queja aquí y te
+                        atendemos directo.
                       </p>
                     </div>
                   </Link>
