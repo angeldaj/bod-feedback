@@ -48,7 +48,9 @@ import {
   type PayableOrder,
   type PlacedOrder,
 } from "./payable-order";
-import { PaymentSearch, type PaymentSearchResult } from "./payment-search";
+import { PaymentCheck } from "./payment-check";
+import type { PaymentSearchResult } from "./payment-search";
+import type { ReportedPayment } from "./reported-payment";
 import { PickupPass } from "./pickup-pass";
 import { ClubAuthSheet, type ClubPrefill } from "./club-auth-sheet";
 import { ClubChoice } from "./club-choice";
@@ -73,7 +75,7 @@ import "./navidad.css";
 /**
  * `cuando`: día, hora y modalidad, lo primero (la-bodega-api spec 196); `pago`:
  * el pedido ya está apartado y corre el plazo; `vencido`: se acabó sin pagar.
- * `buscando`: espera del pago (spec 193); `validado`: el sistema lo encontró;
+ * `buscando`: espera del pago (spec 193) y, si no aparece, revisar los datos (spec 206); `validado`: el sistema lo encontró;
  * `enviado`: no apareció a tiempo o lo revisará una persona → WhatsApp.
  */
 type Step = "cuando" | "catalogo" | "carrito" | "datos" | "pago" | "vencido" | "buscando" | "validado" | "enviado";
@@ -155,7 +157,7 @@ export function PanDeJamonExperience() {
   const [cartNotice, setCartNotice] = useState<string | null>(null);
   /** En el local no alcanza, pero por delivery sí. */
   const [offerDelivery, setOfferDelivery] = useState(false);
-  const [reference, setReference] = useState("");
+  const [payment, setPayment] = useState<ReportedPayment | null>(null);
   const [customerIdType, setCustomerIdType] = useState<"V" | "E">("V");
   const [customerIdNumber, setCustomerIdNumber] = useState("");
   const [customerIdProblem, setCustomerIdProblem] = useState<string | null>(null);
@@ -216,7 +218,7 @@ export function PanDeJamonExperience() {
           setPayable(resumed.payable);
           if (resumed.reported) {
             const verified = resumed.reported.payment === "verified";
-            setReference(resumed.placed.reference ?? "");
+            setPayment(resumed.placed.payment ?? null);
             setVerifiedOrder(verified ? resumed.reported : null);
             clearCart();
             setStep(verified ? "validado" : "buscando");
@@ -427,8 +429,8 @@ export function PanDeJamonExperience() {
     }
   };
 
-  const paymentReported = (reported: PublicHamBreadOrder, paidReference: string) => {
-    setReference(paidReference);
+  const paymentReported = (reported: PublicHamBreadOrder, paid: ReportedPayment | null) => {
+    setPayment(paid);
     clearPending();
     cart.clear();
     if (reported.payment === "verified") {
@@ -437,7 +439,8 @@ export function PanDeJamonExperience() {
     } else go("buscando");
   };
 
-  const finishSearch = (result: PaymentSearchResult) => {
+  const finishSearch = (result: PaymentSearchResult, paid: ReportedPayment | null) => {
+    setPayment(paid);
     if (result.kind === "verified") {
       setVerifiedOrder(result.order);
       go("validado");
@@ -448,7 +451,7 @@ export function PanDeJamonExperience() {
   };
 
   const startOver = () => {
-    setReference("");
+    setPayment(null);
     setPlaced(null);
     setPayable(null);
     setVerifiedOrder(null);
@@ -458,7 +461,7 @@ export function PanDeJamonExperience() {
     openWhen(cart.count > 0 ? "carrito" : "catalogo");
   };
 
-  const whatsappHref = placed ? whatsappUrl(placed.whatsapp, buildWhatsappMessage({ ...placed.summary, reference })) : "#";
+  const whatsappHref = placed ? whatsappUrl(placed.whatsapp, buildWhatsappMessage({ ...placed.summary, reference: payment?.reference ?? "" })) : "#";
   const deliveryDate = placed?.summary.deliveryDate ?? "";
 
   // Cerrada la temporada, el pedido ya enviado se sigue mostrando.
@@ -650,7 +653,7 @@ export function PanDeJamonExperience() {
                   </Button>
                 </OrderGone>
               )}
-              {step === "buscando" && placed && <PaymentSearch token={placed.token} onDone={finishSearch} />}
+              {step === "buscando" && placed && <PaymentCheck token={placed.token} payment={payment} onDone={finishSearch} />}
               {step === "validado" && placed && verifiedOrder && (
                 <div className="flex flex-col items-center gap-5 pt-16 text-center">
                   <motion.span

@@ -4,6 +4,7 @@ import type { HamBreadCreatedOrder, PublicHamBreadOrder } from "@/lib/pan-de-jam
 import type { PaymentAccount } from "@/lib/pedidos-api";
 import type { OrderSummary } from "@/components/pedidos/format";
 import { clockOffset } from "./countdown";
+import type { ReportedPayment } from "./reported-payment";
 import { formatDeliverySlot } from "./when";
 
 export type PayableOrder = {
@@ -75,8 +76,8 @@ export type PlacedOrder = {
   summary: Omit<OrderSummary, "reference">;
   /** WhatsApp del local, solo dígitos. */
   whatsapp: string;
-  /** La que se mandó a registrar; la respuesta pudo perderse. */
-  reference?: string;
+  /** Lo que se mandó a registrar; la respuesta pudo perderse. */
+  payment?: ReportedPayment;
 };
 
 export function savePending(order: PlacedOrder) {
@@ -96,9 +97,9 @@ export function readPending(): PlacedOrder | null {
   }
 }
 
-export function rememberReference(token: string, reference: string) {
+export function rememberPayment(token: string, payment: ReportedPayment) {
   const pending = readPending();
-  if (pending?.token === token) savePending({ ...pending, reference });
+  if (pending?.token === token) savePending({ ...pending, payment });
 }
 
 export function clearPending() {
