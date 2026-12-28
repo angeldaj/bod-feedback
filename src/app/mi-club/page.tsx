@@ -2,9 +2,9 @@ import type { Metadata } from "next";
 import { EssentialHome as HomeScreen } from "@/components/mi-club/essential";
 
 export const metadata: Metadata = {
-  title: "Mi Club | Pan de jamón y Raspadito de Navidad",
+  title: "Mi Club | Año Nuevo 2027 y Ticket Navideño",
   description:
-    "El pan de jamón de La Bodega ya está listo para tu mesa. Activa tu raspadito y consulta tu tarjeta, puntos y premios.",
+    "Recibe el 2027 con tu ticket navideño de La Bodega. Activa tus raspaditos antes del 6 de enero, consulta tus puntos y revisa tus premios.",
 };
 
 export default function MiClubHomePage() {
