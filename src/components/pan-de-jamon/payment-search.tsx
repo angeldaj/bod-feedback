@@ -3,8 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
 import { Landmark, Search, Smartphone } from "lucide-react";
-import { fetchHamBreadOrder, type PublicHamBreadOrder } from "@/lib/pan-de-jamon-api";
+import { fetchHamBreadOrder, type PaymentTarget, type PublicHamBreadOrder } from "@/lib/pan-de-jamon-api";
 import { cls } from "@/components/pedidos/shared";
+import { paymentOf } from "./reported-payment";
 
 /** Cada cuánto se pregunta por el pedido. */
 const POLL_MS = 3_000;
@@ -33,7 +34,15 @@ export type PaymentSearchResult =
  * Espera del pago (spec 193, RF-0a): consulta el pedido cada 3 s hasta 30 s
  * de tiempo visible. Con la pestaña oculta se detiene y el tiempo no corre.
  */
-export function PaymentSearch({ token, onDone }: { token: string; onDone: (result: PaymentSearchResult) => void }) {
+export function PaymentSearch({
+  token,
+  target = "order",
+  onDone,
+}: {
+  token: string;
+  target?: PaymentTarget;
+  onDone: (result: PaymentSearchResult) => void;
+}) {
   const reduce = useReducedMotion();
   const [elapsed, setElapsed] = useState(0);
   const [message, setMessage] = useState(0);
@@ -62,8 +71,9 @@ export function PaymentSearch({ token, onDone }: { token: string; onDone: (resul
       try {
         const order = await fetchHamBreadOrder(token);
         last = order;
-        if (order.payment === "verified") return finish({ kind: "verified", order });
-        reviews = order.payment === "in_review" ? reviews + 1 : 0;
+        const { state } = paymentOf(order, target);
+        if (state === "verified") return finish({ kind: "verified", order });
+        reviews = state === "in_review" ? reviews + 1 : 0;
         if (reviews >= REVIEW_CONFIRMATIONS) finish({ kind: "review", order });
       } catch {
         // Un fallo de red no corta la espera: se reintenta en la próxima vuelta.
@@ -93,7 +103,7 @@ export function PaymentSearch({ token, onDone }: { token: string; onDone: (resul
       window.clearInterval(timer);
       document.removeEventListener("visibilitychange", onVisible);
     };
-  }, [token]);
+  }, [token, target]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setMessage((m) => (m + 1) % MESSAGES.length), 4_000);

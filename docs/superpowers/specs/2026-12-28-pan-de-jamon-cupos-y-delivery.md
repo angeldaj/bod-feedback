@@ -20,7 +20,7 @@
 
 ## Cambio a delivery
 
-- La página del pedido muestra **«Quiero delivery»** si `deliveryUpgrade.eligible`. Con `?delivery=1`
+- La página del pedido muestra **«Quiero delivery»** si `deliveryUpgrade.state` es `offer`. Con `?delivery=1`
   (link o QR) abre directo en ese paso.
 - Pasos: zona con su precio, dirección y hora → monto y cuenta con cuenta regresiva de 15 minutos →
   referencia y banco → búsqueda y corrección, con los componentes del pago actual.
@@ -44,9 +44,9 @@
 - [x] Cliente de la API (la parte del cambio a delivery, en su entrega).
 - [x] Hora para hoy y horas tachadas, con pruebas de `when.ts`.
 - [x] Carrito que deja de caber y errores al confirmar.
-- [ ] Cambio a delivery: datos, pago, corrección, vencimiento y resultado.
-- [ ] Mi Club.
-- [ ] Lint, tipos, recorrido a 390 px con `pnpm sandbox` y grep de voseo.
+- [x] Cambio a delivery: datos, pago, corrección, vencimiento y resultado.
+- [x] Mi Club: muestra lo pagado y, desde el pase, se abre el pedido para pedir el cambio.
+- [x] Lint, tipos, recorrido a 390 px con `pnpm sandbox` y grep de voseo.
 
 ## Despliegue
 
