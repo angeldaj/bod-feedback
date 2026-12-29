@@ -22,6 +22,7 @@ export function CartView({
   flow = "pedido",
   maxQty = MAX_QTY,
   limits,
+  limitText = (left) => (left === 1 ? "Queda 1 para hoy." : `Quedan ${left} para hoy.`),
   notice,
   thumbnail,
 }: {
@@ -38,6 +39,8 @@ export function CartView({
   maxQty?: number;
   /** Cuántos quedan de cada producto (`productId`); lo que no esté usa `maxQty`. */
   limits?: ReadonlyMap<string, number>;
+  /** Qué decir cuando la línea pide más de los que quedan. */
+  limitText?: (left: number) => string;
   /** Aviso sobre la lista (por qué se volvió al carrito, para cuándo es). */
   notice?: ReactNode;
   /** Miniatura propia de cada línea; por defecto, la foto del producto. */
@@ -102,7 +105,7 @@ export function CartView({
                     )}
                     {exceeds(item) && (
                       <p role="alert" className={cls.error}>
-                        {limitOf(item) === 1 ? "Queda 1 para hoy." : `Quedan ${limitOf(item)} para hoy.`}{" "}
+                        {limitText(limitOf(item))}{" "}
                         <button
                           type="button"
                           onClick={() => onQuantity(item, limitOf(item))}

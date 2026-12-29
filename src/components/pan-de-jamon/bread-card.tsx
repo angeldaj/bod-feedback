@@ -15,16 +15,18 @@ import { splitBreadName, splitPrice, splitSize } from "./bread-copy";
 export function BreadCard({
   product,
   inCart,
-  forToday,
+  asap,
   onSelect,
 }: {
   product: Product;
   inCart: number;
-  /** El pedido es para hoy: se dice cuántos quedan. */
-  forToday: boolean;
+  /** Se entrega «lo antes posible»: solo hay lo ya hecho. */
+  asap: boolean;
   onSelect: () => void;
 }) {
-  const left = forToday && !product.soldOut ? product.availableToday : undefined;
+  // Sin tope no se dice cuántos quedan.
+  const left = product.soldOut ? null : (product.available ?? null);
+  const moment = asap ? (left === 1 ? "listo ahora" : "listos ahora") : "para hoy";
   const { kicker, title } = splitBreadName(product.name);
   const { text, size } = splitSize(product.description ?? "");
   const price = splitPrice(formatUsd(product.price));
@@ -65,9 +67,9 @@ export function BreadCard({
       )}
       {text && <span className="relative mt-3 line-clamp-2 text-[15px] leading-snug text-body">{text}</span>}
 
-      {left !== undefined && (
+      {left !== null && (
         <span className="relative mt-3 text-[15px] font-semibold text-[var(--navidad-peach)]">
-          {left === 1 ? "Queda 1 para hoy" : `Quedan ${left} para hoy`}
+          {left === 1 ? `Queda 1 ${moment}` : `Quedan ${left} ${moment}`}
         </span>
       )}
 
@@ -78,7 +80,7 @@ export function BreadCard({
           <span className="align-top text-[22px]">{price.cents}</span>
         </span>
         {product.soldOut ? (
-          <span className="navidad-pill navidad-pill--out inline-flex items-center px-5 py-3 text-[16px] font-bold">{forToday ? "Agotado por hoy" : "Agotado"}</span>
+          <span className="navidad-pill navidad-pill--out inline-flex items-center px-5 py-3 text-[16px] font-bold">{product.available === 0 ? (asap ? "Agotado por ahora" : "Agotado por hoy") : "Agotado"}</span>
         ) : (
           <span className="navidad-pill navidad-pill--ok inline-flex items-center gap-2 px-5 py-3 text-[16px] font-bold">
             <Plus size={18} strokeWidth={2.8} />

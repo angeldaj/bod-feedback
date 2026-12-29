@@ -96,7 +96,7 @@ export function ChristmasCatalog({
   cart,
   cartCount,
   loading,
-  forToday,
+  asap,
   summary,
   onSelect,
   onOpenCart,
@@ -105,7 +105,8 @@ export function ChristmasCatalog({
   cart: CartItem[];
   cartCount: number;
   loading: boolean;
-  forToday: boolean;
+  /** Se entrega «lo antes posible»: solo hay lo ya hecho. */
+  asap: boolean;
   /** Para cuándo es el pedido, con el botón de cambiarlo. */
   summary: ReactNode;
   onSelect: (product: Product) => void;
@@ -171,7 +172,7 @@ export function ChristmasCatalog({
                 key={product.id}
                 product={product}
                 inCart={qtyByProduct.get(product.id) ?? 0}
-                forToday={forToday}
+                asap={asap}
                 onSelect={() => onSelect(product)}
               />
             ))

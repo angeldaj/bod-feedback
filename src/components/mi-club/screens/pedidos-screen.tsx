@@ -85,7 +85,7 @@ function OrderTile({ order }: { order: MemberHamBreadOrder }) {
         <div style={{ minWidth: 0 }}>
           <small className="muted">{order.code}</small>
           <h2 style={{ margin: "4px 0 6px" }}>
-            {order.scheduledDate ? formatDeliverySlot(order.scheduledDate, order.scheduledHour) : "Pan de jamón"}
+            {order.scheduledDate ? formatDeliverySlot(order.scheduledDate, order.scheduledHour, order.asap) : "Pan de jamón"}
           </h2>
           <p className="muted-sm" style={{ display: "flex", alignItems: "center", gap: 6, margin: 0 }}>
             {order.mode === "pickup" ? <Store size={15} aria-hidden="true" /> : <Bike size={15} aria-hidden="true" />}

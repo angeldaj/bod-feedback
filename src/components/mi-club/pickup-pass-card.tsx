@@ -35,7 +35,7 @@ export function PickupPassCard({ pass }: { pass: MemberPickupPass }) {
             {pass.storeAddress && <small className="muted" style={{ display: "block" }}>{pass.storeAddress}</small>}
           </span>
         </span>
-        {pass.scheduledDate && <small className="muted" style={{ paddingLeft: 25 }}>{pass.scheduledHour === null ? "Desde el" : "Para el"} {formatDeliverySlot(pass.scheduledDate, pass.scheduledHour)}</small>}
+        {pass.scheduledDate && <small className="muted" style={{ paddingLeft: 25 }}>{pass.scheduledHour === null ? "Desde el" : "Para el"} {formatDeliverySlot(pass.scheduledDate, pass.scheduledHour, pass.asap)}</small>}
         <ul style={{ listStyle: "none", margin: "6px 0 0", padding: "0 0 0 25px" }}>
           {pass.items.map((item) => (
             <li key={item.name}>
