@@ -41,6 +41,14 @@ function fakeApi(overrides = {}) {
     rejectOrder: null,
     /** Registra el pago, pero la respuesta se pierde en el camino. */
     loseReportResponse: false,
+    /** El local lleva a domicilio lo que ya está pagado (spec 209). */
+    upgrades: false,
+    /** `false`: su hora ya pasó. */
+    keepsHour: true,
+    /** Lo que el personal dejó puesto. */
+    preset: {},
+    confirmed: [],
+    deliveryPayments: [],
     orders: new Map(),
     created: [],
     reported: [],
@@ -53,25 +61,61 @@ function fakeApi(overrides = {}) {
     const expired = !order.paid && !order.discarded && Date.now() >= order.expiresAt;
     const payable = !order.paid && !order.discarded && !expired;
     const ready = order.paid && Date.now() >= order.verifiedAt;
+    const upgrade = ready ? upgradeOf(order) : null;
+    const moved = upgrade?.state === "verified";
     return {
       code: order.code,
       firstName: "Ana",
-      mode: order.body.mode,
+      mode: moved ? "delivery" : order.body.mode,
       storeName: STORES.find((store) => store.id === order.body.storeId).name,
       storeAddress: "",
-      zoneName: null,
+      zoneName: moved ? "Centro" : null,
       scheduledDate: order.body.scheduledDate,
-      scheduledHour: order.body.scheduledHour ?? null,
+      scheduledHour: (moved && order.delivery.scheduledHour) || (order.body.scheduledHour ?? null),
       asap: order.body.asap ?? false,
       items: order.body.items.map((item) => ({ name: BREADS.find((bread) => bread.id === item.productId).name, quantity: item.quantity })),
       payment: order.paid ? (ready ? "verified" : "searching") : "unreported",
       status: order.discarded ? "cancelled" : expired ? "expired" : ready ? "ready" : "awaiting_payment",
-      qr: ready && order.body.mode === "pickup" ? { url: `${origin}/pan-de-jamon/pedido/${order.token}`, code: "K7MP-4QXD" } : null,
+      qr: ready && !moved && order.body.mode === "pickup" ? { url: `${origin}/pan-de-jamon/pedido/${order.token}`, code: "K7MP-4QXD" } : null,
       pickedUpAt: null,
       ownedByMember: false,
       paymentExpiresAt: payable ? iso(order.expiresAt) : null,
       serverTime: iso(Date.now()),
       checkout: payable ? { totalUsd: order.usd, totalBs: order.usd * 300, account: ACCOUNT } : null,
+      deliveryUpgrade: upgrade,
+    };
+  };
+
+  const upgradeOf = (order) => {
+    if (!api.upgrades) return null;
+    const { delivery } = order;
+    const base = {
+      zones: [{ id: "z1", name: "Centro", priceUsd: 2 }],
+      hours: [17, 18].map((hour) => ({ hour, status: hour === 17 ? "full" : "open" })),
+      keepsHour: api.keepsHour,
+      zoneId: null,
+      zoneName: null,
+      address: null,
+      scheduledHour: null,
+      checkout: null,
+      paymentExpiresAt: null,
+      canCorrectPayment: false,
+      ...api.preset,
+    };
+    if (delivery?.paid) {
+      const verified = Date.now() >= delivery.verifiedAt;
+      return { ...base, state: verified ? "verified" : "searching", zoneName: "Centro" };
+    }
+    if (!delivery || Date.now() >= delivery.expiresAt) return { ...base, state: "offer" };
+    return {
+      ...base,
+      state: "awaiting_payment",
+      zoneId: "z1",
+      zoneName: "Centro",
+      address: delivery.address,
+      scheduledHour: delivery.scheduledHour ?? null,
+      checkout: { totalUsd: 2, totalBs: 600, account: ACCOUNT },
+      paymentExpiresAt: iso(delivery.expiresAt),
     };
   };
 
@@ -171,7 +215,7 @@ function fakeApi(overrides = {}) {
     if (path.endsWith("/delivery-zones")) return [200, [{ id: "z1", name: "Centro", priceUsd: 2 }]];
     if (path.endsWith("/payment-info")) return [200, { account: ACCOUNT, rate: 300, whatsapp: "584120000000", rateDate: TODAY }];
     if (method === "POST" && path.endsWith("/storefront/ham-bread/orders")) return create(body);
-    const [, token, action] = path.match(/\/storefront\/ham-bread\/orders\/([^/]+)(?:\/(\w+))?$/) ?? [];
+    const [, token, action] = path.match(/\/storefront\/ham-bread\/orders\/([^/]+)(?:\/([\w/]+))?$/) ?? [];
     const order = token && api.orders.get(token);
     if (!order) {
       api.unknown.push(`${method} ${path}`);
@@ -182,6 +226,15 @@ function fakeApi(overrides = {}) {
       if (view(order).status === "expired") return [409, { code: "PAYMENT_WINDOW_EXPIRED", message: "Se acabó el tiempo." }];
       Object.assign(order, { paid: true, verifiedAt: Date.now() + 1_000 });
     }
+    if (action === "delivery") {
+      api.confirmed.push(body);
+      order.delivery = { ...body, expiresAt: Date.now() + (api.deliveryTtl ?? 15 * 60) * 1000 };
+    }
+    if (action === "delivery/payment") {
+      api.deliveryPayments.push(body);
+      Object.assign(order.delivery, { paid: true, verifiedAt: Date.now() + 1_000 });
+    }
+    if (action === "delivery/discard") order.delivery = undefined;
     if (action === "discard") {
       api.discarded.push(token);
       order.discarded = true;
@@ -791,4 +844,89 @@ test("si el pago se registró pero se perdió la respuesta, al recargar no invit
   await page.waitForFunction((key) => localStorage.getItem(key) === null, PENDING_KEY);
   await page.waitForTimeout(1_000);
   assert.equal(JSON.parse((await stored(page, CART_KEY)) ?? "[]").length, 0, "el carrito sigue lleno con el pedido ya pagado");
+});
+
+// ---------------------------------------------------------------------------
+// Retiro ya pagado que pasa a delivery (la-bodega-api spec 209).
+// ---------------------------------------------------------------------------
+
+const PAID = {
+  token: "tok1",
+  code: "PJ-000001",
+  body: { mode: "pickup", storeId: "s1", scheduledDate: TODAY, scheduledHour: 16, items: [{ productId: "p1", quantity: 1 }] },
+  usd: 20,
+  paid: true,
+  verifiedAt: 0,
+  expiresAt: 0,
+};
+const paidApi = (overrides = {}) => fakeApi({ upgrades: true, orders: new Map([["tok1", { ...PAID }]]), ...overrides });
+const ORDER_URL = `${origin}/pan-de-jamon/pedido/tok1`;
+const payingDelivery = (page) => heading(page, "Paga tu delivery").waitFor();
+
+test("«Quiero delivery»: elige zona y dirección, paga el envío y el pedido pasa a delivery", async (t) => {
+  const api = paidApi();
+  const page = await phone(t, api);
+  await page.goto(ORDER_URL);
+  await heading(page, "¡Listo para retirar, Ana!").waitFor();
+  await button(page, "Quiero delivery").click();
+  await button(page, "Continuar al pago").click();
+  await page.getByText("Elige tu zona.").waitFor();
+  assert.equal(api.confirmed.length, 0);
+  await choose(page, "zona-delivery", /Centro/);
+  await page.getByLabel("Dirección exacta").fill("Calle 5, casa 10, frente a la plaza");
+  await page.getByText("Sale a las 4 p. m., como lo pediste.").waitFor();
+  await page.getByText(/no se puede volver a retiro/).waitFor();
+  await fits(page, "datos del delivery");
+  await button(page, "Continuar al pago").click();
+  await payingDelivery(page);
+  assert.deepEqual(api.confirmed, [{ zoneId: "z1", address: "Calle 5, casa 10, frente a la plaza" }]);
+  await assertAbout(page, 15 * 60);
+  await fits(page, "pago del delivery");
+
+  // Sin pagar, el QR de retiro sigue ahí.
+  await button(page, "Ver mi QR de retiro").click();
+  await page.getByText("K7MP-4QXD").waitFor();
+  await button(page, "Continuar con el pago").click();
+  await payingDelivery(page);
+
+  await pay(page);
+  await heading(page, "Tu pedido va por delivery").waitFor();
+  assert.equal(await page.getByText("K7MP-4QXD").count(), 0);
+  assert.equal(api.deliveryPayments.length, 1);
+  assert.equal(api.reported.length, 0, "no es el pago del pan");
+});
+
+test("con ?delivery=1 abre directo, con lo que dejó el personal; si su hora pasó, elige otra", async (t) => {
+  const api = paidApi({ keepsHour: false, preset: { zoneId: "z1", address: "Av. Bolívar, edificio Sol" } });
+  const page = await phone(t, api);
+  await page.goto(`${ORDER_URL}?delivery=1`);
+  await heading(page, "Te lo llevamos").waitFor();
+  assert.equal(await page.getByLabel("Dirección exacta").inputValue(), "Av. Bolívar, edificio Sol");
+  await button(page, "Continuar al pago").click();
+  await page.getByText("Elige a qué hora te lo llevamos.").waitFor();
+  assert.equal(await hourOption(page, /5 p\. m\./).isDisabled(), true);
+  await hourOption(page, "6 p. m.").click();
+  await button(page, "Continuar al pago").click();
+  await payingDelivery(page);
+  assert.equal(api.confirmed[0].scheduledHour, 18);
+  await button(page, "Cambiar los datos del envío").click();
+  await heading(page, "Te lo llevamos").waitFor();
+});
+
+test("si vence el pago del delivery, lo dice y el pedido sigue siendo de retiro", async (t) => {
+  const api = paidApi({ deliveryTtl: 2, preset: { zoneId: "z1", address: "Av. Bolívar, edificio Sol" } });
+  const page = await phone(t, api);
+  await page.goto(`${ORDER_URL}?delivery=1`);
+  await button(page, "Continuar al pago").click();
+  await payingDelivery(page);
+  await page.getByText(/Se acabó el tiempo para pagar\. No transfieras/).waitFor();
+  await button(page, "Volver").click();
+  await page.getByText("K7MP-4QXD").waitFor();
+});
+
+test("si ya no se puede llevar, el enlace del delivery lo dice y muestra el QR", async (t) => {
+  const page = await phone(t, paidApi({ upgrades: false }));
+  await page.goto(`${ORDER_URL}?delivery=1`);
+  await page.getByText(/Ya no podemos llevarte este pedido/).waitFor();
+  await page.getByText("K7MP-4QXD").waitFor();
 });

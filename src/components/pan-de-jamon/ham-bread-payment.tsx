@@ -4,14 +4,21 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PedidosApiError } from "@/lib/pedidos-api";
-import { discardHamBreadOrder, fetchHamBreadOrder, reportHamBreadPayment, type PublicHamBreadOrder } from "@/lib/pan-de-jamon-api";
+import {
+  discardHamBreadDelivery,
+  discardHamBreadOrder,
+  fetchHamBreadOrder,
+  reportHamBreadPayment,
+  type PaymentTarget,
+  type PublicHamBreadOrder,
+} from "@/lib/pan-de-jamon-api";
 import { formatBs, formatUsd } from "@/components/pedidos/format";
 import { PaymentAccountCard } from "@/components/pedidos/payment-view";
 import { INCOMPLETE_REFERENCE, isCompleteReference, ReferenceField } from "@/components/pedidos/reference-field";
 import { cls } from "@/components/pedidos/shared";
 import { PayerFields } from "./ham-bread-fields";
-import { payableFromPublic, rememberPayment, type PayableOrder } from "./payable-order";
-import type { ReportedPayment } from "./reported-payment";
+import { payableDelivery, payableFromPublic, rememberPayment, type PayableOrder } from "./payable-order";
+import { paymentOf, type ReportedPayment } from "./reported-payment";
 import { PaymentCountdown, useRemaining } from "./payment-countdown";
 
 /** Con el tiempo en cero manda el servidor: se le pregunta hasta que responda. */
@@ -20,15 +27,18 @@ const EXPIRED_RETRY_MS = 5_000;
 /**
  * Pagar un pedido ya apartado (la-bodega-api spec 196): la cuenta, el monto
  * exacto, el tiempo que queda y la referencia. Lo usan la tienda y el enlace
- * del pedido.
+ * del pedido. Con `target="delivery"` se paga el envío de un pedido que iba a
+ * retirarse (spec 209).
  */
 export function HamBreadPayment({
   order: initial,
+  target = "order",
   onReported,
   onGone,
   onChangeOrder,
 }: {
   order: PayableOrder;
+  target?: PaymentTarget;
   /** El pago quedó registrado; `payment` es `null` si fue desde otra pestaña. */
   onReported: (order: PublicHamBreadOrder, payment: ReportedPayment | null) => void;
   /** Venció o lo cancelaron: ya no se puede pagar. */
@@ -44,6 +54,7 @@ export function HamBreadPayment({
   const [error, setError] = useState<string | null>(null);
   const remaining = useRemaining(order.expiresAt, order.offsetMs);
   const expired = remaining === 0;
+  const delivery = target === "delivery";
 
   const handlers = useRef({ onReported, onGone });
   useEffect(() => {
@@ -54,11 +65,12 @@ export function HamBreadPayment({
   const { token } = initial;
   const refresh = useCallback(async () => {
     const current = await fetchHamBreadOrder(token);
-    const payable = payableFromPublic(token, current);
+    const payable = delivery ? payableDelivery(token, current) : payableFromPublic(token, current);
     if (payable) setOrder(payable);
-    else if (current.status === "expired" || current.status === "cancelled") handlers.current.onGone(current.status);
+    else if (delivery && paymentOf(current, target).state === "unreported") handlers.current.onGone("expired");
+    else if (!delivery && (current.status === "expired" || current.status === "cancelled")) handlers.current.onGone(current.status);
     else handlers.current.onReported(current, null);
-  }, [token]);
+  }, [token, target, delivery]);
 
   useEffect(() => {
     const onVisible = () => {
@@ -88,9 +100,9 @@ export function HamBreadPayment({
     setBusy("reporting");
     setError(null);
     const payment = { reference, bank, phone };
-    rememberPayment(token, payment);
+    if (!delivery) rememberPayment(token, payment);
     try {
-      onReported(await reportHamBreadPayment(token, { paymentReference: reference, payerBank: bank, payerPhone: phone.trim() || undefined }), payment);
+      onReported(await reportHamBreadPayment(token, { paymentReference: reference, payerBank: bank, payerPhone: phone.trim() || undefined }, target), payment);
     } catch (err) {
       if (err instanceof PedidosApiError && err.code === "PAYMENT_WINDOW_EXPIRED") {
         onGone("expired");
@@ -111,11 +123,11 @@ export function HamBreadPayment({
     setBusy("discarding");
     setError(null);
     try {
-      await discardHamBreadOrder(token);
+      await (delivery ? discardHamBreadDelivery(token) : discardHamBreadOrder(token));
       onChangeOrder?.();
     } catch (err) {
       setError(
-        err instanceof PedidosApiError && err.status < 500 ? err.message : "No pudimos soltar tu pedido. Revisa tu conexión e intenta de nuevo.",
+        err instanceof PedidosApiError && err.status < 500 ? err.message : `No pudimos ${delivery ? "cambiar tu delivery" : "soltar tu pedido"}. Revisa tu conexión e intenta de nuevo.`,
       );
       if (err instanceof PedidosApiError && err.status === 409) await refresh().catch(() => undefined);
       setBusy(null);
@@ -125,8 +137,13 @@ export function HamBreadPayment({
   return (
     <div className="flex flex-col gap-6 pt-6 text-left">
       <header className="flex flex-col gap-1">
-        <span className={cls.eyebrow}>Pedido {order.code} · apartado</span>
-        <h1 className={cls.title}>Paga para confirmarlo</h1>
+        <span className={cls.eyebrow}>Pedido {order.code} · {delivery ? "delivery" : "apartado"}</span>
+        <h1 className={cls.title}>{delivery ? "Paga tu delivery" : "Paga para confirmarlo"}</h1>
+        {delivery && (
+          <p className="m-0 mt-2 text-[16px] leading-relaxed text-body">
+            El pan ya está pagado: esto es solo el envío. Una vez que lo pagues, no se puede volver a retiro.
+          </p>
+        )}
       </header>
 
       <PaymentCountdown remaining={remaining} />
@@ -152,7 +169,7 @@ export function HamBreadPayment({
             </ul>
             <p className="m-0 text-[15px] leading-snug text-muted-ink">{order.delivery}</p>
             <div className="flex items-end justify-between border-t border-hair-div pt-3">
-              <span className={cls.label}>Total</span>
+              <span className={cls.label}>{delivery ? "Envío" : "Total"}</span>
               <span className="flex flex-col items-end">
                 <span className="font-serif text-[30px] font-semibold leading-none text-gold-accent">{formatUsd(order.totalUsd)}</span>
                 <span className="mt-1 text-[18px] font-semibold text-cream">{formatBs(order.totalBs)}</span>
@@ -187,7 +204,7 @@ export function HamBreadPayment({
                 disabled={busy !== null || expired}
                 className="min-h-11 text-[16px] font-semibold text-cream underline underline-offset-4 transition-colors hover:text-gold disabled:opacity-50"
               >
-                {busy === "discarding" ? "Soltando tu pedido…" : "Cambiar mi pedido"}
+                {busy === "discarding" ? "Un momento…" : delivery ? "Cambiar los datos del envío" : "Cambiar mi pedido"}
               </button>
               <span className="text-[14px] text-label">Si ya transferiste, no lo cambies: registra tu referencia.</span>
             </div>

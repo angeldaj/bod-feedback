@@ -6,14 +6,15 @@ import { MotionConfig } from "motion/react";
 import { CheckCircle2, Clock, PackageCheck, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PedidosApiError } from "@/lib/pedidos-api";
-import { fetchHamBreadHome, fetchHamBreadOrder, type PublicHamBreadOrder } from "@/lib/pan-de-jamon-api";
+import { fetchHamBreadHome, fetchHamBreadOrder, type PaymentTarget, type PublicHamBreadOrder } from "@/lib/pan-de-jamon-api";
 import { cls } from "@/components/pedidos/shared";
+import { DeliveryUpgradeCard, DeliveryUpgradeForm } from "./delivery-upgrade";
 import { HamBreadOrderSteps } from "./ham-bread-order-steps";
 import { HamBreadPayment } from "./ham-bread-payment";
 import { OrderGone } from "./order-gone";
 import { PaymentCheck } from "./payment-check";
-import type { ReportedPayment } from "./reported-payment";
-import { finishPending, payableFromPublic } from "./payable-order";
+import { paymentOf, type ReportedPayment } from "./reported-payment";
+import { finishPending, payableDelivery, payableFromPublic } from "./payable-order";
 import { formatDeliverySlot } from "./when";
 import { PickupPass } from "./pickup-pass";
 import { SaveToClub } from "./save-to-club";
@@ -36,11 +37,15 @@ const pickedUpAt = new Intl.DateTimeFormat("es-VE", {
 /**
  * Enlace del pedido de pan de jamón (spec 193): el QR de retiro cuando el pago
  * está validado, o el estado del pedido. Es lo que el cliente muestra en caja.
+ * `startDelivery` (`?delivery=1`) abre directo el cambio a delivery (la-bodega-api spec 209).
  */
-export function HamBreadOrderTracking({ token }: { token: string }) {
+export function HamBreadOrderTracking({ token, startDelivery = false }: { token: string; startDelivery?: boolean }) {
   const [state, setState] = useState<LoadState>({ kind: "loading" });
   /** Recién pagado aquí: se busca y, si no aparece, se revisan los datos (spec 206). */
-  const [checking, setChecking] = useState<ReportedPayment | null>(null);
+  const [checking, setChecking] = useState<{ payment: ReportedPayment; target: PaymentTarget } | null>(null);
+  /** Está eligiendo o pagando que se lo lleven. */
+  const [delivering, setDelivering] = useState(startDelivery);
+  const [deliveryNotice, setDeliveryNotice] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     try {
@@ -56,9 +61,13 @@ export function HamBreadOrderTracking({ token }: { token: string }) {
     }
   }, [token]);
 
-  const waiting = state.kind === "ready" && state.order.status === "awaiting_payment";
+  const upgrade = state.kind === "ready" ? (state.order.deliveryUpgrade ?? null) : null;
+  const payingDelivery = delivering && upgrade?.state === "awaiting_payment";
+  const waiting =
+    state.kind === "ready" &&
+    (state.order.status === "awaiting_payment" || upgrade?.state === "searching" || upgrade?.state === "in_review");
   // Mientras se paga, el propio paso de pago consulta al servidor.
-  const paying = state.kind === "ready" && state.order.payment === "unreported" && waiting;
+  const paying = payingDelivery || (state.kind === "ready" && state.order.payment === "unreported" && waiting);
 
   useEffect(() => {
     void load();
@@ -111,37 +120,106 @@ export function HamBreadOrderTracking({ token }: { token: string }) {
         {state.kind === "ready" && checking && (
           <PaymentCheck
             token={token}
-            payment={checking}
+            target={checking.target}
+            payment={checking.payment}
             onDone={(result) => {
               if (result.order) setState({ kind: "ready", order: result.order });
               setChecking(null);
+              setDelivering(false);
               void load();
             }}
           />
         )}
-        {state.kind === "ready" && !checking && <OrderView
-            order={state.order}
-            token={token}
-            onOrder={(order, payment) => {
-              finishPending(token);
-              if (order.payment !== "verified") setChecking(payment);
-              setState({ kind: "ready", order });
-            }}
-            onGone={() => void load()}
-          />}
+        {state.kind === "ready" &&
+          !checking &&
+          (delivering && (upgrade?.state === "offer" || upgrade?.state === "awaiting_payment") ? (
+            <DeliveryFlow
+              order={state.order}
+              token={token}
+              notice={deliveryNotice}
+              onOrder={(order) => {
+                setDeliveryNotice(null);
+                setState({ kind: "ready", order });
+              }}
+              onReported={(order, payment) => {
+                if (payment && paymentOf(order, "delivery").state !== "verified") setChecking({ payment, target: "delivery" });
+                else setDelivering(false);
+                setState({ kind: "ready", order });
+              }}
+              onExpired={() => {
+                setDeliveryNotice("Se acabó el tiempo para pagar. No transfieras: confirma otra vez para ver el monto actual.");
+                void load();
+              }}
+              onChange={() => void load()}
+              onBack={() => setDelivering(false)}
+            />
+          ) : (
+            <OrderView
+              order={state.order}
+              token={token}
+              // Llegó con el enlace del delivery, pero ya no se puede.
+              deliveryGone={delivering && !upgrade}
+              onDelivery={() => {
+                setDeliveryNotice(null);
+                setDelivering(true);
+              }}
+              onOrder={(order, payment) => {
+                finishPending(token);
+                if (order.payment !== "verified" && payment) setChecking({ payment, target: "order" });
+                setState({ kind: "ready", order });
+              }}
+              onGone={() => void load()}
+            />
+          ))}
       </main>
     </MotionConfig>
+  );
+}
+
+/** Elegir a dónde y pagar el envío; el pedido sigue siendo de retiro hasta verificar el pago. */
+function DeliveryFlow({
+  order,
+  token,
+  notice,
+  onOrder,
+  onReported,
+  onExpired,
+  onChange,
+  onBack,
+}: {
+  order: PublicHamBreadOrder;
+  token: string;
+  notice: string | null;
+  onOrder: (order: PublicHamBreadOrder) => void;
+  onReported: (order: PublicHamBreadOrder, payment: ReportedPayment | null) => void;
+  onExpired: () => void;
+  onChange: () => void;
+  onBack: () => void;
+}) {
+  const payable = payableDelivery(token, order);
+  if (!payable) return <DeliveryUpgradeForm order={order} token={token} notice={notice} onConfirmed={onOrder} onRefresh={onChange} onBack={onBack} />;
+  return (
+    <>
+      <HamBreadPayment order={payable} target="delivery" onReported={onReported} onGone={onExpired} onChangeOrder={onChange} />
+      <button type="button" onClick={onBack} className="min-h-11 self-center text-[16px] font-semibold text-cream underline underline-offset-4">
+        Ver mi QR de retiro
+      </button>
+    </>
   );
 }
 
 function OrderView({
   order,
   token,
+  deliveryGone,
+  onDelivery,
   onOrder,
   onGone,
 }: {
   order: PublicHamBreadOrder;
   token: string;
+  deliveryGone: boolean;
+  onDelivery: () => void;
   /** El pago quedó registrado. */
   onOrder: (order: PublicHamBreadOrder, payment: ReportedPayment | null) => void;
   onGone: () => void;
@@ -165,9 +243,10 @@ function OrderView({
           <h1 className={cls.title}>¡Listo para retirar, {order.firstName}!</h1>
           <p className="m-0 max-w-[34ch] text-[16px] leading-relaxed text-body">Muestra este QR en caja. El pago ya está validado.</p>
           <PickupPass order={order} />
+          <DeliveryUpgradeCard order={order} gone={deliveryGone} onOpen={onDelivery} />
         </>
       ) : order.status === "ready" ? (
-        <StatusCard icon={<CheckCircle2 size={48} strokeWidth={1.5} />} title={`¡Pago validado, ${order.firstName}!`}>
+        <StatusCard icon={<CheckCircle2 size={48} strokeWidth={1.5} />} title={order.deliveryUpgrade?.state === "verified" ? "Tu pedido va por delivery" : `¡Pago validado, ${order.firstName}!`}>
           {order.mode === "delivery"
             ? `Tu pan de jamón llega${date ? ` el ${date}` : ""}${order.zoneName ? ` a ${order.zoneName}` : ""}.`
             : `Tu pedido está confirmado${date ? ` para el ${date}` : ""}.`}

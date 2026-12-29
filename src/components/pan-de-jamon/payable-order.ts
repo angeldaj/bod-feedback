@@ -60,6 +60,33 @@ export function payableFromPublic(token: string, order: PublicHamBreadOrder): Pa
   };
 }
 
+/** El delivery de un pedido que iba a retirarse (la-bodega-api spec 209); `null` si no se puede pagar. */
+export function payableDelivery(token: string, order: PublicHamBreadOrder): PayableOrder | null {
+  const upgrade = order.deliveryUpgrade;
+  if (upgrade?.state !== "awaiting_payment" || !upgrade.checkout || !upgrade.paymentExpiresAt) return null;
+  const newHour = upgrade.scheduledHour;
+  return {
+    token,
+    code: order.code,
+    delivery: [
+      deliveryText({
+        ...order,
+        mode: "delivery",
+        zoneName: upgrade.zoneName,
+        scheduledHour: newHour ?? order.scheduledHour,
+        asap: newHour === null && order.asap,
+      }),
+      upgrade.address,
+    ]
+      .filter(Boolean)
+      .join(" · "),
+    items: order.items,
+    ...upgrade.checkout,
+    expiresAt: upgrade.paymentExpiresAt,
+    offsetMs: clockOffset(order.serverTime, Date.now()),
+  };
+}
+
 // ---------------------------------------------------------------------------
 // El pedido sin pagar se recuerda en el dispositivo: recargar no crea otro.
 // ---------------------------------------------------------------------------

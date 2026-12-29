@@ -8,12 +8,19 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export default async function HamBreadOrderPage({ params }: { params: Promise<{ token: string }> }) {
+export default async function HamBreadOrderPage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ token: string }>;
+  searchParams: Promise<{ delivery?: string | string[] }>;
+}) {
   const { token } = await params;
+  const { delivery } = await searchParams;
   return (
     <>
       <SeasonFonts />
-      <HamBreadOrderTracking token={token} />
+      <HamBreadOrderTracking token={token} startDelivery={delivery === "1"} />
     </>
   );
 }
