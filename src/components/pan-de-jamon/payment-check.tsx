@@ -1,9 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import type { PaymentTarget } from "@/lib/pan-de-jamon-api";
 import { PaymentCorrection } from "./payment-correction";
 import { PaymentSearch, type PaymentSearchResult } from "./payment-search";
-import { shouldAskCorrection, type ReportedPayment } from "./reported-payment";
+import { paymentOf, shouldAskCorrection, type ReportedPayment } from "./reported-payment";
 
 /**
  * Después de registrar el pago (la-bodega-api spec 206): se busca 30 segundos; si
@@ -11,10 +12,12 @@ import { shouldAskCorrection, type ReportedPayment } from "./reported-payment";
  */
 export function PaymentCheck({
   token,
+  target = "order",
   payment: initial,
   onDone,
 }: {
   token: string;
+  target?: PaymentTarget;
   /** `null` si se registró en otro dispositivo: no hay datos que mostrarle. */
   payment: ReportedPayment | null;
   onDone: (result: PaymentSearchResult, payment: ReportedPayment | null) => void;
@@ -26,6 +29,7 @@ export function PaymentCheck({
     return (
       <PaymentCorrection
         token={token}
+        target={target}
         payment={payment}
         onVerified={(order) => onDone({ kind: "verified", order }, payment)}
         onCorrected={(corrected) => {
@@ -40,8 +44,9 @@ export function PaymentCheck({
     <PaymentSearch
       key={stage}
       token={token}
+      target={target}
       onDone={(result) => {
-        if (result.kind !== "verified" && shouldAskCorrection(result.order, payment, stage === "second")) setStage("correcting");
+        if (result.kind !== "verified" && shouldAskCorrection(result.order && paymentOf(result.order, target), payment, stage === "second")) setStage("correcting");
         else onDone(result, payment);
       }}
     />

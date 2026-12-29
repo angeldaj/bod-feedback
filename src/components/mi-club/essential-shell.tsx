@@ -18,6 +18,7 @@ import {
   ChevronLeft,
 } from "lucide-react";
 import { ClubProvider, useClub, type ClubMode } from "./club-provider";
+import { ClubUsageTracker } from './club-usage-tracker';
 import { ClubOverlays } from "./overlays";
 import { LaunchCampaign } from "./launch-member-card";
 import { BakingLoaf } from "./bakery-scene";
@@ -247,6 +248,7 @@ export function MiClubShell({
 }) {
   return (
     <ClubProvider mode={mode} basePath={basePath}>
+      {mode === 'live' && <ClubUsageTracker />}
       <EssentialFrame>{children}</EssentialFrame>
     </ClubProvider>
   );

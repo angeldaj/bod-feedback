@@ -44,6 +44,12 @@ export function PickupPassCard({ pass }: { pass: MemberPickupPass }) {
           ))}
         </ul>
       </div>
+      {/* Ahí mismo puede pedir que se lo lleven (la-bodega-api spec 209). */}
+      {pass.qrUrl && (
+        <a href={pass.qrUrl} className="btn btn-ghost btn-sm">
+          Abrir mi pedido
+        </a>
+      )}
     </section>
   );
 }

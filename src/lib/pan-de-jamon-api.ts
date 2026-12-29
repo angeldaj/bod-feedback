@@ -154,6 +154,29 @@ export type PublicHamBreadOrder = {
   checkout: { totalUsd: number; totalBs: number; account: PaymentAccount | null } | null;
   /** Falta si el servidor es anterior a la spec 198. */
   timeline?: HamBreadTimeline;
+  /** Pasar el retiro a delivery (spec 209); `null` si no se puede. */
+  deliveryUpgrade?: HamBreadDeliveryUpgrade | null;
+};
+
+/** Que le lleven un pedido que iba a retirar, pagando la zona (la-bodega-api spec 209). */
+export type HamBreadDeliveryUpgrade = {
+  /** `offer`: puede pedirlo; `verified`: el pedido ya es delivery. */
+  state: "offer" | "awaiting_payment" | "searching" | "in_review" | "verified";
+  zones: { id: string; name: string; priceUsd: number }[];
+  /** Otras horas de su mismo día. */
+  hours: HamBreadSlots["hours"];
+  /** Puede dejar la hora que tenía; si no, elige otra. */
+  keepsHour: boolean;
+  /** Lo que ya dejó puesto el personal, o el cliente. */
+  zoneId: string | null;
+  zoneName: string | null;
+  address: string | null;
+  /** Hora nueva; `null` si conserva la suya. */
+  scheduledHour: number | null;
+  /** Solo mientras se puede pagar. */
+  checkout: { totalUsd: number; totalBs: number; account: PaymentAccount | null } | null;
+  paymentExpiresAt: string | null;
+  canCorrectPayment: boolean;
 };
 
 export function fetchHamBreadOrder(token: string): Promise<PublicHamBreadOrder> {
@@ -173,12 +196,36 @@ export function createHamBreadOrder(input: HamBreadOrderInput, accessToken?: str
   });
 }
 
+/** El pago del pedido, o el de su delivery cuando iba a retirarlo (spec 209). */
+export type PaymentTarget = "order" | "delivery";
+
+const paymentPath = (token: string, target: PaymentTarget) =>
+  `/storefront/ham-bread/orders/${encodeURIComponent(token)}${target === "delivery" ? "/delivery" : ""}/payment`;
+
+/** Confirma a dónde y a qué hora: fija el monto y empiezan los 15 minutos (spec 209). */
+export function confirmHamBreadDelivery(
+  token: string,
+  input: { zoneId: string; address: string; scheduledHour?: number },
+): Promise<PublicHamBreadOrder> {
+  return request<PublicHamBreadOrder>(`/storefront/ham-bread/orders/${encodeURIComponent(token)}/delivery`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
+}
+
+/** Suelta un cambio a delivery sin pagar: el pedido sigue siendo de retiro. */
+export function discardHamBreadDelivery(token: string): Promise<PublicHamBreadOrder> {
+  return request<PublicHamBreadOrder>(`/storefront/ham-bread/orders/${encodeURIComponent(token)}/delivery/discard`, { method: "POST" });
+}
+
 /** Registra el pago móvil de un pedido apartado (spec 196). Repetir la misma referencia no falla. */
 export function reportHamBreadPayment(
   token: string,
   input: { paymentReference: string; payerBank: string; payerPhone?: string },
+  target: PaymentTarget = "order",
 ): Promise<PublicHamBreadOrder> {
-  return request<PublicHamBreadOrder>(`/storefront/ham-bread/orders/${encodeURIComponent(token)}/payment`, {
+  return request<PublicHamBreadOrder>(paymentPath(token, target), {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),
@@ -189,8 +236,9 @@ export function reportHamBreadPayment(
 export function correctHamBreadPayment(
   token: string,
   input: { paymentReference: string; payerBank: string; payerPhone?: string },
+  target: PaymentTarget = "order",
 ): Promise<PublicHamBreadOrder> {
-  return request<PublicHamBreadOrder>(`/storefront/ham-bread/orders/${encodeURIComponent(token)}/payment/correction`, {
+  return request<PublicHamBreadOrder>(`${paymentPath(token, target)}/correction`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(input),

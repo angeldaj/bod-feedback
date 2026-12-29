@@ -4,11 +4,11 @@ import { useEffect, useRef, useState } from "react";
 import { LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { PedidosApiError } from "@/lib/pedidos-api";
-import { correctHamBreadPayment, fetchHamBreadOrder, type PublicHamBreadOrder } from "@/lib/pan-de-jamon-api";
+import { correctHamBreadPayment, fetchHamBreadOrder, type PaymentTarget, type PublicHamBreadOrder } from "@/lib/pan-de-jamon-api";
 import { INCOMPLETE_REFERENCE, isCompleteReference, ReferenceField } from "@/components/pedidos/reference-field";
 import { cls } from "@/components/pedidos/shared";
 import { PayerFields } from "./ham-bread-fields";
-import { samePayment, type ReportedPayment } from "./reported-payment";
+import { paymentOf, samePayment, type ReportedPayment } from "./reported-payment";
 
 const POLL_MS = 3_000;
 
@@ -18,12 +18,14 @@ const POLL_MS = 3_000;
  */
 export function PaymentCorrection({
   token,
+  target = "order",
   payment,
   onVerified,
   onCorrected,
   onConfirmed,
 }: {
   token: string;
+  target?: PaymentTarget;
   payment: ReportedPayment;
   /** Llegó mientras revisaba, o al corregirlo. */
   onVerified: (order: PublicHamBreadOrder) => void;
@@ -47,7 +49,7 @@ export function PaymentCorrection({
       if (document.visibilityState !== "visible") return;
       fetchHamBreadOrder(token)
         .then((order) => {
-          if (alive && order.payment === "verified") verified.current(order);
+          if (alive && paymentOf(order, target).state === "verified") verified.current(order);
         })
         .catch(() => undefined); // Se reintenta en la próxima vuelta.
     }, POLL_MS);
@@ -55,7 +57,7 @@ export function PaymentCorrection({
       alive = false;
       window.clearInterval(timer);
     };
-  }, [token]);
+  }, [token, target]);
 
   const submit = async () => {
     if (!changed) {
@@ -73,13 +75,13 @@ export function PaymentCorrection({
         paymentReference: draft.reference,
         payerBank: draft.bank,
         payerPhone: draft.phone.trim() || undefined,
-      });
-      if (order.payment === "verified") onVerified(order);
+      }, target);
+      if (paymentOf(order, target).state === "verified") onVerified(order);
       else onCorrected(draft);
     } catch (err) {
       if (err instanceof PedidosApiError && err.code === "PAYMENT_NOT_CORRECTABLE") {
         const order = await fetchHamBreadOrder(token).catch(() => null);
-        if (order?.payment === "verified") onVerified(order);
+        if (order && paymentOf(order, target).state === "verified") onVerified(order);
         else onConfirmed();
         return;
       }
