@@ -6,12 +6,14 @@ import {
   formatHour,
   INITIAL_WHEN,
   laterDates,
-  coversToday,
-  maxForToday,
-  pickupSoldOutToday,
-  offeredHours,
+  availabilityKey,
+  coversCart,
+  maxFor,
+  nothingOpen,
   pickupStoresFor,
+  slotIsOpen,
   slotOf,
+  slotProblem,
   todayBlockedReason,
 } from "../src/components/pan-de-jamon/when.ts";
 
@@ -53,12 +55,6 @@ test("el tiempo se lee en minutos, y en horas si pasa de una", () => {
   assert.equal(formatRemaining(HOUR - 1), "1:00:00");
 });
 
-test("se ofrecen las horas en punto del rango, ambas incluidas", () => {
-  assert.deepEqual(offeredHours({ pickupHours: { first: 8, last: 19 } }), [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19]);
-  assert.deepEqual(offeredHours({ pickupHours: { first: 9, last: 9 } }), [9]);
-  assert.deepEqual(offeredHours({ pickupHours: { first: 19, last: 8 } }), []);
-});
-
 test("las horas se leen bien, también la 1 y las 12", () => {
   assert.equal(formatHour(0), "12 a. m.");
   assert.equal(formatHour(8), "8 a. m.");
@@ -73,16 +69,47 @@ test("la fecha lleva su hora: «a la 1», «a las 12»; sin hora, solo la fecha"
   assert.equal(formatDeliverySlot("2026-12-24", 12), "jueves, 24 de diciembre a las 12 p. m.");
   assert.equal(formatDeliverySlot("2026-12-24", 11), "jueves, 24 de diciembre a las 11 a. m.");
   assert.equal(formatDeliverySlot("2026-12-24", null), "jueves, 24 de diciembre");
+  assert.equal(formatDeliverySlot("2026-12-24", 14, true), "jueves, 24 de diciembre, lo antes posible");
 });
 
-test("para hoy no va hora; para otro día hacen falta la fecha y la hora", () => {
+test("para hoy hace falta una hora o «lo antes posible»; para otro día, la fecha y la hora", () => {
   const home = { today: "2026-12-16" };
+  const when = (over) => ({ ...INITIAL_WHEN, ...over });
   assert.equal(slotOf(INITIAL_WHEN, home), null);
-  // Lo elegido antes para otro día no se cuela en un pedido para hoy.
-  assert.deepEqual(slotOf({ kind: "today", date: "2026-12-24", hour: 17 }, home), { date: "2026-12-16", hour: null });
-  assert.equal(slotOf({ kind: "later", date: "2026-12-24", hour: null }, home), null);
-  assert.equal(slotOf({ kind: "later", date: "", hour: 17 }, home), null);
-  assert.deepEqual(slotOf({ kind: "later", date: "2026-12-24", hour: 17 }, home), { date: "2026-12-24", hour: 17 });
+  assert.equal(slotOf(when({ kind: "today" }), home), null);
+  // La fecha elegida antes para otro día no se cuela en un pedido para hoy.
+  assert.deepEqual(slotOf(when({ kind: "today", date: "2026-12-24", hour: 17 }), home), { date: "2026-12-16", hour: 17, asap: false });
+  assert.deepEqual(slotOf(when({ kind: "today", asap: true }), home), { date: "2026-12-16", hour: null, asap: true });
+  assert.equal(slotOf(when({ kind: "later", date: "2026-12-24", asap: true }), home), null);
+  assert.equal(slotOf(when({ kind: "later", hour: 17 }), home), null);
+  assert.deepEqual(slotOf(when({ kind: "later", date: "2026-12-24", hour: 17 }), home), { date: "2026-12-24", hour: 17, asap: false });
+});
+
+test("una hora llena o pasada no sirve, y dice por qué", () => {
+  const slots = {
+    asap: false,
+    hours: [
+      { hour: 15, status: "past" },
+      { hour: 16, status: "full" },
+      { hour: 17, status: "open" },
+    ],
+  };
+  const at = (hour) => ({ date: "2026-12-16", hour, asap: false });
+  assert.deepEqual([15, 16, 17, 18].map((hour) => slotIsOpen(slots, at(hour))), [false, false, true, false]);
+  assert.equal(slotIsOpen(slots, { ...at(null), asap: true }), false);
+  assert.equal(slotIsOpen({ ...slots, asap: true }, { ...at(null), asap: true }), true);
+  assert.equal(nothingOpen(slots), false);
+  assert.equal(nothingOpen({ asap: false, hours: slots.hours.slice(0, 2) }), true);
+  assert.equal(nothingOpen({ asap: true, hours: [] }), false);
+  assert.equal(slotProblem(at(16)), "Tu pedido ya no cabe a las 4 p. m. Elige otra hora.");
+  assert.match(slotProblem({ ...at(null), asap: true }), /Elige una hora\./);
+});
+
+test("lo disponible se consulta aparte para ahora, más tarde hoy y otro día", () => {
+  const today = "2026-12-16";
+  assert.equal(availabilityKey({ date: today, hour: null, asap: true }, today), "ahora");
+  assert.equal(availabilityKey({ date: today, hour: 17, asap: false }, today), "hoy");
+  assert.equal(availabilityKey({ date: "2026-12-17", hour: 17, asap: false }, today), "otro");
 });
 
 test("«Otro día» no ofrece hoy", () => {
@@ -116,41 +143,25 @@ test("sin local configurado el día pico no limita el retiro", () => {
   assert.deepEqual(ids(pickupStoresFor({ ...season, peakPickupStoreId: null }, "2026-12-24")), ["s1", "s2"]);
 });
 
-const bread = (availableToday, soldOut = false) => ({ availableToday, soldOut });
+const bread = (available, soldOut = false) => ({ available, soldOut });
 
-test("para hoy se pide hasta lo disponible; el agotado manual manda", () => {
-  assert.equal(maxForToday(bread(40)), 40);
-  assert.equal(maxForToday(bread(0)), 0);
-  assert.equal(maxForToday(bread(-3)), 0);
-  assert.equal(maxForToday(bread(undefined)), 0);
-  assert.equal(maxForToday(bread(40, true)), 0);
+test("se pide hasta lo disponible; sin tope no hay límite y el agotado manual manda", () => {
+  assert.equal(maxFor(bread(40)), 40);
+  assert.equal(maxFor(bread(0)), 0);
+  assert.equal(maxFor(bread(-3)), 0);
+  assert.equal(maxFor(bread(null)), Infinity);
+  assert.equal(maxFor(bread(null, true)), 0);
 });
 
 test("«Hoy» dice por qué está cerrado", () => {
-  assert.equal(todayBlockedReason({ sameDayOpen: false }, [bread(40)], "delivery"), "Ya no recibimos pedidos para hoy.");
-  assert.equal(todayBlockedReason({ sameDayOpen: true }, [bread(0), bread(40, true)], "delivery"), "Por hoy se agotó el pan.");
-  assert.equal(todayBlockedReason({ sameDayOpen: true }, [bread(0), bread(1)], "delivery"), null);
-  // Mientras carga el catálogo no se dice que se agotó.
-  assert.equal(todayBlockedReason({ sameDayOpen: true }, [], "delivery"), null);
+  assert.equal(todayBlockedReason({ sameDayOpen: false }), "Ya no recibimos pedidos para hoy.");
+  assert.equal(todayBlockedReason({ sameDayOpen: true }), null);
 });
 
-test("con retiro, un local sin pan no cierra «Hoy»: puede haber en otro o por delivery", () => {
-  assert.equal(todayBlockedReason({ sameDayOpen: true }, [bread(0)], "retiro"), null);
-  assert.equal(todayBlockedReason({ sameDayOpen: false }, [bread(4)], "retiro"), "Ya no recibimos pedidos para hoy.");
-  assert.equal(
-    pickupSoldOutToday([bread(0), bread(4, true)], "Bodega 3", true),
-    "En Bodega 3 se agotó el pan por hoy. Elige otro local, delivery u otro día.",
-  );
-  assert.equal(pickupSoldOutToday([bread(0)], "Bodega 3", false), "En Bodega 3 se agotó el pan por hoy. Elige otro local u otro día.");
-  assert.equal(pickupSoldOutToday([bread(0), bread(1)], "Bodega 3", true), null);
-  // Sin catálogo todavía no se sabe.
-  assert.equal(pickupSoldOutToday([], "Bodega 3", true), null);
-});
-
-test("se ofrece delivery solo si alcanza todo el carrito, sumando las líneas repetidas", () => {
-  const products = [{ id: "a", ...bread(3) }, { id: "b", ...bread(1) }];
+test("el carrito alcanza solo si alcanza todo, sumando las líneas repetidas", () => {
+  const products = [{ id: "a", ...bread(3) }, { id: "b", ...bread(null) }];
   const line = (productId, quantity) => ({ productId, quantity });
-  assert.equal(coversToday([line("a", 3), line("b", 1)], products), true);
-  assert.equal(coversToday([line("a", 2), line("a", 2)], products), false);
-  assert.equal(coversToday([line("z", 1)], products), false);
+  assert.equal(coversCart([line("a", 3), line("b", 500)], products), true);
+  assert.equal(coversCart([line("a", 2), line("a", 2)], products), false);
+  assert.equal(coversCart([line("z", 1)], products), false);
 });

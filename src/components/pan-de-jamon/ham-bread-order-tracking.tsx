@@ -146,7 +146,7 @@ function OrderView({
   onOrder: (order: PublicHamBreadOrder, payment: ReportedPayment | null) => void;
   onGone: () => void;
 }) {
-  const date = order.scheduledDate ? formatDeliverySlot(order.scheduledDate, order.scheduledHour) : null;
+  const date = order.scheduledDate ? formatDeliverySlot(order.scheduledDate, order.scheduledHour, order.asap) : null;
   const payable = payableFromPublic(token, order);
   if (payable) return <HamBreadPayment order={payable} onReported={onOrder} onGone={onGone} />;
   if (order.status === "expired") {

@@ -20,6 +20,7 @@ import {
   fetchHamBreadOrder,
   fetchHamBreadProducts,
   type HamBreadHome,
+  type HamBreadSlot,
   type PublicHamBreadOrder,
 } from "@/lib/pan-de-jamon-api";
 import { useCart, type CartItem } from "@/components/pedidos/use-cart";
@@ -56,16 +57,20 @@ import { ClubAuthSheet, type ClubPrefill } from "./club-auth-sheet";
 import { ClubChoice } from "./club-choice";
 import { SaveToClub } from "./save-to-club";
 import {
-  coversToday,
+  availabilityKey,
+  coversCart,
+  dateOf,
   formatDeliverySlot,
   INITIAL_WHEN,
-  maxForToday,
-  pickupSoldOutToday,
+  maxFor,
   pickupStoresFor,
+  slotIsOpen,
   slotOf,
+  slotProblem,
   todayBlockedReason,
   type When,
 } from "./when";
+import { useSlots } from "./use-slots";
 import { WhenStep, WhenSummary } from "./when-step";
 import { useMember } from "@/lib/member-session";
 import type { Member } from "@/lib/loyalty-api";
@@ -109,11 +114,12 @@ async function resumePending(): Promise<Resumed | null> {
 
 type Mode = CheckoutData["mode"];
 const apiMode = (mode: Mode) => (mode === "delivery" ? "delivery" : "pickup");
-/** El mismo local ofrece distinto para retiro y para delivery (la-bodega-api spec 199). */
-const dataKey = (storeId: string, mode: Mode) => `${storeId}:${mode}`;
+const readyNowText = (left: number) => (left === 1 ? "Queda 1 listo ahora." : `Quedan ${left} listos ahora.`);
+/** El mismo local ofrece distinto para retiro y para delivery (la-bodega-api spec 199), y según cuándo se entrega (spec 209). */
+const dataKey = (storeId: string, mode: Mode, slot: HamBreadSlot, today: string) => `${storeId}:${mode}:${availabilityKey(slot, today)}`;
 
-async function loadStoreData(id: string, mode: Mode): Promise<StoreData> {
-  const [products, zones, payment] = await Promise.all([fetchHamBreadProducts(id, apiMode(mode)), fetchDeliveryZones(id), fetchPaymentInfo(id)]);
+async function loadStoreData(id: string, mode: Mode, slot: HamBreadSlot): Promise<StoreData> {
+  const [products, zones, payment] = await Promise.all([fetchHamBreadProducts(id, apiMode(mode), slot), fetchDeliveryZones(id), fetchPaymentInfo(id)]);
   return { products, zones, payment };
 }
 
@@ -125,13 +131,14 @@ export function PanDeJamonExperience() {
   const [checkout, setCheckout] = useState<CheckoutData>(initialCheckout);
   const [when, setWhen] = useState<When>(INITIAL_WHEN);
   const slot = home && slotOf(when, home);
+  const day = home && dateOf(when, home);
   const forToday = when.kind === "today";
   const stores = home?.stores;
   // Igual que en pedidos: el delivery sale del local que lo hace.
   const deliveryStore = stores?.find((s) => s.deliveryEnabled) ?? null;
   const { stores: pickupStores, peak } = useMemo(
-    () => (home ? pickupStoresFor(home, slot?.date ?? null) : { stores: [], peak: false }),
-    [home, slot?.date],
+    () => (home ? pickupStoresFor(home, day) : { stores: [], peak: false }),
+    [home, day],
   );
   // En día pico hay un solo local: se usa ese sin perder el que había elegido.
   const pickupStore = pickupStores.find((s) => s.id === pickupStoreId) ?? (pickupStores.length === 1 ? pickupStores[0] : null);
@@ -142,14 +149,18 @@ export function PanDeJamonExperience() {
   const [step, setStep] = useState<Step>("cuando");
   const [loaded, setLoaded] = useState<Record<string, StoreData>>({});
   const { mode } = checkout;
-  const storeData = storeId ? loaded[dataKey(storeId, mode)] : undefined;
+  const storeKey = home && storeId && slot ? dataKey(storeId, mode, slot, home.today) : null;
+  const storeData = storeKey ? loaded[storeKey] : undefined;
   const data = storeData ?? EMPTY;
   const loading = !storeData;
-  // Para hoy solo hay lo que queda en el horno.
-  const products = useMemo(
-    () => (forToday ? data.products.map((p) => ({ ...p, soldOut: maxForToday(p) === 0 })) : data.products),
-    [data.products, forToday],
-  );
+  const products = useMemo(() => data.products.map((p) => ({ ...p, soldOut: maxFor(p) === 0 })), [data.products]);
+  const slotItems = useMemo(() => cart.items.map(({ productId, quantity }) => ({ productId, quantity })), [cart.items]);
+  const choosing = step === "cuando" || step === "catalogo" || step === "carrito" || step === "datos";
+  const {
+    slots,
+    failed: slotsFailed,
+    refresh: refreshSlots,
+  } = useSlots(choosing && day && storeId ? { date: day, storeId, mode: apiMode(mode), items: slotItems } : null);
   const [loadError, setLoadError] = useState(false);
   /** A dónde se vuelve después de «Cambiar» y por qué se volvió a elegir. */
   const [whenReturn, setWhenReturn] = useState<Step>("catalogo");
@@ -236,11 +247,11 @@ export function PanDeJamonExperience() {
   }, [clearCart]);
 
   useEffect(() => {
-    if (!storeId || !loading) return;
+    if (!storeId || !storeKey || !slot || !loading) return;
     let alive = true;
-    loadStoreData(storeId, mode)
+    loadStoreData(storeId, mode, slot)
       .then((next) => {
-        if (alive) setLoaded((current) => ({ ...current, [dataKey(storeId, mode)]: next }));
+        if (alive) setLoaded((current) => ({ ...current, [storeKey]: next }));
       })
       .catch(() => {
         if (alive) setLoadError(true);
@@ -248,7 +259,9 @@ export function PanDeJamonExperience() {
     return () => {
       alive = false;
     };
-  }, [storeId, mode, loading]);
+    // `storeKey` resume el local, la modalidad y cuándo.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [storeKey, loading]);
 
   const { sync: syncCart } = cart;
   useEffect(() => {
@@ -265,7 +278,9 @@ export function PanDeJamonExperience() {
     const orderable = new Set(products.filter((p) => !p.soldOut).map((p) => p.id));
     return new Set(cart.items.map((i) => i.productId).filter((id) => !orderable.has(id)));
   }, [cart.items, products, loading]);
-  const limits = useMemo(() => (forToday ? new Map(products.map((p) => [p.id, maxForToday(p)])) : undefined), [forToday, products]);
+  const limits = useMemo(() => new Map(products.flatMap((p) => (Number.isFinite(maxFor(p)) ? [[p.id, maxFor(p)] as const] : []))), [products]);
+  /** El carrito creció y ya no cabe en la hora elegida. Si lo que falta es pan, lo dice cada línea. */
+  const cartSlotProblem = slot && slots && cart.count > 0 && !slotIsOpen(slots, slot) && coversCart(cart.items, products) ? slotProblem(slot) : null;
 
   const openLine = (line: CartItem) => {
     const product = data.products.find((p) => p.id === line.productId);
@@ -292,24 +307,26 @@ export function PanDeJamonExperience() {
   const openProduct = (product: Product) => {
     const line = cart.items.find((item) => item.productId === product.id);
     // Ya tiene todos los que quedan: se abre su línea en vez de ofrecer más.
-    if (line && forToday && line.quantity >= maxForToday(product)) openLine(line);
+    if (line && line.quantity >= maxFor(product)) openLine(line);
     else setDialog({ product, target: { ...product, quantity: 1, note: "", editing: false } });
   };
 
   /** Cuántos admite el diálogo: los que quedan, menos los que ya están en el carrito. */
   const dialogMax = (() => {
     const id = dialog?.line?.productId ?? dialog?.product?.id;
-    const limit = (id ? limits?.get(id) : undefined) ?? MAX_BREADS;
+    const limit = (id ? limits.get(id) : undefined) ?? MAX_BREADS;
     const inCart = dialog?.product ? (cart.items.find((item) => item.productId === id)?.quantity ?? 0) : 0;
     return Math.max(1, limit - inCart);
   })();
 
   /** Vuelve a pedir catálogo y temporada: el stock y las fechas cambian solos. */
   const refreshShop = async () => {
-    const id = storeId;
-    const [nextHome, next] = await Promise.all([fetchHamBreadHome(), id ? loadStoreData(id, mode) : null]);
+    const key = storeKey;
+    refreshSlots();
+    const [nextHome, next] = await Promise.all([fetchHamBreadHome(), storeId && slot ? loadStoreData(storeId, mode, slot) : null]);
     setHome(nextHome);
-    if (id && next) setLoaded((current) => ({ ...current, [dataKey(id, mode)]: next }));
+    // Lo leído para otra entrega ya puede ser viejo.
+    if (key && next) setLoaded({ [key]: next });
     return nextHome;
   };
 
@@ -348,6 +365,7 @@ export function PanDeJamonExperience() {
         address: checkout.mode === "delivery" ? checkout.address.trim() : undefined,
         scheduledDate: slot.date,
         scheduledHour: slot.hour ?? undefined,
+        asap: slot.asap || undefined,
         customerIdType,
         customerIdNumber: customerIdDigits(customerIdNumber),
         items: items.map((i) => ({ productId: i.productId, quantity: i.quantity, note: i.note || undefined })),
@@ -381,7 +399,7 @@ export function PanDeJamonExperience() {
           total: created.totalUsd,
           totalBs: created.totalBs,
           rate: created.rate,
-          deliveryDate: formatDeliverySlot(slot.date, slot.hour),
+          deliveryDate: formatDeliverySlot(slot.date, slot.hour, slot.asap),
         },
       };
       savePending(next);
@@ -395,6 +413,7 @@ export function PanDeJamonExperience() {
             zoneName: zone?.name ?? null,
             scheduledDate: slot.date,
             scheduledHour: slot.hour,
+            asap: slot.asap,
           },
           items.map(({ name, quantity }) => ({ name, quantity })),
         ),
@@ -406,19 +425,21 @@ export function PanDeJamonExperience() {
       } else if (error.status === 409) {
         // Se agotó algo o cambió el calendario: se muestra lo vigente donde se corrige.
         const nextHome = await refreshShop().catch(() => null);
-        if (error.code === "STOCK_INSUFFICIENT") {
+        if (error.code === "STOCK_INSUFFICIENT" || error.code === "PRODUCT_UNAVAILABLE_TODAY") {
           setCartNotice(error.message);
           setOfferDelivery(
-            checkout.mode === "retiro" &&
+            error.code === "STOCK_INSUFFICIENT" &&
+              checkout.mode === "retiro" &&
               deliveryStore !== null &&
-              (await fetchHamBreadProducts(deliveryStore.id, "delivery")
-                .then((everywhere) => coversToday(items, everywhere))
+              (await fetchHamBreadProducts(deliveryStore.id, "delivery", slot)
+                .then((everywhere) => coversCart(items, everywhere))
                 .catch(() => false)),
           );
           go("carrito");
         } else if (
           error.code === "PEAK_DAY_STORE" ||
           error.code === "HOUR_UNAVAILABLE" ||
+          error.code === "HOUR_FULL" ||
           (nextHome && !nextHome.dates.includes(slot.date))
         ) {
           openWhen("datos", error.message);
@@ -468,7 +489,7 @@ export function PanDeJamonExperience() {
   const closed = home !== null && !placed && (!home.open || home.stores.length === 0);
 
   const whenSummary = slot && (
-    <WhenSummary slot={slot} mode={checkout.mode} store={pickupStore} onChange={() => openWhen(step)} />
+    <WhenSummary slot={slot} today={home.today} mode={checkout.mode} store={pickupStore} onChange={() => openWhen(step)} />
   );
 
   return (
@@ -502,8 +523,12 @@ export function PanDeJamonExperience() {
                     home={home}
                     when={when}
                     onWhen={changeWhen}
-                    todayBlocked={todayBlockedReason(home, data.products, checkout.mode)}
-                    storeSoldOut={pickupStore && pickupSoldOutToday(data.products, pickupStore.name, !!deliveryStore)}
+                    todayBlocked={todayBlockedReason(home)}
+                    slots={slots}
+                    slotsFailed={slotsFailed}
+                    onRetrySlots={refreshSlots}
+                    hasCart={cart.count > 0}
+                    whatsapp={store?.whatsapp ?? ""}
                     mode={checkout.mode}
                     onMode={(next) => setCheckout((current) => ({ ...current, mode: next }))}
                     canDeliver={!!deliveryStore}
@@ -530,7 +555,7 @@ export function PanDeJamonExperience() {
               {step === "catalogo" && (
                 <ChristmasCatalog
                   products={products}
-                  forToday={forToday}
+                  asap={slot?.asap ?? false}
                   summary={whenSummary}
                   cart={cart.items}
                   cartCount={cart.count}
@@ -546,9 +571,15 @@ export function PanDeJamonExperience() {
                   unavailable={unavailable}
                   maxQty={MAX_BREADS}
                   limits={limits}
+                  limitText={slot?.asap ? readyNowText : undefined}
                   notice={
                     <>
                       {whenSummary}
+                      {cartSlotProblem && (
+                        <p role="alert" className="m-0 rounded-[16px] border border-coral px-4 py-3 text-[16px] leading-snug text-cream">
+                          {cartSlotProblem}
+                        </p>
+                      )}
                       {cartNotice && (
                         <div role="alert" className="rounded-[16px] border border-coral px-4 py-3 text-[16px] leading-snug text-cream">
                           {cartNotice}
@@ -573,7 +604,7 @@ export function PanDeJamonExperience() {
                   onEdit={openLine}
                   onQuantity={(item, q) => cart.update(item.lineId, q, item.note)}
                   onRemove={(item) => cart.remove(item.lineId)}
-                  onContinue={() => go("datos")}
+                  onContinue={() => (cartSlotProblem ? openWhen("carrito", cartSlotProblem) : go("datos"))}
                   thumbnail={(item) => <BreadThumb name={item.name} />}
                 />
               )}
@@ -581,7 +612,7 @@ export function PanDeJamonExperience() {
                 <CheckoutForm
                   data={checkout}
                   onChange={setCheckout}
-                  zones={(deliveryStore && loaded[dataKey(deliveryStore.id, "delivery")]?.zones) || []}
+                  zones={(checkout.mode === "delivery" && data.zones) || []}
                   canDeliver={!!deliveryStore}
                   pickupStores={pickupStores}
                   pickupStore={pickupStore}

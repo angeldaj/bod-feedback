@@ -4,12 +4,13 @@ import { useState } from "react";
 import { Bike, CalendarDays, Check, Clock, Store as StoreIcon, type LucideIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ChipGroup } from "@/components/satisfaccion/chip-group";
-import type { HamBreadHome } from "@/lib/pan-de-jamon-api";
+import type { HamBreadHome, HamBreadSlot, HamBreadSlots } from "@/lib/pan-de-jamon-api";
 import type { Store } from "@/lib/pedidos-api";
 import { MODE_ICONS, MODES, PickupStoreChoice, type CheckoutData } from "@/components/pedidos/checkout-form";
 import { cls } from "@/components/pedidos/shared";
 import { Picker } from "./ham-bread-fields";
-import { formatDeliveryDate, formatDeliverySlot, formatHour, laterDates, offeredHours, slotOf, type When } from "./when";
+import { HourChoice } from "./hour-choice";
+import { atHour, dateOf, formatDeliveryDate, formatDeliverySlot, laterDates, slotIsOpen, slotOf, type When } from "./when";
 
 type Mode = CheckoutData["mode"];
 
@@ -19,7 +20,11 @@ export function WhenStep({
   when,
   onWhen,
   todayBlocked,
-  storeSoldOut,
+  slots,
+  slotsFailed,
+  onRetrySlots,
+  hasCart,
+  whatsapp,
   mode,
   onMode,
   canDeliver,
@@ -35,8 +40,13 @@ export function WhenStep({
   onWhen: (when: When) => void;
   /** Por qué no se puede pedir para hoy. */
   todayBlocked: string | null;
-  /** El local elegido no tiene pan para hoy. */
-  storeSoldOut: string | null;
+  /** Horas en que cabe el carrito; `null` mientras se consultan. */
+  slots: HamBreadSlots | null;
+  slotsFailed: boolean;
+  onRetrySlots: () => void;
+  hasCart: boolean;
+  /** Del local elegido, por si no cabe en ninguna hora. */
+  whatsapp: string;
   mode: Mode;
   onMode: (mode: Mode) => void;
   canDeliver: boolean;
@@ -52,11 +62,12 @@ export function WhenStep({
   const [tried, setTried] = useState(false);
   const later = laterDates(home);
   const modes = [...(canDeliver ? [MODES.delivery] : []), ...(pickupStores.length > 0 ? [MODES.retiro] : [])];
-  const soldOutHere = when.kind === "today" && mode === "retiro" && pickupStore ? storeSoldOut : null;
-  const ready =
-    slotOf(when, home) !== null &&
-    !(when.kind === "today" && (todayBlocked || soldOutHere)) &&
-    (mode === "delivery" ? canDeliver : pickupStore !== null);
+  const slot = slotOf(when, home);
+  const placeReady = mode === "delivery" ? canDeliver : pickupStore !== null;
+  const slotReady = slot !== null && slots !== null && slotIsOpen(slots, slot);
+  const ready = slotReady && placeReady && !(when.kind === "today" && todayBlocked);
+
+  const checking = dateOf(when, home) !== null && placeReady && !slots && !slotsFailed;
 
   const submit = () => {
     setTried(true);
@@ -80,10 +91,10 @@ export function WhenStep({
         <KindCard
           icon={Clock}
           title="Hoy"
-          hint={todayBlocked ?? "Lo que ya salió del horno"}
+          hint={todayBlocked ?? "Lo antes posible o a la hora que elijas"}
           selected={when.kind === "today"}
           disabled={todayBlocked !== null}
-          onSelect={() => onWhen({ ...when, kind: "today" })}
+          onSelect={() => when.kind !== "today" && onWhen({ ...when, kind: "today", hour: null, asap: false })}
         />
         <KindCard
           icon={CalendarDays}
@@ -91,7 +102,7 @@ export function WhenStep({
           hint={later.length > 0 ? "Elige la fecha y la hora" : "No quedan más días"}
           selected={when.kind === "later"}
           disabled={later.length === 0}
-          onSelect={() => onWhen({ ...when, kind: "later" })}
+          onSelect={() => when.kind !== "later" && onWhen({ ...when, kind: "later", hour: null, asap: false })}
         />
       </div>
       {tried && when.kind === null && (
@@ -101,26 +112,15 @@ export function WhenStep({
       )}
 
       {when.kind === "later" && (
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Picker
-            id="fecha-entrega"
-            label="¿Qué día?"
-            placeholder="Elige la fecha"
-            value={when.date}
-            options={later.map((date) => ({ value: date, label: formatDeliveryDate(date) }))}
-            onChange={(date) => onWhen({ ...when, date })}
-            error={tried && !when.date ? "Elige la fecha." : null}
-          />
-          <Picker
-            id="hora-entrega"
-            label="¿A qué hora?"
-            placeholder="Elige la hora"
-            value={when.hour === null ? "" : String(when.hour)}
-            options={offeredHours(home).map((hour) => ({ value: String(hour), label: formatHour(hour) }))}
-            onChange={(hour) => onWhen({ ...when, hour: hour === "" ? null : Number(hour) })}
-            error={tried && when.hour === null ? "Elige la hora." : null}
-          />
-        </div>
+        <Picker
+          id="fecha-entrega"
+          label="¿Qué día?"
+          placeholder="Elige la fecha"
+          value={when.date}
+          options={later.map((date) => ({ value: date, label: formatDeliveryDate(date) }))}
+          onChange={(date) => onWhen({ ...when, date })}
+          error={tried && !when.date ? "Elige la fecha." : null}
+        />
       )}
 
       {when.kind !== null && (
@@ -142,11 +142,6 @@ export function WhenStep({
               {peak && pickupStore && (
                 <p className="m-0 -mt-2 text-[15px] leading-snug text-body">Ese día el retiro es solo en {pickupStore.name}.</p>
               )}
-              {soldOutHere && (
-                <p role="alert" className={cls.error}>
-                  {soldOutHere}
-                </p>
-              )}
               {tried && !pickupStore && (
                 <p role="alert" className={cls.error}>
                   {pickupStores.length > 0 ? "Elige el local donde lo retiras." : "Ese día no hay retiro en local. Elige delivery u otro día."}
@@ -157,8 +152,21 @@ export function WhenStep({
         </div>
       )}
 
-      <Button variant="pop" size="popLg" className="w-full" onClick={submit}>
-        Continuar
+      {dateOf(when, home) && placeReady && (
+        <HourChoice
+          when={when}
+          onWhen={onWhen}
+          slots={slots}
+          failed={slotsFailed}
+          onRetry={onRetrySlots}
+          hasCart={hasCart}
+          whatsapp={whatsapp}
+          error={tried && slots && !slotReady ? "Elige la hora." : null}
+        />
+      )}
+
+      <Button variant="pop" size="popLg" className="w-full" onClick={submit} disabled={checking}>
+        {checking ? "Consultando las horas…" : "Continuar"}
       </Button>
     </div>
   );
@@ -203,17 +211,24 @@ function KindCard({
 /** Lo elegido, a la vista en los pasos siguientes y con un toque para cambiarlo. */
 export function WhenSummary({
   slot,
+  today,
   mode,
   store,
   onChange,
 }: {
-  slot: { date: string; hour: number | null };
+  slot: HamBreadSlot;
+  today: string;
   mode: Mode;
   store: Store | null;
   onChange: () => void;
 }) {
   const Icon = mode === "delivery" ? Bike : StoreIcon;
-  const when = slot.hour === null ? "Para hoy" : `Para el ${formatDeliverySlot(slot.date, slot.hour)}`;
+  const when =
+    slot.date !== today
+      ? `Para el ${formatDeliverySlot(slot.date, slot.hour)}`
+      : slot.asap || slot.hour === null
+        ? "Para hoy, lo antes posible"
+        : `Para hoy ${atHour(slot.hour)}`;
   return (
     <div className="flex w-full items-center gap-3 rounded-[18px] border border-hair-div bg-[rgba(10,26,20,0.45)] px-4 py-2.5 text-left">
       <Icon size={20} className="shrink-0 text-gold" aria-hidden="true" />
