@@ -32,7 +32,7 @@ export function PickupPass({ order }: { order: PublicHamBreadOrder }) {
           </span>
         </div>
         {order.scheduledDate && (
-          <p className="m-0 pl-[26px] text-[15px] text-body">{order.scheduledHour === null ? "Desde el" : "Para el"} {formatDeliverySlot(order.scheduledDate, order.scheduledHour)}</p>
+          <p className="m-0 pl-[26px] text-[15px] text-body">{order.scheduledHour === null ? "Desde el" : "Para el"} {formatDeliverySlot(order.scheduledDate, order.scheduledHour, order.asap)}</p>
         )}
         <ul className="m-0 mt-2 list-none pl-[26px] text-[15px] text-body">
           {order.items.map((item) => (

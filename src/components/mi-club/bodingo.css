@@ -28,7 +28,29 @@
 .bdg-theme:hover { background: var(--raised); }
 .bdg-theme svg { width: 19px; height: 19px; }
 .bdg-hero-wrap { position: relative; }
-.bdg-hero-wrap .bdg-theme { position: absolute; top: 12px; right: 12px; z-index: 3; }
+.bdg-hero-actions { position: absolute; top: 12px; right: 12px; z-index: 3; display: inline-flex; align-items: center; gap: 8px; }
+.bdg-how-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 40px;
+  padding: 6px 14px 6px 11px;
+  border-radius: 999px;
+  border: 1.5px solid rgba(240, 194, 116, 0.7);
+  background: rgba(36, 16, 11, 0.84);
+  backdrop-filter: blur(8px);
+  color: #f7e6c4;
+  font: inherit;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.2s, border-color 0.2s, transform 0.15s;
+}
+.bdg-how-trigger svg { width: 17px; height: 17px; color: var(--gold-hi); flex: none; }
+.bdg-how-trigger:hover { background: rgba(217, 169, 74, 0.28); border-color: var(--gold-hi); transform: translateY(-1px); }
+.bdg-light .bdg-how-trigger { background: rgba(255, 250, 242, 0.9); color: #2a1a11; border-color: rgba(169, 118, 26, 0.55); }
+.bdg-light .bdg-how-trigger svg { color: #a9761a; }
 
 .bdg-wordmark { margin: 0; font-family: var(--f-display); font-weight: 400; color: var(--gold-hi); font-size: clamp(44px, 12vw, 64px); line-height: 0.95; }
 
@@ -83,17 +105,113 @@
 .bdg-msg > svg { width: 28px; height: 28px; color: var(--gold); }
 .bdg-msg h2 { margin: 0; font-size: 24px; line-height: 1.15; }
 .bdg-msg p { margin: 0; color: var(--fg-2); }
-.bdg-rules { background: var(--surface); border-radius: 12px; padding: 0 14px; }
-.bdg-rules summary { list-style: none; display: flex; justify-content: space-between; align-items: center; min-height: 48px; font-weight: 700; cursor: pointer; }
-.bdg-rules summary::-webkit-details-marker { display: none; }
-.bdg-rules summary svg { width: 18px; height: 18px; transition: transform 0.25s var(--ease); }
-.bdg-rules[open] summary svg { transform: rotate(180deg); }
-.bdg-rules ol { margin: 0 0 14px; padding-left: 20px; color: var(--fg-2); font-size: 15px; display: flex; flex-direction: column; gap: 6px; }
+/* Sección llamativa e intuitiva "¿Cómo se juega Bodingo?" */
+.bdg-howto {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 18px;
+  background: linear-gradient(155deg, rgba(217, 169, 74, 0.14), rgba(51, 24, 17, 0.92) 48%);
+  border: 1.5px solid rgba(240, 194, 116, 0.34);
+  box-shadow: 0 14px 32px -20px rgba(0, 0, 0, 0.55);
+}
+.bdg-light .bdg-howto {
+  background: linear-gradient(155deg, rgba(217, 169, 74, 0.18), var(--surface) 52%);
+  border-color: rgba(169, 118, 26, 0.35);
+}
+.bdg-howto-head { display: flex; flex-direction: column; gap: 6px; }
+.bdg-howto-badge {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(217, 169, 74, 0.2);
+  border: 1px solid rgba(240, 194, 116, 0.42);
+  color: var(--gold-hi);
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+.bdg-howto-badge svg { width: 14px; height: 14px; }
+.bdg-howto-head h2 { margin: 0; font-family: var(--f-display); font-weight: 400; font-size: clamp(24px, 5vw, 30px); line-height: 1.05; color: var(--fg); }
+.bdg-howto-head p { margin: 0; font-size: 14.5px; color: var(--fg-2); line-height: 1.4; }
+.bdg-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+.bdg-step {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 13px;
+  border-radius: 14px;
+  background: rgba(36, 16, 11, 0.55);
+  border: 1px solid var(--line);
+}
+.bdg-light .bdg-step { background: rgba(255, 255, 255, 0.72); }
+.bdg-step-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.bdg-step-ic {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: rgba(217, 169, 74, 0.18);
+  color: var(--gold-hi);
+  display: grid;
+  place-items: center;
+}
+.bdg-step-ic svg { width: 18px; height: 18px; }
+.bdg-step-num { font-size: 13px; font-weight: 800; color: var(--gold); letter-spacing: 0.08em; }
+.bdg-step h3 { margin: 2px 0 0; font-size: 15.5px; font-weight: 800; line-height: 1.15; color: var(--fg); }
+.bdg-step p { margin: 0; font-size: 13.5px; line-height: 1.38; color: var(--fg-2); }
+.bdg-howto-foot {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin: 0;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: rgba(217, 169, 74, 0.09);
+  font-size: 13.5px;
+  line-height: 1.38;
+  color: var(--fg-2);
+}
+.bdg-howto-foot svg { width: 16px; height: 16px; color: var(--gold); flex: none; margin-top: 2px; }
+
+.bdg-how-dialog {
+  max-width: min(520px, calc(100% - 28px));
+  margin: auto;
+  border: 1.5px solid rgba(240, 194, 116, 0.36);
+  border-radius: 22px;
+  padding: 22px;
+  background: var(--bg, #24100b);
+  color: var(--fg, #f7f2e7);
+  font-family: var(--f-body);
+  display: none;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.65);
+}
+.bdg-how-dialog[open] { display: flex; }
+.bdg-how-dialog::backdrop { background: rgba(15, 6, 4, 0.72); backdrop-filter: blur(5px); }
+.bdg-how-dialog .bdg-btn { width: 100%; }
 
 /* En móvil las columnas no existen: el cartón va antes de las reglas. */
 .bdg-cols, .bdg-col-main { display: contents; }
 .bdg-cols > .bdg-deck { order: 1; }
-.bdg-col-main > .bdg-rules { order: 2; }
+.bdg-col-main > .bdg-howto { order: 2; }
+@media (max-width: 520px) {
+  .bdg-steps { grid-template-columns: 1fr; }
+  .bdg-live-top .bdg-how-trigger span { display: none; }
+  .bdg-live-top .bdg-how-trigger { padding: 6px; width: 38px; min-height: 38px; justify-content: center; }
+}
 
 /* en vivo */
 .bdg-live-top { display: flex; align-items: center; gap: 8px; font-size: 14px; color: var(--fg-2); flex-wrap: nowrap; }

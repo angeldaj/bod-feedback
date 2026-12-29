@@ -6,6 +6,7 @@ import Link from "next/link";
 import {
   ArrowUpRight,
   ArrowRight,
+  CalendarClock,
   ChevronRight,
   Gift,
   Globe2,
@@ -15,26 +16,34 @@ import {
   Ticket,
   X,
 } from "lucide-react";
-import {
-  motion,
-  useReducedMotion,
-} from "motion/react";
+import { motion, useReducedMotion } from "motion/react";
 import { fetchStores } from "@/lib/pedidos-api";
 import { useClub } from "./club-provider";
 import { ResponsiveClubPhoto } from "../club-motion";
-import heroImage from "../../../public/club/pan-de-jamon/hero.webp";
-import mobileHeroImage from "../../../public/club/pan-de-jamon/hero-mobile.webp";
-import ticketImage from "../../../public/club/pan-de-jamon/raspadito.webp";
+import heroDesktopImage from "../../../public/club/new-year-2027/hero-desktop.jpg";
+import heroMobileImage from "../../../public/club/new-year-2027/hero-mobile.jpg";
+import ticketImage from "../../../public/club/essential/raspadito-ticket.webp";
 import "./pan-de-jamon-launch.css";
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+const FALLBACK_DRAW_AT = "2027-01-06T20:00:00-04:00";
 // Verified storefront contact, used while configured store contacts load.
 const STOREFRONT_CONTACT = "584120948310";
 const ORDER_MESSAGE =
-  "Hola, quiero pedir pan de jamón de La Bodega. ¿Me indican disponibilidad y cómo hacer el pedido?";
+  "Hola, quiero pedir pan de jamón de La Bodega para Año Nuevo. ¿Me indican disponibilidad y cómo hacer el pedido?";
 
 function orderHref(phone: string) {
   return `https://wa.me/${phone}?text=${encodeURIComponent(ORDER_MESSAGE)}`;
+}
+
+function drawCountdownText(drawAtIso: string | null | undefined, nowMs: number) {
+  const parsed = drawAtIso ? Date.parse(drawAtIso) : NaN;
+  const target = Number.isFinite(parsed) ? parsed : Date.parse(FALLBACK_DRAW_AT);
+  const diffMs = target - nowMs;
+  if (diffMs <= 0) return "Sorteo en vivo · 6 de enero";
+  const days = Math.ceil(diffMs / 86_400_000);
+  if (days === 1) return "Mañana · Sorteo 6 de enero";
+  return `Faltan ${days} días · Sorteo 6 de enero`;
 }
 
 /** Start the same responsive request used by the hero during session recovery. */
@@ -44,14 +53,14 @@ export function PanDeJamonPreload() {
       <link
         rel="preload"
         as="image"
-        href={heroImage.src}
+        href={heroDesktopImage.src}
         media="(min-width: 768px)"
         fetchPriority="high"
       />
       <link
         rel="preload"
         as="image"
-        href={mobileHeroImage.src}
+        href={heroMobileImage.src}
         media="(max-width: 767px)"
         fetchPriority="high"
       />
@@ -113,6 +122,8 @@ export function PanDeJamonLaunch() {
       ? promo.collection
       : null;
   const current = collection ? Math.max(0, collection.current) : 0;
+  const drawEntries = active && promo && promo.drawEntries > 0 ? promo.drawEntries : 0;
+  const drawBadge = drawCountdownText(promo?.drawAt, now);
 
   return (
     <>
@@ -130,12 +141,12 @@ export function PanDeJamonLaunch() {
             <picture>
               <source
                 media="(max-width: 767px)"
-                srcSet={mobileHeroImage.src}
-                type="image/webp"
+                srcSet={heroMobileImage.src}
+                type="image/jpeg"
               />
               <Image
-                src={heroImage}
-                alt="Pan de jamón de La Bodega, cortado en rebanadas sobre su tabla de madera"
+                src={heroDesktopImage}
+                alt="Mesa de Año Nuevo 2027 en La Bodega con pan de jamón recién horneado y copa de espumante"
                 fill
                 unoptimized
                 loading="eager"
@@ -147,16 +158,40 @@ export function PanDeJamonLaunch() {
           </ResponsiveClubPhoto>
         </div>
         <div className="ham-hero-shade" aria-hidden="true" />
-        <div className="ham-hero-copy">
-          <p className="ham-season">Ya salió del horno</p>
+        <motion.div
+          className="ham-hero-copy"
+          initial={reduce ? false : { opacity: 0, y: 14 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.55, ease: EASE }}
+        >
+          <p className="ham-season">Rumbo al 2027</p>
           <h1 id="ham-launch-title">
-            Diciembre sabe <br />a pan de jamón.
+            Recibe el 2027
+            <br />
+            con tu ticket navideño.
           </h1>
           <p className="ham-hero-description">
-            Para compartir en la mesa, llevar de visita o darte un gusto. Pídelo
-            online como prefieras.
+            Activa tus raspaditos antes del 6 de enero, descubre premios al
+            instante y entra en el sorteo final.
           </p>
           <div className="ham-hero-actions">
+            <Link className="ham-action ham-action-ticket" href={scratchHref}>
+              <span className="ham-ticket-badge" aria-hidden="true">
+                <Ticket size={20} className="ham-ticket-ic" />
+                <Sparkles size={12} className="ham-ticket-spark" />
+              </span>
+              <span className="ham-ticket-label">
+                <span>{scratchLabel}</span>
+                {state !== "ended" && (
+                  <small>Ticket navideño con premio</small>
+                )}
+              </span>
+              <ArrowUpRight
+                size={18}
+                className="ham-ticket-arrow"
+                aria-hidden="true"
+              />
+            </Link>
             <motion.button
               type="button"
               className="ham-action ham-action-buy"
@@ -165,67 +200,56 @@ export function PanDeJamonLaunch() {
               whileTap={reduce ? undefined : { scale: 0.98 }}
               transition={{ duration: 0.18, ease: EASE }}
             >
-              <ShoppingBag size={18} aria-hidden="true" />
-              Pedir online
-              <ChevronRight size={17} aria-hidden="true" />
+              <ShoppingBag size={17} aria-hidden="true" />
+              Pedir pan de jamón
+              <ChevronRight size={16} aria-hidden="true" />
             </motion.button>
-            <Link className="ham-action ham-action-ticket" href={scratchHref}>
-              <span className="ham-ticket-badge" aria-hidden="true">
-                <Ticket size={22} className="ham-ticket-ic" />
-                <Sparkles size={13} className="ham-ticket-spark" />
-              </span>
-              <span className="ham-ticket-label">
-                <span>{scratchLabel}</span>
-                {state !== "ended" && (
-                  <small>Ticket navideño con premio</small>
-                )}
-              </span>
-              <ArrowUpRight size={18} className="ham-ticket-arrow" aria-hidden="true" />
-            </Link>
           </div>
-        </div>
+        </motion.div>
       </section>
 
-      <section className="ham-ticket" aria-labelledby="ham-ticket-title">
+      <motion.section
+        className="ham-ticket"
+        aria-labelledby="ham-ticket-title"
+        initial={false}
+        whileInView={
+          reduce
+            ? { opacity: 1, y: 0 }
+            : { opacity: [0.8, 1], y: [16, 0] }
+        }
+        viewport={{ once: true, amount: 0.12 }}
+        transition={{ duration: reduce ? 0 : 0.55, ease: EASE }}
+      >
         <div className="ham-ticket-photo">
           <Image
             src={ticketImage}
-            alt="Pan de jamón de La Bodega con aceitunas y pasas, listo para compartir en Navidad"
+            alt="Ticket navideño oficial del Raspadito de La Bodega sobre terciopelo rojo"
             fill
             placeholder="blur"
-            sizes="(max-width: 767px) 100vw, 510px"
+            sizes="(max-width: 767px) 100vw, 520px"
           />
         </div>
         <div className="ham-ticket-copy">
+          {(state === "active" || state === "loading") && (
+            <div className="ham-draw-pill">
+              <CalendarClock size={14} aria-hidden="true" />
+              <span>{drawBadge}</span>
+            </div>
+          )}
           <h2 id="ham-ticket-title">
             {state === "ended"
               ? "La temporada de raspaditos terminó."
               : state === "unavailable"
                 ? "Tu ticket, en el club."
-                : "¿Y si tu pan trae premio?"}
+                : "Tu ticket navideño sigue jugando en 2027."}
           </h2>
           <p>
             {state === "ended"
               ? "Gracias por ser parte. Revisa en tu Wallet los premios que todavía tengas disponibles."
               : state === "unavailable"
                 ? "La activación no está disponible por ahora. Si tienes un ticket, también puedes consultarlo en caja."
-                : "Raspa el código de tu ticket y actívalo aquí. Si ganas, tu premio queda en la Wallet."}
+                : "Raspa el código de tu pan de jamón y actívalo aquí. Cada ticket suma para el sorteo final de 5 increíbles premios en vivo por Instagram."}
           </p>
-          {(state === "active" || state === "loading") && (
-            <p>
-              Tus tickets activados también cuentan para participar en el{" "}
-              <strong>sorteo final de 5 increíbles premios</strong>. Lo haremos el{" "}
-              <strong>6 de enero, en vivo por Instagram</strong>.
-            </p>
-          )}
-          <Link className="ham-action ham-action-ticket ham-ticket-cta" href={scratchHref}>
-            <span className="ham-ticket-badge" aria-hidden="true">
-              <Ticket size={20} className="ham-ticket-ic" />
-              <Sparkles size={12} className="ham-ticket-spark" />
-            </span>
-            <span>{scratchLabel}</span>
-            <ArrowUpRight size={18} className="ham-ticket-arrow" aria-hidden="true" />
-          </Link>
           {state === "loading" && (
             <div className="ham-ticket-loading" role="status">
               <span />
@@ -236,7 +260,7 @@ export function PanDeJamonLaunch() {
             <div className="ham-collection">
               <div className="ham-collection-heading">
                 <span>
-                  <Ticket size={16} aria-hidden="true" />
+                  <Ticket size={15} aria-hidden="true" />
                   Tu avance para el sorteo
                 </span>
                 <strong>
@@ -249,17 +273,39 @@ export function PanDeJamonLaunch() {
                 aria-label="Tickets activados para participar en el sorteo final"
               />
               <p>
-                <Gift size={16} aria-hidden="true" />
-                Con {collection.required}{" "}
-                {collection.required === 1
-                  ? "ticket activado"
-                  : "tickets activados"}
-                , sumas una participación en el sorteo final.
+                <Gift size={15} aria-hidden="true" />
+                <span>
+                  {drawEntries > 0 ? (
+                    <>
+                      <strong>
+                        {drawEntries}{" "}
+                        {drawEntries === 1
+                          ? "participación lista."
+                          : "participaciones listas."}
+                      </strong>{" "}
+                    </>
+                  ) : null}
+                  Con {collection.required}{" "}
+                  {collection.required === 1
+                    ? "ticket activado"
+                    : "tickets activados"}
+                  , sumas una participación en el sorteo del 6 de enero.
+                </span>
               </p>
             </div>
           )}
+          <Link className="ham-ticket-link" href={scratchHref}>
+            <span>
+              {state === "ended"
+                ? "Ir a mi Wallet"
+                : state === "unavailable"
+                  ? "Consultar raspadito"
+                  : "Ingresar código de ticket"}
+            </span>
+            <ArrowUpRight size={16} aria-hidden="true" />
+          </Link>
         </div>
-      </section>
+      </motion.section>
       {orderDialogOpen && (
         <HamOrderDialog
           contact={contact}
@@ -297,7 +343,9 @@ function HamOrderDialog({
       }}
     >
       <div className="studio-dialog-head">
-        <span className="ham-order-eyebrow"><ShoppingBag size={14} aria-hidden="true" /> Del horno a tu mesa</span>
+        <span className="ham-order-eyebrow">
+          <ShoppingBag size={14} aria-hidden="true" /> Mesa de Año Nuevo 2027
+        </span>
         <button
           type="button"
           aria-label="Cerrar opciones de pedido"
@@ -306,9 +354,13 @@ function HamOrderDialog({
           <X />
         </button>
       </div>
-      <h2 id="ham-order-dialog-title">Tu pan de jamón,<br /><em>a un clic.</em></h2>
+      <h2 id="ham-order-dialog-title">
+        Tu pan de jamón,
+        <br />
+        <em>para recibir el 2027.</em>
+      </h2>
       <p className="ham-order-sub" id="ham-order-description">
-        Pídelo online. Nosotros lo horneamos para ti.
+        Pídelo online para tu cena de fin de año. Nosotros lo horneamos para ti.
       </p>
       <div className="ham-order-options">
         <Link
@@ -317,21 +369,46 @@ function HamOrderDialog({
           onClick={() => ref.current?.close()}
         >
           <span className="ham-order-web-top">
-            <span className="ham-order-online"><Globe2 size={13} aria-hidden="true" /> Tienda online</span>
+            <span className="ham-order-online">
+              <Globe2 size={13} aria-hidden="true" /> Tienda online
+            </span>
             <span className="ham-order-web-note">Desde tu celular</span>
           </span>
           <span className="ham-order-web-body">
             <span className="ham-order-web-copy">
-              <b>Haz tu pedido<br />en la web</b>
-              <small>Elige tu pan, la fecha<br />y reserva en pocos pasos.</small>
+              <b>
+                Haz tu pedido
+                <br />
+                en la web
+              </b>
+              <small>
+                Elige tu pan, la fecha
+                <br />y reserva en pocos pasos.
+              </small>
             </span>
             <span className="ham-order-browser" aria-hidden="true">
-              <span className="ham-order-browser-bar"><i /><i /><i /><Globe2 size={10} /></span>
-              <span className="ham-order-browser-content"><ShoppingBag size={30} strokeWidth={1.5} /><span /><span /><span className="ham-order-browser-button">Reservar <ArrowRight size={9} /></span></span>
-              <span className="ham-order-cursor"><ArrowUpRight size={21} /></span>
+              <span className="ham-order-browser-bar">
+                <i />
+                <i />
+                <i />
+                <Globe2 size={10} />
+              </span>
+              <span className="ham-order-browser-content">
+                <ShoppingBag size={30} strokeWidth={1.5} />
+                <span />
+                <span />
+                <span className="ham-order-browser-button">
+                  Reservar <ArrowRight size={9} />
+                </span>
+              </span>
+              <span className="ham-order-cursor">
+                <ArrowUpRight size={21} />
+              </span>
             </span>
           </span>
-          <span className="ham-order-web-cta">Pedir online <ArrowRight size={18} aria-hidden="true" /></span>
+          <span className="ham-order-web-cta">
+            Pedir online <ArrowRight size={18} aria-hidden="true" />
+          </span>
         </Link>
         <span className="ham-order-divider">¿Prefieres que te ayudemos?</span>
         <a

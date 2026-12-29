@@ -48,40 +48,25 @@ export function ClubBackdrop({
             style={{ y: 0 }}
           >
             <svg
-              className="ham-wheat ham-wheat-left"
-              viewBox="0 0 240 600"
+              className="ham-starburst ham-starburst-left"
+              viewBox="0 0 360 360"
               fill="none"
             >
-              <path d="M100 590C90 420 142 230 126 30" />
-              {Array.from({ length: 9 }, (_, i) => (
-                <g
-                  key={i}
-                  transform={`translate(${126 - i * 2} ${65 + i * 40}) rotate(${i * 2})`}
-                >
-                  <path d="M0 25C-44 16-65-15-53-42C-20-29-2-9 0 25Z" />
-                  <path d="M0 25C44 16 65-15 53-42C20-29 2-9 0 25Z" />
-                  <path d="M-53-42-68-71M53-42 68-71" />
-                </g>
-              ))}
+              <circle cx="180" cy="180" r="142" />
+              <circle cx="180" cy="180" r="96" strokeDasharray="3 9" />
+              <path d="M180 18V342M18 180H342M66 66L294 294M294 66L66 294" />
             </svg>
             <svg
-              className="ham-wheat ham-wheat-right"
-              viewBox="0 0 240 600"
+              className="ham-starburst ham-starburst-right"
+              viewBox="0 0 360 360"
               fill="none"
             >
-              <path d="M100 590C90 420 142 230 126 30" />
-              {Array.from({ length: 9 }, (_, i) => (
-                <g
-                  key={i}
-                  transform={`translate(${126 - i * 2} ${65 + i * 40}) rotate(${i * 2})`}
-                >
-                  <path d="M0 25C-44 16-65-15-53-42C-20-29-2-9 0 25ZM0 25C44 16 65-15 53-42C20-29 2-9 0 25Z" />
-                  <path d="M-53-42-68-71M53-42 68-71" />
-                </g>
-              ))}
+              <circle cx="180" cy="180" r="150" />
+              <circle cx="180" cy="180" r="108" strokeDasharray="2 10" />
+              <path d="M180 24V336M24 180H336" />
             </svg>
             <div className="ham-backdrop-type">
-              DICIEMBRE
+              2027
               <br />
               EN LA CASA.
             </div>

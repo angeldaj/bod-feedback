@@ -75,7 +75,8 @@ function labelLines(label: string, n: number): { lines: string[]; size: number }
   }
   const chord = 2 * R * 0.84 * Math.sin(Math.PI / n);
   const longest = Math.max(...lines.map((l) => l.length));
-  return { lines, size: Math.min(n > 8 ? 12 : 14, (chord * 0.86) / (longest * 0.62)) };
+  const maxSize = n > 10 ? 11.5 : n > 8 ? 13 : 15;
+  return { lines, size: Math.max(8.5, Math.min(maxSize, (chord * 0.88) / (longest * 0.6))) };
 }
 
 /** Rotación inicial: el primer segmento centrado bajo el puntero. */
@@ -96,7 +97,8 @@ export function Wheel({
 }) {
   const n = segments.length;
   const step = 360 / n;
-  const artSize = n > 8 ? 42 : 54;
+  const artSize = n > 10 ? 36 : n > 8 ? 42 : 54;
+  const artRadius = n > 8 ? 0.47 : 0.5;
   return (
     <div className={`wheel${mini ? " mini" : ""}`} data-won={winnerId ? "true" : undefined} aria-hidden="true">
       <div className="wheel-rotor" ref={rotorRef} style={{ transform: `rotate(${restAngle(n)}deg)` }}>
@@ -110,7 +112,7 @@ export function Wheel({
                 <path d={slicePath(i * step, (i + 1) * step)} />
                 {mini ? null : (
                   <g transform={`rotate(${c})`}>
-                    <g className="seg-art" transform={`translate(0 ${-R * 0.5})`}>
+                    <g className="seg-art" transform={`translate(0 ${-R * artRadius})`}>
                       <circle className="seg-art-bg" r={artSize * 0.52} />
                       <Art kind={segmentArt(seg.icon)} x={-artSize / 2} y={-artSize / 2} width={artSize} height={artSize} />
                     </g>

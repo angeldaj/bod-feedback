@@ -15,7 +15,7 @@ export type HamBreadHome = {
   today: string;
   /** Todavía se puede pedir para hoy, si queda pan. */
   sameDayOpen: boolean;
-  /** Horas en punto que se ofrecen para otro día, ambas inclusive. */
+  /** Horas en punto que se ofrecen, ambas inclusive. */
   pickupHours: { first: number; last: number };
   /** Días en que se retira solo en `peakPickupStoreId`. */
   peakDates: string[];
@@ -25,8 +25,10 @@ export type HamBreadHome = {
 /** El pedido se aparta sin pago (spec 196): se registra con `reportHamBreadPayment`. */
 export type HamBreadOrderInput = Omit<OrderInput, "paymentReference"> & {
   scheduledDate: string;
-  /** Hora en punto; solo si no es para hoy. */
+  /** Hora en punto; obligatoria salvo con `asap` (spec 209). */
   scheduledHour?: number;
+  /** «Lo antes posible», solo para hoy. */
+  asap?: boolean;
   /** Cédula del cliente (la-bodega-api spec 191). */
   customerIdType: "V" | "E";
   customerIdNumber: string;
@@ -36,11 +38,16 @@ export function fetchHamBreadHome(): Promise<HamBreadHome> {
   return request<HamBreadHome>("/storefront/ham-bread", { cache: "no-store" });
 }
 
-type ApiProduct = { id: string; name: string; description: string; priceUsd: number; imageUrl: string | null; soldOut: boolean; availableToday: number };
+type ApiProduct = { id: string; name: string; description: string; priceUsd: number; imageUrl: string | null; soldOut: boolean; availableForSlot: number | null };
 
-/** `availableToday` es lo de ese local para retiro, o lo de todos para delivery (la-bodega-api spec 199). */
-export async function fetchHamBreadProducts(storeId: string, mode: "delivery" | "pickup"): Promise<Product[]> {
-  const catalog = await request<{ products: ApiProduct[] }>(`/storefront/ham-bread/stores/${storeId}/catalog?mode=${mode}`, {
+/** Cuándo se entrega: una hora en punto o «lo antes posible» (la-bodega-api spec 209). */
+export type HamBreadSlot = { date: string; hour: number | null; asap: boolean };
+
+/** Lo disponible es de ese local para retiro, o de todos para delivery (la-bodega-api spec 199), y depende de la entrega (spec 209). */
+export async function fetchHamBreadProducts(storeId: string, mode: "delivery" | "pickup", slot: HamBreadSlot): Promise<Product[]> {
+  const query = new URLSearchParams({ mode, date: slot.date });
+  if (!slot.asap && slot.hour !== null) query.set("hour", String(slot.hour));
+  const catalog = await request<{ products: ApiProduct[] }>(`/storefront/ham-bread/stores/${storeId}/catalog?${query}`, {
     cache: "no-store",
   });
   return catalog.products.map((p) => ({
@@ -52,8 +59,31 @@ export async function fetchHamBreadProducts(storeId: string, mode: "delivery" | 
     price: p.priceUsd,
     image: p.imageUrl ?? "",
     soldOut: p.soldOut,
-    availableToday: p.availableToday,
+    available: p.availableForSlot,
   }));
+}
+
+export type HamBreadSlots = {
+  /** Hay pan ya hecho para todo el carrito. */
+  asap: boolean;
+  /** `full`: el pedido no cabe en esa hora; `past`: ya no da tiempo. */
+  hours: { hour: number; status: "open" | "full" | "past" }[];
+};
+
+export type HamBreadSlotsInput = {
+  date: string;
+  storeId: string;
+  mode: "delivery" | "pickup";
+  items: { productId: string; quantity: number }[];
+};
+
+/** A qué horas se puede entregar un carrito, que puede estar vacío (la-bodega-api spec 209). */
+export function fetchHamBreadSlots(input: HamBreadSlotsInput): Promise<HamBreadSlots> {
+  return request<HamBreadSlots>("/storefront/ham-bread/slots", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(input),
+  });
 }
 
 /** Spec 193 de la-bodega-api: el pedido creado trae su enlace público. */
@@ -102,8 +132,10 @@ export type PublicHamBreadOrder = {
   storeAddress: string;
   zoneName: string | null;
   scheduledDate: string | null;
-  /** Hora en punto; `null` si es para hoy (spec 196). */
+  /** Hora en punto; `null` en pedidos viejos (spec 196). */
   scheduledHour: number | null;
+  /** «Lo antes posible» (spec 209). */
+  asap?: boolean;
   items: { name: string; quantity: number }[];
   payment: HamBreadPaymentState;
   /** Todavía puede corregir los datos de su pago, una vez. Falta si el servidor es anterior a la spec 206. */
@@ -200,6 +232,8 @@ export type MemberHamBreadOrder = {
   zoneName: string | null;
   scheduledDate: string | null;
   scheduledHour: number | null;
+  /** «Lo antes posible» (spec 209). */
+  asap?: boolean;
   items: { name: string; quantity: number }[];
   totalUsd: number;
   totalBs: number;
@@ -223,6 +257,8 @@ export type MemberPickupPass = {
   storeAddress: string;
   scheduledDate: string | null;
   scheduledHour: number | null;
+  /** «Lo antes posible» (spec 209). */
+  asap?: boolean;
   items: { name: string; quantity: number }[];
   /** Lo que codifica el QR; `null` si ya se retiró. */
   qrUrl: string | null;

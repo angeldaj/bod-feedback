@@ -694,7 +694,7 @@
 .mc2 .seg-default { --seg: #efe3d0; --seg-ink: #4a3526; }
 .mc2 .k-ruleta { --v-bg: linear-gradient(120deg, #ffd6df, #f593ab); --v-ink: #3a0f1c; }
 
-.mc2 .wheel { position: relative; width: min(100%, 380px); aspect-ratio: 1; margin-inline: auto; }
+.mc2 .wheel { position: relative; width: min(100%, 440px); aspect-ratio: 1; margin-inline: auto; }
 .mc2 .wheel-rotor { position: absolute; inset: 0; border-radius: 50%; will-change: transform; box-shadow: 0 34px 50px -30px rgba(90, 40, 10, 0.65), 0 10px 20px -14px rgba(90, 40, 10, 0.4); }
 .mc2 .wheel-rotor svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .mc2 .wheel-rim { fill: #2a1a11; }
@@ -722,7 +722,7 @@
 .mc2 .seg > path { stroke: transparent; stroke-width: 0; }
 .mc2 .wheel[data-won] .seg:not(.win) > path, .mc2 .wheel[data-won] .seg:not(.win) g { opacity: 0.58; }
 .mc2 .wheel[data-won] .seg.win > path { stroke: #fffaf2; stroke-width: 6; stroke-linejoin: round; paint-order: stroke; }
-.mc2 .wheel-hub { position: absolute; left: 50%; top: 50%; width: 21%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #3a2a1f, #150e09 72%); box-shadow: 0 0 0 4px #fffaf2, 0 8px 16px -6px rgba(20, 10, 4, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12); display: grid; place-items: center; }
+.mc2 .wheel-hub { position: absolute; left: 50%; top: 50%; width: 18.5%; aspect-ratio: 1; translate: -50% -50%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #3a2a1f, #150e09 72%); box-shadow: 0 0 0 4px #fffaf2, 0 8px 16px -6px rgba(20, 10, 4, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.12); display: grid; place-items: center; }
 .mc2 .wheel-hub img { width: 62%; height: auto; }
 .mc2 .wheel-pointer { position: absolute; left: 50%; top: -4.5%; width: 11%; margin-left: -5.5%; transform-origin: 50% 35%; filter: drop-shadow(0 5px 6px rgba(60, 20, 5, 0.45)); }
 .mc2 .wheel-pointer path { fill: var(--coral-fill); stroke: #2a1a11; stroke-width: 2.5; }
@@ -812,7 +812,8 @@
 
 @media (min-width: 1024px) {
   .mc2 .mg-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-  .mc2 .view-ruleta { grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr); column-gap: 48px; align-items: start; }
+  .mc2 .view-ruleta { grid-template-columns: minmax(0, 1.24fr) minmax(0, 0.86fr); column-gap: 48px; align-items: start; }
+  .mc2 .view-ruleta .wheel { width: min(100%, 510px); }
   .mc2 .view-ruleta > .v-head { grid-column: 1 / -1; }
   .mc2 .ruleta-side { padding-top: 12px; }
   .mc2 .spin-btn { min-height: 52px; font-size: 1.05rem; }

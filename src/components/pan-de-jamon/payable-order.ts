@@ -21,11 +21,11 @@ export type PayableOrder = {
   offsetMs: number;
 };
 
-type Delivery = Pick<PublicHamBreadOrder, "mode" | "storeName" | "zoneName" | "scheduledDate" | "scheduledHour">;
+type Delivery = Pick<PublicHamBreadOrder, "mode" | "storeName" | "zoneName" | "scheduledDate" | "scheduledHour" | "asap">;
 
-function deliveryText({ mode, storeName, zoneName, scheduledDate, scheduledHour }: Delivery): string {
+function deliveryText({ mode, storeName, zoneName, scheduledDate, scheduledHour, asap }: Delivery): string {
   const where = mode === "pickup" ? `Retiro en ${storeName}` : `Delivery${zoneName ? ` a ${zoneName}` : ""}`;
-  return scheduledDate ? `${where} · ${formatDeliverySlot(scheduledDate, scheduledHour)}` : where;
+  return scheduledDate ? `${where} · ${formatDeliverySlot(scheduledDate, scheduledHour, asap)}` : where;
 }
 
 export function payableFromCreated(

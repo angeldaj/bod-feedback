@@ -296,10 +296,54 @@
   overflow: hidden;
   box-shadow: 0 12px 35px #2a1a1112;
 }
+.essential-root .rc-media {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  min-height: 150px;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--surface-2, #231811);
+}
+.essential-root .rc-media .ph-img {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+}
 .essential-root .rc-media .ph-photo {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
+  object-position: center;
+}
+@media (max-width: 520px) {
+  .essential-root .rc-media {
+    min-height: 120px;
+    aspect-ratio: 4 / 3;
+  }
+  .essential-root .rc.feat .rc-media {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    min-height: 170px;
+  }
+}
+@media (min-width: 521px) {
+  .essential-root .rc.feat .rc-media {
+    width: 48%;
+    aspect-ratio: auto;
+    min-height: 200px;
+    align-self: stretch;
+  }
+}
+@media (min-width: 1024px) {
+  .essential-root .rc.feat .rc-media {
+    width: 50%;
+    min-height: 220px;
+  }
 }
 @media (max-width: 767px) {
   .essential-root .quiet-welcome-alive {

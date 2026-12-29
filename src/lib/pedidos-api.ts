@@ -32,8 +32,8 @@ export type Product = {
   image: string;
   /** Se muestra, pero no se puede pedir. */
   soldOut: boolean;
-  /** Cuántos quedan para hoy (solo pan de jamón). */
-  availableToday?: number;
+  /** Cuántos quedan para la entrega elegida (solo pan de jamón); `null`: sin tope. */
+  available?: number | null;
 };
 
 export type DeliveryZone = { id: string; name: string; /** USD */ price: number };

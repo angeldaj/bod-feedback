@@ -401,9 +401,9 @@ export function WordGame({
             type="button"
             className="help"
             onClick={() => helpRef.current?.showModal()}
-            aria-label="Cómo se juega"
           >
             <CircleHelp aria-hidden="true" />
+            <span>¿Cómo jugar?</span>
           </button>
         </div>
         <h1>Palabra del día</h1>
@@ -672,10 +672,17 @@ export function WordGame({
             </div>
           ) : null}
           <section className="pw-rules" aria-labelledby="pw-rules-title">
-            <h2 id="pw-rules-title">Cómo se juega</h2>
-            <p>
-              Adivina la palabra de 5 letras en {game.maxGuesses} intentos.
-            </p>
+            <div className="pw-rules-head">
+              <span className="pw-rules-ic" aria-hidden="true">
+                <CircleHelp />
+              </span>
+              <div>
+                <h2 id="pw-rules-title">¿Cómo se juega?</h2>
+                <p>
+                  Adivina la palabra de 5 letras en {game.maxGuesses} intentos.
+                </p>
+              </div>
+            </div>
             <Rules game={game} />
           </section>
         </aside>
@@ -689,18 +696,25 @@ export function WordGame({
           e.target === helpRef.current && helpRef.current?.close()
         }
       >
-        <h2 id="pw-how-title">Cómo se juega</h2>
-        <p>
-          Adivina la palabra de 5 letras en {game.maxGuesses} intentos. Después
-          de cada intento, las fichas cambian de color.
-        </p>
+        <div className="pw-rules-head">
+          <span className="pw-rules-ic" aria-hidden="true">
+            <CircleHelp />
+          </span>
+          <div>
+            <h2 id="pw-how-title">¿Cómo se juega?</h2>
+            <p>
+              Adivina la palabra de 5 letras en {game.maxGuesses} intentos.
+              Después de cada intento, las fichas cambian de color.
+            </p>
+          </div>
+        </div>
         <Rules game={game} />
         <button
           type="button"
-          className="pw-btn ink"
+          className="pw-btn gold"
           onClick={() => helpRef.current?.close()}
         >
-          Entendido
+          ¡Listo, a jugar!
         </button>
       </dialog>
     </div>

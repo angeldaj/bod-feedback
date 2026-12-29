@@ -1,37 +1,42 @@
-/* Seasonal campaign inside Esencial. Photography 16px, existing club controls.
-   The food stays in the user's original composition, including its engraved mark. */
+/* Seasonal campaign inside Esencial: Año Nuevo 2027 x Ticket Navideño.
+   Midnight obsidian ground, champagne gold accent, 16px photography framing. */
 .essential-root.new-club.ham-campaign,
 .essential-root.day.new-club.ham-campaign {
-  --ground: #170d0b;
-  --surface: #261815;
-  --surface-2: #32201b;
-  --ink: #fff3df;
-  --body: #e0c9b4;
-  --muted: #cfb39a;
-  --gold: #d9a94a;
-  --gold-hi: #f0c274;
-  --gold-text: #e8bd76;
-  --gold-soft: #e8bd761c;
+  --ground: #0a0b0f;
+  --surface: #13151d;
+  --surface-2: #1b1e29;
+  --ink: #faf6ee;
+  --body: #d5cdc0;
+  --muted: #a69e90;
+  --gold: #e4bf6a;
+  --gold-hi: #f6dca0;
+  --gold-text: #edd087;
+  --gold-soft: rgba(228, 191, 106, 0.14);
   --gold-line: color-mix(in oklab, var(--gold) 55%, transparent);
   --coral: #ffac87;
   --coral-fill: #ff6a3d;
   --coral-hi: #ff8a5f;
   --coral-soft: rgba(255, 138, 95, 0.15);
-  --div: #ebc38a29;
-  --div-strong: #ebc38a52;
-  --track: rgba(255, 243, 223, 0.14);
-  --scrim: rgba(0, 0, 0, 0.66);
-  --hi: rgba(255, 236, 205, 0.08);
-  --sheen: rgba(255, 214, 150, 0.14);
-  --lift: inset 0 1px 0 rgba(255, 236, 205, 0.05), 0 2px 6px -2px rgba(0, 0, 0, 0.5);
-  --lift-hover: inset 0 1px 0 rgba(255, 236, 205, 0.07), 0 6px 8px -4px rgba(0, 0, 0, 0.55);
+  --div: rgba(237, 208, 135, 0.16);
+  --div-strong: rgba(237, 208, 135, 0.34);
+  --track: rgba(250, 246, 238, 0.14);
+  --scrim: rgba(6, 7, 10, 0.72);
+  --hi: rgba(250, 246, 238, 0.08);
+  --sheen: rgba(246, 220, 160, 0.16);
+  --lift:
+    inset 0 1px 0 rgba(250, 246, 238, 0.06),
+    0 2px 8px -2px rgba(0, 0, 0, 0.55);
+  --lift-hover:
+    inset 0 1px 0 rgba(250, 246, 238, 0.09),
+    0 8px 16px -6px rgba(0, 0, 0, 0.6);
   color: var(--ink);
   color-scheme: dark;
 }
+/* Nocturnal slate tint when day mode is toggled, preserving Page Theme Lock. */
 .essential-root.day.new-club.ham-campaign {
-  --ground: #481b22;
-  --surface: #381a1d;
-  --surface-2: #492329;
+  --ground: #11141e;
+  --surface: #1a1e2c;
+  --surface-2: #23283a;
 }
 .essential-root.day.new-club.ham-campaign .bal > span,
 .essential-root.day.new-club.ham-campaign .bal .tab-nums,
@@ -39,15 +44,15 @@
   color: var(--gold-text);
 }
 .essential-root.ham-campaign .launch-rank-pill {
-  background: rgba(224, 180, 92, 0.16);
-  box-shadow: inset 0 0 0 1px rgba(224, 180, 92, 0.34);
-  color: #f4d38b;
+  background: rgba(228, 191, 106, 0.16);
+  box-shadow: inset 0 0 0 1px rgba(228, 191, 106, 0.36);
+  color: #f6dca0;
 }
 .essential-root.ham-campaign .launch-rank-pill svg {
   color: var(--gold-hi);
 }
 .essential-root.ham-campaign .dock-current {
-  box-shadow: inset 0 1px 0 rgba(255, 243, 223, 0.24);
+  box-shadow: inset 0 1px 0 rgba(250, 246, 238, 0.24);
 }
 .essential-root.ham-campaign .studio-dialog {
   background: var(--surface);
@@ -69,37 +74,60 @@
   color: var(--ink);
 }
 .essential-root.ham-campaign .studio-dock {
-  background: linear-gradient(180deg, #fff3df12, transparent), #261815ed;
-  border-color: #ebc38a52;
-  box-shadow: inset 0 1px 0 #fff3df26, 0 4px 12px #0d09094d;
+  background: linear-gradient(180deg, rgba(250, 246, 238, 0.08), transparent),
+    rgba(19, 21, 29, 0.92);
+  border-color: rgba(237, 208, 135, 0.34);
+  box-shadow:
+    inset 0 1px 0 rgba(250, 246, 238, 0.16),
+    0 6px 18px rgba(4, 5, 9, 0.55);
 }
 .essential-root.ham-campaign .studio-dock::before {
-  background: radial-gradient(ellipse at 25% 0, #e8bd761a, transparent 55%);
+  background: radial-gradient(
+    ellipse at 25% 0,
+    rgba(246, 220, 160, 0.12),
+    transparent 55%
+  );
 }
 .essential-root.ham-campaign .studio-dock .dock-item {
-  color: #e0c9b4;
+  color: #cfc6b8;
 }
 .essential-root.ham-campaign .studio-dock .dock-item[aria-current] {
-  color: #fff3df;
+  color: #faf6ee;
 }
 @media (prefers-reduced-transparency: reduce) {
   .essential-root.ham-campaign .studio-dock {
-    background: #261815 !important;
+    background: #13151d !important;
   }
 }
+
+/* ---- New Year 2027 Midnight Champagne Backdrop ---- */
 .ham-campaign .club-backdrop {
   background:
-    radial-gradient(ellipse at 100% 5%, #9c4d303d, transparent 55%),
-    linear-gradient(125deg, transparent 15%, #0d0909a6 80%), var(--ground);
+    radial-gradient(ellipse at 92% 4%, rgba(228, 191, 106, 0.16), transparent 52%),
+    radial-gradient(ellipse at 12% 88%, rgba(44, 62, 112, 0.22), transparent 56%),
+    linear-gradient(145deg, transparent 10%, rgba(5, 6, 10, 0.72) 85%),
+    var(--ground);
 }
 .ham-campaign .club-light-0 {
-  background: radial-gradient(ellipse, #c863454d, transparent 68%);
+  background: radial-gradient(
+    ellipse,
+    rgba(228, 191, 106, 0.24),
+    transparent 68%
+  );
 }
 .ham-campaign .club-light-1 {
-  background: radial-gradient(ellipse, #d9a94a40, transparent 68%);
+  background: radial-gradient(
+    ellipse,
+    rgba(246, 220, 160, 0.18),
+    transparent 68%
+  );
 }
 .ham-campaign .club-light-2 {
-  background: radial-gradient(ellipse, #9e2f4359, transparent 68%);
+  background: radial-gradient(
+    ellipse,
+    rgba(56, 78, 132, 0.26),
+    transparent 68%
+  );
 }
 .ham-campaign .club-light-lines {
   display: none;
@@ -111,54 +139,52 @@
   left: -45vw;
   top: 10vh;
   border-radius: 50%;
-  border: 1px solid #e8bd7652;
+  border: 1px solid rgba(237, 208, 135, 0.22);
   box-shadow:
-    0 0 0 22px #e8bd7608,
-    0 0 0 23px #e8bd7630,
-    0 0 0 85px #e8bd7605,
-    0 0 0 86px #e8bd7624;
-  transform: rotate(-38deg);
+    0 0 0 22px rgba(237, 208, 135, 0.03),
+    0 0 0 23px rgba(237, 208, 135, 0.14),
+    0 0 0 85px rgba(237, 208, 135, 0.015),
+    0 0 0 86px rgba(237, 208, 135, 0.1);
+  transform: rotate(-34deg);
 }
 .ham-backdrop-engraving {
   position: absolute;
   inset: 0;
 }
-.ham-wheat {
+.ham-starburst {
   position: absolute;
-  width: clamp(250px, 28vw, 480px);
-  height: 110vh;
-  stroke: #edc58d;
-  stroke-width: 0.8;
-  opacity: 0.42;
+  width: clamp(260px, 30vw, 460px);
+  height: clamp(260px, 30vw, 460px);
+  stroke: #edd087;
+  stroke-width: 0.75;
+  opacity: 0.24;
 }
-.ham-wheat-left {
-  left: -7vw;
-  top: 6vh;
-  transform: rotate(-22deg);
+.ham-starburst-left {
+  left: -10vw;
+  top: 12vh;
 }
-.ham-wheat-right {
-  right: -7vw;
-  top: -25vh;
-  transform: rotate(154deg);
+.ham-starburst-right {
+  right: -9vw;
+  top: -12vh;
 }
 .ham-backdrop-type {
   position: absolute;
   top: 52vh;
   left: -0.04em;
   font-family: var(--font-club-ui), sans-serif;
-  font-size: clamp(100px, 16vw, 260px);
+  font-size: clamp(110px, 17vw, 270px);
   font-weight: 750;
-  line-height: 0.9;
-  letter-spacing: -0.035em;
+  line-height: 0.88;
+  letter-spacing: -0.04em;
   white-space: nowrap;
   color: transparent;
-  -webkit-text-stroke: 1px #edc58d30;
-  transform: rotate(-12deg);
+  -webkit-text-stroke: 1px rgba(237, 208, 135, 0.16);
+  transform: rotate(-10deg);
 }
 .ham-backdrop-grain {
   position: absolute;
   inset: 0;
-  opacity: 0.12;
+  opacity: 0.11;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23n)' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
   mix-blend-mode: soft-light;
 }
@@ -166,21 +192,23 @@
   padding-block: 12px;
 }
 @media (max-width: 767px) {
-  .ham-wheat-left {
-    left: -135px;
-    top: 8vh;
-    opacity: 0.55;
+  .ham-starburst-left {
+    left: -130px;
+    top: 10vh;
+    opacity: 0.28;
   }
-  .ham-wheat-right {
-    right: -145px;
-    top: -22vh;
-    opacity: 0.5;
+  .ham-starburst-right {
+    right: -135px;
+    top: -12vh;
+    opacity: 0.24;
   }
   .ham-backdrop-type {
     top: 64vh;
-    font-size: 105px;
+    font-size: 108px;
   }
 }
+
+/* ---- Home Layout & Welcome Bar ---- */
 .essential-root .ham-launch-home {
   row-gap: 28px;
 }
@@ -218,7 +246,7 @@
   justify-content: center;
   gap: 9px;
   min-height: 44px;
-  padding: 10px 15px;
+  padding: 10px 16px;
   border: 1px solid var(--div-strong);
   border-radius: 999px;
   color: var(--ink);
@@ -227,22 +255,36 @@
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  transition:
+    border-color 180ms,
+    background-color 180ms,
+    transform 150ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .ham-cash-button:hover {
   border-color: var(--gold-text);
+  background: var(--surface-2);
 }
+.ham-cash-button:active {
+  transform: scale(0.98);
+}
+
+/* ---- Hero: Año Nuevo 2027 x Ticket Navideño ---- */
 .ham-hero {
   position: relative;
   isolation: isolate;
   grid-column: 1 / -1;
   min-width: 0;
-  min-height: 490px;
+  min-height: 485px;
   display: flex;
   align-items: center;
   border-radius: 16px;
+  border: 1px solid rgba(237, 208, 135, 0.22);
   overflow: hidden;
-  background: #1c140e;
-  color: #fff8ed;
+  background: #0a0b0f;
+  color: #faf6ee;
+  box-shadow:
+    inset 0 1px 0 rgba(250, 246, 238, 0.08),
+    0 24px 60px -28px rgba(0, 0, 0, 0.8);
 }
 .ham-hero-media {
   position: absolute;
@@ -252,7 +294,7 @@
 }
 .ham-hero-image {
   position: absolute;
-  inset: -30px -8px;
+  inset: -28px -8px;
 }
 .ham-hero-image picture {
   position: absolute;
@@ -261,35 +303,25 @@
 }
 .ham-hero-image img {
   object-fit: cover;
-  object-position: right bottom;
-}
-/* Matte photographic treatment, scoped to the two campaign images.
-   Static grain and veils stay separate from the parallax and all UI text. */
-.ham-hero-image img,
-.ham-ticket-photo img {
-  filter: saturate(0.62) contrast(0.88) brightness(0.82) sepia(0.12)
-    blur(0.35px);
+  object-position: right center;
+  filter: contrast(1.03) saturate(0.96);
 }
 .ham-hero-media::before,
-.ham-ticket-photo::before,
-.ham-hero-media::after,
-.ham-ticket-photo::after {
+.ham-hero-media::after {
   content: "";
   position: absolute;
   inset: 0;
   pointer-events: none;
 }
-.ham-hero-media::before,
-.ham-ticket-photo::before {
+.ham-hero-media::before {
   z-index: 1;
   background:
-    linear-gradient(180deg, #1c140e59, transparent 38%, #1c140e59),
-    radial-gradient(ellipse at 58% 45%, transparent 20%, #1c140e80 100%);
+    linear-gradient(180deg, rgba(10, 11, 15, 0.42), transparent 34%, rgba(10, 11, 15, 0.5)),
+    radial-gradient(ellipse at 72% 48%, transparent 25%, rgba(10, 11, 15, 0.58) 100%);
 }
-.ham-hero-media::after,
-.ham-ticket-photo::after {
+.ham-hero-media::after {
   z-index: 2;
-  opacity: 0.19;
+  opacity: 0.14;
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' viewBox='0 0 180 180'%3E%3Cfilter id='grain'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.84' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23fff' filter='url(%23grain)' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
   background-size: 180px 180px;
   mix-blend-mode: soft-light;
@@ -301,48 +333,50 @@
   pointer-events: none;
   background: linear-gradient(
     90deg,
-    #160f0af2 0%,
-    #160f0ae0 29%,
-    #160f0a82 47%,
-    #160f0a08 70%
+    rgba(10, 11, 15, 0.96) 0%,
+    rgba(10, 11, 15, 0.9) 34%,
+    rgba(10, 11, 15, 0.56) 54%,
+    rgba(10, 11, 15, 0.06) 76%
   );
 }
 .ham-hero-copy {
-  padding: 40px;
-  width: min(535px, 57%);
+  padding: 42px;
+  width: min(600px, 60%);
 }
 .essential-root .ham-season {
-  margin: 0 0 20px;
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1.4;
-  color: #efc77e;
+  margin: 0 0 18px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: #f3d285;
 }
 .essential-root .ham-hero h1 {
   margin: 0;
-  color: #fff8ed;
+  color: #faf6ee;
   font-family: var(--font-club-ui), sans-serif;
-  font-size: 48px;
+  font-size: 46px;
   font-weight: 650;
-  line-height: 1.1;
-  letter-spacing: -0.03em;
+  line-height: 1.08;
+  letter-spacing: -0.035em;
   text-wrap: balance;
   text-transform: none;
 }
 .essential-root .ham-hero-description {
-  max-width: 340px;
-  margin: 22px 0 0;
+  max-width: 390px;
+  margin: 20px 0 0;
   font-size: 15px;
   font-weight: 450;
-  line-height: 1.65;
-  color: #f2e4d0;
+  line-height: 1.6;
+  color: #dfd7ca;
   text-wrap: pretty;
 }
 .ham-hero-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px;
+  gap: 12px;
   margin-top: 28px;
 }
 .ham-action {
@@ -351,74 +385,64 @@
   align-items: center;
   gap: 9px;
   min-height: 48px;
-  padding: 12px 16px;
+  padding: 12px 18px;
   border-radius: 999px;
-  font-size: 13px;
+  font-size: 13.5px;
   line-height: 1.2;
   font-weight: 650;
   white-space: nowrap;
   transition:
     background-color 180ms,
-    border-color 180ms;
+    border-color 180ms,
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 220ms;
 }
 .ham-action svg {
   flex-shrink: 0;
 }
-.ham-action-buy {
-  border: 0;
-  font-family: inherit;
-  cursor: pointer;
-  background: #e7b75f;
-  color: #28190e;
-}
-.ham-action-buy:hover {
-  background: #f0c77e;
-}
+
+/* Primary Flagship CTA: Ticket Navideño in Champagne Gold & Crimson-Velvet Seal */
 .ham-action-ticket {
   position: relative;
   overflow: hidden;
   isolation: isolate;
-  min-height: 60px;
-  padding: 12px 22px 12px 14px;
+  min-height: 58px;
+  padding: 10px 20px 10px 12px;
   gap: 12px;
   font-size: 15px;
   font-weight: 700;
   letter-spacing: -0.01em;
-  color: #fff8ed;
-  background: linear-gradient(135deg, #ab231b 0%, #7d1510 54%, #520d0a 100%);
-  border: 1.5px solid #f0c77e;
+  color: #16110a;
+  background: linear-gradient(135deg, #f9e4ad 0%, #e4bf6a 56%, #cfa045 100%);
+  border: 1px solid #fff0c7;
   box-shadow:
-    0 12px 28px -12px rgba(231, 183, 95, 0.58),
-    inset 0 1px 0 rgba(255, 243, 223, 0.32);
-  transition:
-    transform 220ms cubic-bezier(0.22, 1, 0.36, 1),
-    border-color 180ms,
-    box-shadow 220ms;
-  animation: ham-ticket-glow 3.4s ease-in-out infinite;
+    0 12px 28px -12px rgba(228, 191, 106, 0.62),
+    inset 0 1px 0 rgba(255, 252, 240, 0.72);
+  animation: ham-ticket-glow 3.8s ease-in-out infinite;
 }
 .ham-action-ticket::after {
   content: "";
   position: absolute;
   inset: -40% auto -40% -65%;
-  width: 48%;
+  width: 46%;
   pointer-events: none;
   background: linear-gradient(
     110deg,
     transparent 10%,
-    rgba(255, 242, 212, 0.08) 38%,
-    rgba(255, 242, 212, 0.42) 50%,
-    rgba(255, 242, 212, 0.08) 62%,
+    rgba(255, 255, 255, 0.14) 38%,
+    rgba(255, 255, 255, 0.52) 50%,
+    rgba(255, 255, 255, 0.14) 62%,
     transparent 90%
   );
   transform: skewX(-20deg);
-  animation: ham-foil-sweep 3.6s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
+  animation: ham-foil-sweep 4.2s cubic-bezier(0.25, 0.1, 0.25, 1) infinite;
 }
 .ham-action-ticket:hover {
-  border-color: #ffe3ab;
-  transform: translateY(-2px) scale(1.015);
+  border-color: #fff6dc;
+  transform: translateY(-2px);
   box-shadow:
-    0 16px 34px -12px rgba(240, 199, 126, 0.72),
-    inset 0 1px 0 rgba(255, 248, 232, 0.45);
+    0 16px 34px -10px rgba(246, 220, 160, 0.72),
+    inset 0 1px 0 rgba(255, 255, 255, 0.85);
 }
 .ham-action-ticket:active {
   transform: translateY(0) scale(0.985);
@@ -431,22 +455,22 @@
   height: 38px;
   flex-shrink: 0;
   border-radius: 999px;
-  background: linear-gradient(145deg, #fbe0a4 0%, #e5b253 100%);
-  color: #4a120a;
+  background: linear-gradient(145deg, #a61e18 0%, #6f110d 100%);
+  color: #fae3ae;
   box-shadow:
-    0 4px 12px -4px rgba(18, 5, 3, 0.6),
-    inset 0 1px 0 rgba(255, 255, 255, 0.75);
+    0 4px 10px -4px rgba(22, 11, 8, 0.55),
+    inset 0 1px 0 rgba(255, 226, 174, 0.35);
 }
 .ham-ticket-ic {
-  animation: ham-ticket-wiggle 3.2s ease-in-out infinite;
+  animation: ham-ticket-wiggle 3.8s ease-in-out infinite;
 }
 .ham-ticket-spark {
   position: absolute;
   top: -3px;
   right: -3px;
-  color: #fff6dc;
-  filter: drop-shadow(0 1px 4px rgba(110, 18, 12, 0.9));
-  animation: ham-spark-twinkle 2.4s ease-in-out infinite;
+  color: #fff8e2;
+  filter: drop-shadow(0 1px 3px rgba(68, 12, 8, 0.85));
+  animation: ham-spark-twinkle 2.8s ease-in-out infinite;
 }
 .ham-ticket-label {
   display: flex;
@@ -457,36 +481,58 @@
 }
 .ham-ticket-label small {
   font-size: 11px;
-  font-weight: 500;
-  color: #f6dcb2;
-  letter-spacing: 0.01em;
+  font-weight: 600;
+  color: #463214;
+  letter-spacing: 0.005em;
 }
 .ham-ticket-arrow {
   margin-left: 2px;
-  color: #fbdca0;
+  color: #2c1e0a;
   transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 .ham-action-ticket:hover .ham-ticket-arrow {
   transform: translate(2px, -2px);
 }
-.ham-ticket-cta {
-  margin-top: 20px;
+
+/* Secondary CTA: Order Pan de Jamón for New Year's Eve */
+.ham-action-buy {
   min-height: 54px;
-  padding: 10px 20px 10px 12px;
-  font-size: 14px;
+  padding: 12px 18px;
+  border: 1px solid rgba(237, 208, 135, 0.38);
+  font-family: inherit;
+  cursor: pointer;
+  background: rgba(19, 21, 29, 0.72);
+  color: #faf6ee;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
 }
+.ham-action-buy:hover {
+  border-color: #f3d285;
+  background: rgba(29, 32, 44, 0.88);
+}
+.ham-action-buy:active {
+  transform: scale(0.985);
+}
+@media (prefers-reduced-transparency: reduce) {
+  .ham-action-buy {
+    background: #13151d;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+}
+
 @keyframes ham-foil-sweep {
   0%,
-  56% {
+  60% {
     transform: translateX(0) skewX(-20deg);
     opacity: 0;
   }
-  64% {
+  68% {
     opacity: 1;
   }
   92% {
     transform: translateX(420%) skewX(-20deg);
-    opacity: 0.9;
+    opacity: 0.85;
   }
   100% {
     transform: translateX(440%) skewX(-20deg);
@@ -495,46 +541,47 @@
 }
 @keyframes ham-ticket-wiggle {
   0%,
-  68%,
+  72%,
   100% {
-    transform: rotate(-8deg) scale(1);
+    transform: rotate(-6deg) scale(1);
   }
-  74% {
-    transform: rotate(9deg) scale(1.1);
+  78% {
+    transform: rotate(8deg) scale(1.08);
   }
-  81% {
-    transform: rotate(-12deg) scale(1.06);
+  84% {
+    transform: rotate(-9deg) scale(1.04);
   }
-  88% {
-    transform: rotate(4deg) scale(1.02);
+  90% {
+    transform: rotate(3deg) scale(1.01);
   }
 }
 @keyframes ham-spark-twinkle {
   0%,
   100% {
-    opacity: 0.55;
-    transform: scale(0.85) rotate(0deg);
+    opacity: 0.6;
+    transform: scale(0.88) rotate(0deg);
   }
   50% {
     opacity: 1;
-    transform: scale(1.2) rotate(18deg);
+    transform: scale(1.18) rotate(15deg);
   }
 }
 @keyframes ham-ticket-glow {
   0%,
   100% {
     box-shadow:
-      0 12px 28px -12px rgba(231, 183, 95, 0.52),
-      inset 0 1px 0 rgba(255, 243, 223, 0.32);
+      0 12px 28px -12px rgba(228, 191, 106, 0.52),
+      inset 0 1px 0 rgba(255, 252, 240, 0.68);
   }
   50% {
     box-shadow:
-      0 14px 34px -10px rgba(246, 206, 126, 0.78),
-      0 0 0 3px rgba(240, 199, 126, 0.16),
-      inset 0 1px 0 rgba(255, 248, 232, 0.45);
+      0 14px 34px -10px rgba(246, 220, 160, 0.74),
+      0 0 0 3px rgba(237, 208, 135, 0.14),
+      inset 0 1px 0 rgba(255, 252, 240, 0.82);
   }
 }
-/* Diálogo para elegir entre tienda online (/pan-de-jamon) o WhatsApp */
+
+/* ---- Diálogo para elegir tienda online (/pan-de-jamon) o WhatsApp ---- */
 .studio-dialog.ham-order-dialog {
   max-width: 460px;
   padding: 28px;
@@ -560,7 +607,9 @@
   letter-spacing: 0.13em;
 }
 .ham-order-dialog > h2 {
-  font: 650 clamp(28px, 7vw, 34px)/1.08 var(--font-club-ui), sans-serif;
+  font:
+    650 clamp(28px, 7vw, 34px) / 1.08 var(--font-club-ui),
+    sans-serif;
   letter-spacing: -0.045em;
 }
 .ham-order-dialog > h2 em {
@@ -629,17 +678,22 @@
   flex-shrink: 0;
 }
 .ham-order-option.ham-order-option-web {
-  --ink: #3d2518;
-  --body: #765740;
+  --ink: #241910;
+  --body: #634d38;
   grid-template-columns: minmax(0, 1fr);
   gap: 20px;
   padding: 20px;
-  background: radial-gradient(ellipse at 95% 45%, #e4b76d66, transparent 65%), #fff0d6;
-  border-color: #f8dca6;
+  background:
+    radial-gradient(ellipse at 95% 45%, rgba(228, 191, 106, 0.45), transparent 65%),
+    #faf1df;
+  border-color: #f0d7a2;
   color: var(--ink);
-  box-shadow: inset 0 1px 0 #fff9ed, 0 12px 25px -18px #05010099;
+  box-shadow:
+    inset 0 1px 0 #fffaf0,
+    0 12px 25px -18px rgba(5, 6, 10, 0.65);
 }
-.ham-order-web-top, .ham-order-web-body {
+.ham-order-web-top,
+.ham-order-web-body {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -678,7 +732,7 @@
   border: 1px solid #bd9560;
   border-radius: 10px;
   background: #fffaf0;
-  box-shadow: 5px 7px 0 #b27c2c1a;
+  box-shadow: 5px 7px 0 rgba(178, 124, 44, 0.12);
   transform: rotate(5deg);
   transition: transform 220ms ease;
 }
@@ -687,38 +741,144 @@
   align-items: center;
   gap: 3px;
   padding: 7px 8px;
-  border-bottom: 1px solid #bd956044;
+  border-bottom: 1px solid rgba(189, 149, 96, 0.27);
   color: #9c7443;
 }
-.ham-order-browser-bar i { width: 3px; height: 3px; border-radius: 50%; background: #bd9560; }
-.ham-order-browser-bar svg { margin-left: auto; }
-.ham-order-browser-content { display: grid; justify-items: center; gap: 5px; padding: 10px 12px; }
-.ham-order-browser-content > svg { color: #90572d; margin-bottom: 3px; }
-.ham-order-browser-content > span:not(.ham-order-browser-button) { width: 70%; height: 3px; border-radius: 2px; background: #dcc8aa; }
-.ham-order-browser-content > span:nth-child(3) { width: 48%; }
-.ham-order-browser-button { display: flex; align-items: center; justify-content: center; gap: 5px; width: 100%; padding: 4px; margin-top: 3px; border-radius: 4px; background: #743c28; color: #fff1d7; font-size: 7px; font-weight: 650; }
-.ham-order-cursor { position: absolute; bottom: -6px; right: -8px; display: grid; place-items: center; width: 30px; height: 30px; border: 2px solid #fff0d6; border-radius: 50%; background: #dba751; color: #482b19; }
-.ham-order-web-cta { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 15px; border-radius: 10px; background: #492329; color: #fff1d7; font-size: 14px; font-weight: 750; }
-.ham-order-web-cta svg { transition: transform 180ms ease; }
-.ham-order-option-web:hover .ham-order-browser { transform: translateY(-2px) rotate(0); }
-.ham-order-option-web:hover .ham-order-web-cta svg { transform: translateX(3px); }
-.ham-order-divider { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 11px; text-align: center; }
-.ham-order-divider::before, .ham-order-divider::after { content: ""; height: 1px; flex: 1; background: var(--div); }
-.ham-order-option-ws { padding: 14px; gap: 10px; background: transparent; }
-.ham-order-option-ws b { font-size: 13px; }
-.ham-order-option-ws small { font-size: 11.5px; }
+.ham-order-browser-bar i {
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: #bd9560;
+}
+.ham-order-browser-bar svg {
+  margin-left: auto;
+}
+.ham-order-browser-content {
+  display: grid;
+  justify-items: center;
+  gap: 5px;
+  padding: 10px 12px;
+}
+.ham-order-browser-content > svg {
+  color: #825329;
+  margin-bottom: 3px;
+}
+.ham-order-browser-content > span:not(.ham-order-browser-button) {
+  width: 70%;
+  height: 3px;
+  border-radius: 2px;
+  background: #dcc8aa;
+}
+.ham-order-browser-content > span:nth-child(3) {
+  width: 48%;
+}
+.ham-order-browser-button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  width: 100%;
+  padding: 4px;
+  margin-top: 3px;
+  border-radius: 4px;
+  background: #1b1e29;
+  color: #faf6ee;
+  font-size: 7px;
+  font-weight: 650;
+}
+.ham-order-cursor {
+  position: absolute;
+  bottom: -6px;
+  right: -8px;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border: 2px solid #faf1df;
+  border-radius: 50%;
+  background: #e4bf6a;
+  color: #241910;
+}
+.ham-order-web-cta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 15px;
+  border-radius: 10px;
+  background: #13151d;
+  color: #faf6ee;
+  font-size: 14px;
+  font-weight: 750;
+}
+.ham-order-web-cta svg {
+  transition: transform 180ms ease;
+}
+.ham-order-option-web:hover .ham-order-browser {
+  transform: translateY(-2px) rotate(0);
+}
+.ham-order-option-web:hover .ham-order-web-cta svg {
+  transform: translateX(3px);
+}
+.ham-order-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--muted);
+  font-size: 11px;
+  text-align: center;
+}
+.ham-order-divider::before,
+.ham-order-divider::after {
+  content: "";
+  height: 1px;
+  flex: 1;
+  background: var(--div);
+}
+.ham-order-option-ws {
+  padding: 14px;
+  gap: 10px;
+  background: transparent;
+}
+.ham-order-option-ws b {
+  font-size: 13px;
+}
+.ham-order-option-ws small {
+  font-size: 11.5px;
+}
 @media (max-width: 380px) {
-  .studio-dialog.ham-order-dialog { padding: 20px; }
-  .ham-order-option.ham-order-option-web { padding: 16px; gap: 16px; }
-  .ham-order-web-copy b { font-size: 21px; }
-  .ham-order-browser { width: 85px; }
-  .ham-order-web-note { display: none; }
-  .ham-order-web-copy small { font-size: 11px; }
-  .ham-order-option-ws { grid-template-columns: 36px minmax(0, 1fr) 16px; padding: 12px; }
-  .ham-order-option-ws .ham-order-ic { width: 36px; height: 40px; }
+  .studio-dialog.ham-order-dialog {
+    padding: 20px;
+  }
+  .ham-order-option.ham-order-option-web {
+    padding: 16px;
+    gap: 16px;
+  }
+  .ham-order-web-copy b {
+    font-size: 21px;
+  }
+  .ham-order-browser {
+    width: 85px;
+  }
+  .ham-order-web-note {
+    display: none;
+  }
+  .ham-order-web-copy small {
+    font-size: 11px;
+  }
+  .ham-order-option-ws {
+    grid-template-columns: 36px minmax(0, 1fr) 16px;
+    padding: 12px;
+  }
+  .ham-order-option-ws .ham-order-ic {
+    width: 36px;
+    height: 40px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
-  .ham-order-dialog :is(a, svg, .ham-order-browser) { transition: none; }
+  .ham-order-dialog :is(a, svg, .ham-order-browser) {
+    transition: none;
+  }
 }
 .ham-order-option-ws .ham-order-ic {
   background: rgba(74, 210, 128, 0.16);
@@ -729,28 +889,47 @@
 .ham-ticket-link:focus-visible,
 .ham-cash-button:focus-visible {
   outline: 3px solid var(--gold-text);
-  outline-offset: 5px;
+  outline-offset: 4px;
 }
+
+/* ---- Ticket Navideño Spotlight (Real Physical Ticket + Jan 6 Draw Progress) ---- */
 .ham-ticket {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 0.96fr) minmax(0, 1.04fr);
   grid-column: 1 / -1;
   overflow: hidden;
   min-width: 0;
   border-radius: 16px;
-  background: var(--surface);
-  border: 1px solid var(--div);
+  background:
+    radial-gradient(ellipse at 100% 0%, rgba(228, 191, 106, 0.08), transparent 58%),
+    var(--surface);
+  border: 1px solid var(--div-strong);
+  box-shadow:
+    inset 0 1px 0 rgba(250, 246, 238, 0.06),
+    0 18px 46px -26px rgba(0, 0, 0, 0.72);
 }
 .ham-ticket-photo {
   position: relative;
-  min-height: 340px;
+  min-height: 360px;
   overflow: hidden;
-  background: #21160f;
+  background: #20090c;
 }
 .ham-ticket-photo img {
   object-fit: cover;
-  object-position: right bottom;
+  object-position: center;
+  filter: contrast(1.03) saturate(1.04);
   transition: transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ham-ticket-photo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(
+    90deg,
+    transparent 74%,
+    rgba(19, 21, 29, 0.55) 100%
+  );
 }
 @media (hover: hover) and (prefers-reduced-motion: no-preference) {
   .ham-ticket:hover .ham-ticket-photo img {
@@ -759,60 +938,56 @@
 }
 .ham-ticket-copy {
   min-width: 0;
-  padding: 34px;
+  padding: 36px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
 }
+.ham-draw-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 16px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(237, 208, 135, 0.32);
+  background: rgba(228, 191, 106, 0.1);
+  color: #f6dca0;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.2;
+}
 .essential-root .ham-ticket h2 {
   font-family: var(--font-club-ui), sans-serif;
   margin: 0;
-  max-width: 400px;
+  max-width: 420px;
   font-size: 28px;
   font-weight: 650;
-  line-height: 1.16;
+  line-height: 1.15;
   letter-spacing: -0.025em;
   text-wrap: balance;
   color: var(--ink);
 }
 .essential-root .ham-ticket-copy > p {
-  margin: 16px 0 0;
-  max-width: 365px;
+  margin: 14px 0 0;
+  max-width: 400px;
   font-size: 14px;
   line-height: 1.65;
   color: var(--body);
   text-wrap: pretty;
 }
-.ham-ticket-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 44px;
-  margin-top: 15px;
-  font-size: 14px;
-  font-weight: 650;
-  color: var(--ink);
-  text-decoration: underline;
-  text-decoration-color: var(--gold-text);
-  text-underline-offset: 5px;
-}
-.ham-ticket-link svg {
-  transition: transform 180ms;
-}
-.ham-ticket-link:hover svg {
-  transform: translate(2px, -2px);
-}
 .ham-collection {
   width: 100%;
-  margin-top: auto;
-  padding-top: 22px;
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--div);
 }
 .ham-collection-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  margin-bottom: 11px;
+  margin-bottom: 10px;
   font-size: 12px;
   color: var(--body);
 }
@@ -836,23 +1011,23 @@
   appearance: none;
   display: block;
   width: 100%;
-  height: 5px;
+  height: 6px;
   border: 0;
   border-radius: 999px;
   overflow: hidden;
-  background: var(--div);
+  background: var(--track);
   color: var(--gold);
 }
 .ham-collection progress::-webkit-progress-bar {
-  background: var(--div);
+  background: var(--track);
   border-radius: 999px;
 }
 .ham-collection progress::-webkit-progress-value {
-  background: var(--gold-text);
+  background: linear-gradient(90deg, #d7aa4c, #f6dca0);
   border-radius: 999px;
 }
 .ham-collection progress::-moz-progress-bar {
-  background: var(--gold-text);
+  background: linear-gradient(90deg, #d7aa4c, #f6dca0);
   border-radius: 999px;
 }
 .essential-root .ham-collection p {
@@ -864,24 +1039,54 @@
   line-height: 1.55;
   color: var(--body);
 }
+.essential-root .ham-collection p strong {
+  color: var(--gold-hi);
+  font-weight: 650;
+}
 .ham-collection p svg {
   flex-shrink: 0;
-  margin-top: 1px;
+  margin-top: 2px;
   color: var(--gold-text);
+}
+.ham-ticket-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin-top: 18px;
+  font-size: 14px;
+  font-weight: 650;
+  color: var(--gold-hi);
+  text-decoration: underline;
+  text-decoration-color: rgba(237, 208, 135, 0.45);
+  text-underline-offset: 5px;
+  transition: color 180ms, text-decoration-color 180ms;
+}
+.ham-ticket-link:hover {
+  color: #fff6dc;
+  text-decoration-color: #fff6dc;
+}
+.ham-ticket-link svg {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.ham-ticket-link:hover svg {
+  transform: translate(2px, -2px);
 }
 .ham-ticket-loading {
   display: flex;
   flex-direction: column;
   gap: 9px;
   width: 100%;
-  padding-top: 24px;
+  margin-top: 20px;
+  padding-top: 18px;
+  border-top: 1px solid var(--div);
   font-size: 12px;
   color: var(--body);
 }
 .ham-ticket-loading span {
   display: block;
-  height: 5px;
-  background: var(--div);
+  height: 6px;
+  background: var(--track);
   border-radius: 999px;
 }
 .ham-account-heading {
@@ -897,16 +1102,18 @@
   letter-spacing: -0.02em;
   margin: 0;
 }
+
+/* ---- Tablet ---- */
 @media (min-width: 768px) and (max-width: 1023px) {
   .ham-hero-copy {
-    width: 65%;
+    width: 66%;
     padding: 32px;
   }
   .essential-root .ham-hero h1 {
-    font-size: 42px;
+    font-size: 40px;
   }
   .ham-hero {
-    min-height: 460px;
+    min-height: 455px;
   }
   .ham-ticket-copy {
     padding: 28px;
@@ -915,6 +1122,8 @@
     font-size: 25px;
   }
 }
+
+/* ---- Mobile (< 768px) ---- */
 @media (max-width: 767px) {
   .essential-root .ham-launch-home {
     row-gap: 22px;
@@ -938,7 +1147,7 @@
     height: 16px;
   }
   .ham-hero {
-    min-height: 570px;
+    min-height: 580px;
     display: flex;
     flex-direction: column;
     align-items: stretch;
@@ -946,56 +1155,45 @@
   .ham-hero-copy {
     width: 100%;
     max-width: none;
-    padding: 27px 22px 220px;
+    padding: 28px 22px 235px;
     order: 0;
   }
   .essential-root .ham-season {
-    font-size: 12px;
-    margin-bottom: 15px;
+    font-size: 10.5px;
+    margin-bottom: 14px;
   }
   .essential-root .ham-hero h1 {
-    font-size: 34px;
-    line-height: 1.12;
+    font-size: 30px;
+    line-height: 1.1;
   }
   .essential-root .ham-hero-description {
     font-size: 14px;
-    margin-top: 17px;
-    line-height: 1.6;
-    max-width: 350px;
+    margin-top: 15px;
+    line-height: 1.55;
+    max-width: 340px;
   }
   .ham-hero-actions {
     margin-top: 20px;
-    gap: 9px;
+    gap: 10px;
   }
   .ham-action {
-    min-height: 46px;
-    font-size: 12px;
-    padding: 11px 14px;
-  }
-  .ham-action svg {
-    width: 16px;
-    height: 16px;
-  }
-  .ham-action-buy {
-    width: 100%;
+    min-height: 48px;
+    font-size: 13px;
+    padding: 11px 16px;
   }
   .ham-action-ticket {
     width: 100%;
-    min-height: 58px;
-    padding: 12px 18px 12px 14px;
+    min-height: 56px;
+    padding: 10px 18px 10px 12px;
     font-size: 14.5px;
     justify-content: space-between;
-  }
-  .ham-action-ticket svg {
-    width: auto;
-    height: auto;
   }
   .ham-ticket-label {
     flex: 1;
   }
-  .ham-ticket-cta {
+  .ham-action-buy {
     width: 100%;
-    justify-content: center;
+    min-height: 48px;
   }
   .ham-hero-media {
     position: absolute;
@@ -1007,19 +1205,18 @@
     transform: none !important;
   }
   .ham-hero-image img {
-    object-position: 65% bottom;
+    object-position: center bottom;
   }
   .ham-hero-shade {
     display: block;
     background: linear-gradient(
       180deg,
-      #1c140efc 0%,
-      #1c140ef5 20%,
-      #1c140ee6 36%,
-      #1c140eb3 51%,
-      #1c140e59 66%,
-      #1c140e0d 84%,
-      #1c140e1a 100%
+      rgba(10, 11, 15, 0.96) 0%,
+      rgba(10, 11, 15, 0.92) 26%,
+      rgba(10, 11, 15, 0.78) 44%,
+      rgba(10, 11, 15, 0.28) 62%,
+      rgba(10, 11, 15, 0.04) 80%,
+      rgba(10, 11, 15, 0.16) 100%
     );
   }
   .ham-ticket {
@@ -1027,31 +1224,39 @@
   }
   .ham-ticket-photo {
     min-height: 0;
-    aspect-ratio: 1672 / 941;
+    aspect-ratio: 16 / 10;
+  }
+  .ham-ticket-photo::after {
+    background: linear-gradient(
+      180deg,
+      transparent 72%,
+      rgba(19, 21, 29, 0.7) 100%
+    );
   }
   .ham-ticket-copy {
-    padding: 25px 22px;
+    padding: 24px 22px;
   }
   .essential-root .ham-ticket h2 {
-    font-size: 25px;
+    font-size: 24px;
   }
   .essential-root .ham-ticket-copy > p {
     font-size: 14px;
   }
   .ham-collection {
-    margin-top: 0;
-    padding-top: 20px;
+    margin-top: 18px;
+    padding-top: 16px;
   }
   .essential-root .ham-account-heading h2 {
     font-size: 20px;
   }
 }
+
 @media (max-width: 359px) {
   .ham-hero-copy {
     padding-inline: 18px;
   }
   .essential-root .ham-hero h1 {
-    font-size: 30px;
+    font-size: 29px;
   }
   .ham-welcome p {
     font-size: 16px;
@@ -1064,6 +1269,7 @@
     padding-inline: 18px;
   }
 }
+
 @media (prefers-reduced-motion: reduce) {
   .ham-hero-image {
     transform: none !important;
