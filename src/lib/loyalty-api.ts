@@ -10,6 +10,16 @@
 // Los DTOs siguen los endpoints documentados en el módulo loyalty de bodega-api.
 
 import { nationalDigits, toPhoneE164 } from "./phone-ve";
+import type { ClubUsageEvent } from './club-usage';
+
+/** Optional analytics must never block a member action. Server supplies identity/time. */
+export async function recordClubUsage(accessToken: string, event: ClubUsageEvent): Promise<void> {
+  const response = await fetch(`${API_BASE_URL}/loyalty/me/usage`, {
+    method: 'POST', headers: { Authorization: `Bearer ${accessToken}`, 'Content-Type': 'application/json' },
+    body: JSON.stringify(event), signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) throw new LoyaltyApiError('No se pudo registrar la actividad.', response.status);
+}
 import type { ClubEvent, PointsPoint, Purchase, Reward } from "@/components/mi-club/data";
 
 const API_BASE_URL =
