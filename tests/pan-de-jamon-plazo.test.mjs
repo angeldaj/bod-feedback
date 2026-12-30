@@ -8,8 +8,10 @@ import {
   laterDates,
   availabilityKey,
   coversCart,
+  forDate,
   maxFor,
   nothingOpen,
+  orderFromDate,
   pickupStoresFor,
   slotIsOpen,
   slotOf,
@@ -164,4 +166,22 @@ test("el carrito alcanza solo si alcanza todo, sumando las líneas repetidas", (
   assert.equal(coversCart([line("a", 3), line("b", 500)], products), true);
   assert.equal(coversCart([line("a", 2), line("a", 2)], products), false);
   assert.equal(coversCart([line("z", 1)], products), false);
+});
+
+test("un pan por encargo que hoy no hay se pide para la próxima fecha (la-bodega-api spec 212)", () => {
+  const home = { today: "2026-12-23", dates: ["2026-12-23", "2026-12-24", "2026-12-26"] };
+  const slot = { date: "2026-12-23", hour: 17, asap: false };
+  const bread = { soldOut: false, available: 0, madeToOrder: true };
+  assert.equal(orderFromDate(bread, slot, home), "2026-12-24");
+  assert.equal(orderFromDate(bread, { ...slot, hour: null, asap: true }, home), "2026-12-24");
+  // Sin fechas después de hoy no hay para cuándo.
+  assert.equal(orderFromDate(bread, slot, { ...home, dates: [home.today] }), null);
+  for (const other of [{ madeToOrder: false }, { soldOut: true }, { available: 2 }, { available: null }]) {
+    assert.equal(orderFromDate({ ...bread, ...other }, slot, home), null);
+  }
+  assert.equal(orderFromDate(bread, { ...slot, date: "2026-12-24" }, home), null);
+
+  assert.equal(forDate("2026-12-24", home.today), "para mañana");
+  assert.equal(forDate("2027-01-01", "2026-12-31"), "para mañana");
+  assert.equal(forDate("2026-12-26", home.today), "para el sábado, 26 de diciembre");
 });

@@ -38,7 +38,7 @@ export function fetchHamBreadHome(): Promise<HamBreadHome> {
   return request<HamBreadHome>("/storefront/ham-bread", { cache: "no-store" });
 }
 
-type ApiProduct = { id: string; name: string; description: string; priceUsd: number; imageUrl: string | null; soldOut: boolean; availableForSlot: number | null };
+type ApiProduct = { id: string; name: string; description: string; priceUsd: number; imageUrl: string | null; soldOut: boolean; availableForSlot: number | null; madeToOrder?: boolean };
 
 /** Cuándo se entrega: una hora en punto o «lo antes posible» (la-bodega-api spec 209). */
 export type HamBreadSlot = { date: string; hour: number | null; asap: boolean };
@@ -60,6 +60,8 @@ export async function fetchHamBreadProducts(storeId: string, mode: "delivery" | 
     image: p.imageUrl ?? "",
     soldOut: p.soldOut,
     available: p.availableForSlot,
+    // Con la API anterior no viene.
+    madeToOrder: p.madeToOrder ?? false,
   }));
 }
 

@@ -92,6 +92,25 @@ export function coversCart(items: readonly { productId: string; quantity: number
   });
 }
 
+/**
+ * Próxima fecha para la que se puede encargar un pan «Solo por encargo» que hoy no
+ * hay (la-bodega-api spec 212). Uno marcado «Agotado» a mano no se encarga.
+ */
+export function orderFromDate(
+  product: Pick<Product, "soldOut" | "available" | "madeToOrder">,
+  slot: HamBreadSlot | null,
+  home: Pick<HamBreadHome, "dates" | "today">,
+): string | null {
+  if (!product.madeToOrder || product.soldOut || slot?.date !== home.today || maxFor(product) > 0) return null;
+  return laterDates(home)[0] ?? null;
+}
+
+/** «para mañana» o «para el jueves, 24 de diciembre». */
+export function forDate(date: string, today: string): string {
+  const tomorrow = new Date(Date.parse(`${today}T00:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  return date === tomorrow ? "para mañana" : `para el ${formatDeliveryDate(date)}`;
+}
+
 /** Cuántos se pueden pedir; sin tope, `Infinity`. */
 export function maxFor(product: Pick<Product, "soldOut" | "available">): number {
   if (product.soldOut) return 0;

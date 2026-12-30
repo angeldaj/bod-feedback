@@ -1,10 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { Plus } from "lucide-react";
+import { CalendarPlus, Plus } from "lucide-react";
 import type { Product } from "@/lib/pedidos-api";
 import { formatUsd } from "@/components/pedidos/format";
 import { breadImageUrl, breadTexture } from "./bread-images";
+import { forDate } from "./when";
 import { splitBreadName, splitPrice, splitSize } from "./bread-copy";
 
 /**
@@ -16,15 +17,21 @@ export function BreadCard({
   product,
   inCart,
   asap,
+  today,
   onSelect,
 }: {
   product: Product;
   inCart: number;
   /** Se entrega «lo antes posible»: solo hay lo ya hecho. */
   asap: boolean;
+  /** Hoy en Caracas, `AAAA-MM-DD`. */
+  today: string;
   onSelect: () => void;
 }) {
   // Sin tope no se dice cuántos quedan.
+  // Hoy no hay, pero se puede encargar para otro día.
+  const orderFor = product.orderFrom ? forDate(product.orderFrom, today) : null;
+  const out = product.soldOut && !orderFor;
   const left = product.soldOut ? null : (product.available ?? null);
   const moment = asap ? (left === 1 ? "listo ahora" : "listos ahora") : "para hoy";
   const { kicker, title } = splitBreadName(product.name);
@@ -34,8 +41,8 @@ export function BreadCard({
     <button
       type="button"
       onClick={onSelect}
-      disabled={product.soldOut}
-      aria-label={product.soldOut ? `${product.name}, agotado` : undefined}
+      disabled={out}
+      aria-label={out ? `${product.name}, agotado` : undefined}
       data-textura={breadTexture(product.name)}
       className="navidad-card group relative mt-[120px] flex w-full flex-col rounded-[30px] px-6 pb-6 text-left disabled:cursor-not-allowed"
     >
@@ -67,6 +74,9 @@ export function BreadCard({
       )}
       {text && <span className="relative mt-3 line-clamp-2 text-[15px] leading-snug text-body">{text}</span>}
 
+      {orderFor && (
+        <span className="relative mt-3 text-[15px] font-semibold text-[var(--navidad-peach)]">Por encargo: pídelo {orderFor}</span>
+      )}
       {left !== null && (
         <span className="relative mt-3 text-[15px] font-semibold text-[var(--navidad-peach)]">
           {left === 1 ? `Queda 1 ${moment}` : `Quedan ${left} ${moment}`}
@@ -79,7 +89,12 @@ export function BreadCard({
           <span className="text-[50px] tracking-tight">{price.whole}</span>
           <span className="align-top text-[22px]">{price.cents}</span>
         </span>
-        {product.soldOut ? (
+        {orderFor ? (
+          <span className="navidad-pill navidad-pill--ok inline-flex items-center gap-2 px-5 py-3 text-[16px] font-bold">
+            <CalendarPlus size={18} strokeWidth={2.4} />
+            Encargar
+          </span>
+        ) : out ? (
           <span className="navidad-pill navidad-pill--out inline-flex items-center px-5 py-3 text-[16px] font-bold">{product.available === 0 ? (asap ? "Agotado por ahora" : "Agotado por hoy") : "Agotado"}</span>
         ) : (
           <span className="navidad-pill navidad-pill--ok inline-flex items-center gap-2 px-5 py-3 text-[16px] font-bold">
