@@ -152,14 +152,15 @@ function Shop({ variant, products, onPick }: { variant: keyof typeof STANDS; pro
     <div className={`villa-shop villa-shop--${variant}`}>
       {products.map((product, i) => {
         const { title } = splitBreadName(product.name);
+        const out = product.soldOut && !product.orderFrom;
         const length = breadLength(product.name) * stand.breadWidth;
         return (
           <button
             key={product.id}
             type="button"
-            disabled={product.soldOut}
+            disabled={out}
             onClick={() => onPick(product)}
-            aria-label={product.soldOut ? `${product.name}, agotado` : `Ver ${product.name}`}
+            aria-label={out ? `${product.name}, agotado` : product.orderFrom ? `${product.name}, por encargo` : `Ver ${product.name}`}
             className="villa-piece villa-stand"
             style={{
               ...stand.box(slots[i]),
@@ -187,7 +188,7 @@ function Shop({ variant, products, onPick }: { variant: keyof typeof STANDS; pro
               {/* Plaquita verde con filo y letras doradas, como los letreros de los locales. */}
               {/* eslint-disable-next-line @next/next/no-img-element -- capa decorativa */}
               <img src="/pan-de-jamon/villa/letrerito-verde.webp" alt="" draggable={false} decoding="async" />
-              <span className="villa-stand__name">{product.soldOut ? "Agotado" : title}</span>
+              <span className="villa-stand__name">{out ? "Agotado" : product.orderFrom ? "Por encargo" : title}</span>
             </span>
           </button>
         );
