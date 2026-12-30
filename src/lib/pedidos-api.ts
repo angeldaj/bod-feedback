@@ -34,6 +34,10 @@ export type Product = {
   soldOut: boolean;
   /** Cuántos quedan para la entrega elegida (solo pan de jamón); `null`: sin tope. */
   available?: number | null;
+  /** Solo por encargo (solo pan de jamón): sin stock para hoy, se pide para otro día. */
+  madeToOrder?: boolean;
+  /** `AAAA-MM-DD` para la que se puede encargar lo que hoy no hay; `null` si no aplica. */
+  orderFrom?: string | null;
 };
 
 export type DeliveryZone = { id: string; name: string; /** USD */ price: number };

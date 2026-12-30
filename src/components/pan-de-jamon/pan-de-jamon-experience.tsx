@@ -62,7 +62,9 @@ import {
   dateOf,
   formatDeliverySlot,
   INITIAL_WHEN,
+  forDate,
   maxFor,
+  orderFromDate,
   pickupStoresFor,
   slotIsOpen,
   slotOf,
@@ -153,7 +155,15 @@ export function PanDeJamonExperience() {
   const storeData = storeKey ? loaded[storeKey] : undefined;
   const data = storeData ?? EMPTY;
   const loading = !storeData;
-  const products = useMemo(() => data.products.map((p) => ({ ...p, soldOut: maxFor(p) === 0 })), [data.products]);
+  const products = useMemo(
+    () =>
+      data.products.map((p) => ({
+        ...p,
+        soldOut: maxFor(p) === 0,
+        orderFrom: home && orderFromDate(p, home && slotOf(when, home), home),
+      })),
+    [data.products, home, when],
+  );
   const slotItems = useMemo(() => cart.items.map(({ productId, quantity }) => ({ productId, quantity })), [cart.items]);
   const choosing = step === "cuando" || step === "catalogo" || step === "carrito" || step === "datos";
   const {
@@ -305,6 +315,10 @@ export function PanDeJamonExperience() {
   };
 
   const openProduct = (product: Product) => {
+    if (product.soldOut) {
+      if (product.orderFrom) openOrderFor(product, product.orderFrom);
+      return;
+    }
     const line = cart.items.find((item) => item.productId === product.id);
     // Ya tiene todos los que quedan: se abre su línea en vez de ofrecer más.
     if (line && line.quantity >= maxFor(product)) openLine(line);
@@ -339,6 +353,14 @@ export function PanDeJamonExperience() {
     setWhenReturn(from === "carrito" || from === "datos" ? from : "catalogo");
     setWhenNotice(notice);
     go("cuando");
+  };
+
+  /** Un pan por encargo que hoy no hay: se elige la hora de la próxima fecha. El carrito no se toca. */
+  const openOrderFor = (product: Product, date: string) => {
+    if (!home) return;
+    setWhen({ kind: "later", date, hour: null, asap: false });
+    const all = cart.count > 0 ? " Todo tu pedido se entrega ese día." : "";
+    openWhen("catalogo", `${product.name} es por encargo: elige a qué hora lo quieres ${forDate(date, home.today)}.${all}`);
   };
 
   const openCart = () => {
@@ -556,6 +578,7 @@ export function PanDeJamonExperience() {
                 <ChristmasCatalog
                   products={products}
                   asap={slot?.asap ?? false}
+                  today={home?.today ?? ""}
                   summary={whenSummary}
                   cart={cart.items}
                   cartCount={cart.count}
